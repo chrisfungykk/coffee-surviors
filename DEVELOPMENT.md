@@ -1,5 +1,11 @@
 # 咖啡 RO 本機版開發手冊
 **來源與範圍：**本分支瀏覽器來源 build `7e733d390` 的已保存瀏覽器程式與資產，位置為 `reference/`、`client/`。本機後端是重新實作，不能把規則擷取視為原伺服器的完整等價證明。私人存檔、密碼、token 不納入 Git。
+## Windows 安裝／更新發布（2026-12-04）
+**來源與產生物：**`tools/windows-setup/Setup.cs` 是既有安裝器來源；`build-release.py` 對目前已提交 HEAD 執行 `git archive`，將同一 ZIP 作為 `coffee.zip` 內嵌資源編譯成 EXE。`var/release/` 是產生物目錄，Git 忽略此處；EXE 超過一般 Git 單檔限制，需上傳 GitHub Releases。README 提供下載入口。標籤應指向建置的 HEAD，ZIP 註記、核心來源及 SHA-256 都要一致。
+**玩家流程：**雙擊 → 選擇空目錄或既有遊戲根目錄 → 暫存解壓 → 檔案替換／失敗回復 → `Start-Coffee.cmd`。保留 `.env`、`var/`、`.git/` 及既有補丁；套件不得攜帶私人資料。`--extract <隔離目錄>` 只解壓、不啟動遊戲，供驗收使用。
+**最小驗證：**`scripts/test-release-package.py --exe <exe> --zip <zip>` 檢查 ZIP 與內嵌來源提交、檔案校驗及私人路徑，再以真正 EXE 於隔離空目錄安裝、修改程式後重入更新，核對來源復原及 `.env`／var／自訂補丁保持不變。這不代表已在新電腦實際安裝 Docker／WSL，也不以解壓成功當遊戲流程成功；遊戲驗收沿用前節。
+**前次漏項：**推送原始碼時未將 `var/release` 視為獨立發布產物，也未納入安裝器來源；舊 EXE 內嵌較早提交。補進打包來源後從目前分支 HEAD 重建，避免上傳與修正版本不同的安裝包。發布附檔須與源碼推送分別核對；本段規則未接 CI，自動檢查仍須由發布者執行。
+
 ## 1.0 遊戲流程驗證與本輪修正（2026-12-03）
 **版本與權威：**本輪以 `coffee-1.0` 基準 `3476d4cd374ac6f7799952712fb8167947302c63` 加工作目錄差異驗證。原版規則來源是 `reference/main.js` 及 `client/build/soul_linker-JI7_ZzFw.js`；`scripts/prepare-client.py` 產生 `client/build/main-B5fPZH1M.js` 和忽略的 `native-engine.mjs`。PostgreSQL `localro.accounts.doc` 是持久權威，前端及原生引擎中的背包是投影。本節的真實符號屬於 1.0；後文舊紀錄中的壓縮符號及 build 路徑不得直接用來修改此版本。
 **玩家驗證文件：**[STE 100 遊戲驗證項目列表](docs/verification/STE100-遊戲驗證項目列表.html) 與同目錄 `gameplay-verification-items.json`。只列遊戲相關內容；核取方塊僅追蹤閱讀，不代表測試通過。每項區分規則、模擬、API、實際畫面及未驗部分。
