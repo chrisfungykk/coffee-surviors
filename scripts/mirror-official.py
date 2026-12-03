@@ -21,9 +21,9 @@ from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE='https://www.ro-survivors.com/'
-BUILD='9742f92f6'
+BUILD='7e733d390'
 EXTENSIONS=re.compile(r'\.(?:json|png|svg|ico|webp|jpg|jpeg|wav|mp3|ogg|bin|glb|gltf|wasm|woff2?)$',re.I)
-GENERATED={'build/main-BhDiOjbR.js','index.html','sw.js','status.json'}
+GENERATED={'build/main-B5fPZH1M.js','index.html','sw.js','status.json'}
 IMAGE_FORMATS={'.png':'PNG','.jpg':'JPEG','.jpeg':'JPEG','.webp':'WEBP','.ico':'ICO'}
 
 

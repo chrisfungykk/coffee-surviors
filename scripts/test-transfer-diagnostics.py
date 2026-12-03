@@ -38,6 +38,29 @@ class Diagnostics(unittest.TestCase):
         self.runtime([reply(out='29'),reply(out='2'),reply(out='db\n')],'game_not_running')
         self.assertEqual(self.runtime([reply(out='29'),reply(out='2'),reply(out='web\ndb\n')]),3)
 
+    def test_windows_permission_failures_report_the_failed_resource(self):
+        from docker_errors import docker_failure
+        for message,expected in [
+            ('open //./pipe/dockerDesktopLinuxEngine: Access is denied.', 'docker_permission'),
+            ('open //./pipe/dockerDesktopLinuxEngine: 拒絕存取。', 'docker_permission'),
+            ('open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.', 'docker_engine_unavailable'),
+            ('open build/context: permission denied', 'docker_file_permission'),
+            ('listen tcp: bind: An attempt was made to access a socket in a way forbidden by its access permissions.', 'docker_port_permission'),
+            ('pull access denied for image', 'docker_registry_permission'),
+        ]:
+            with self.subTest(message=message):
+                self.assertEqual(docker_failure(message),expected)
+        self.runtime([reply(out='29'),reply(out='2'),reply(1,err='open //./pipe/dockerDesktopLinuxEngine: Access is denied.')],'docker_permission')
+
+    def test_recovery_preserves_docker_diagnostics_without_leaking_command_output(self):
+        spec=importlib.util.spec_from_file_location('recovery_diagnostics',ROOT/'scripts/repair-db.py')
+        recovery=importlib.util.module_from_spec(spec);spec.loader.exec_module(recovery)
+        result=reply(1,err='secret-for-test: open //./pipe/dockerDesktopLinuxEngine: Access is denied.')
+        with patch.object(recovery.subprocess,'run',return_value=result):
+            with self.assertRaisesRegex(recovery.DockerError,'docker_permission') as caught:
+                recovery.execute(['docker','info'],check=False)
+            self.assertNotIn('secret-for-test',str(caught.exception))
+
     def test_04_probe_timeout_and_missing_executable(self):
         for error,code in [(subprocess.TimeoutExpired(['docker','info'],10),'docker_check_timeout'),(FileNotFoundError(),'docker_missing'),(PermissionError(),'docker_permission')]:
             with patch.object(ui.subprocess,'run',side_effect=error):

@@ -15,12 +15,13 @@ import time
 from aiohttp import web, WSMsgType
 import psycopg
 import tower
+from scripts import arena, party
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 ROOT=Path(__file__).resolve().parent
 DSN=os.environ['DATABASE_URL']
-BUILD='9742f92f6'
+BUILD='7e733d390'
 LOCAL_VERSION='second-jobs-1'
 limits=defaultdict(deque)
 RULES=json.loads((ROOT/'client/rules.json').read_text('utf8'))
@@ -29,9 +30,6 @@ def native(doc,body,run=None):
     result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
     if result.returncode:
         code=result.stderr if result.stderr in ('bad','missing','unsupported') else 'native'
-        if body.get('op') in ('storyOffers','storyValidate'):
-            stage=body.get('stage');stage=stage if isinstance(stage,str) and stage in RULES['stages'] else 'invalid'
-            print(f'story_rejected version=1 phase={body["op"]} stage={stage} code={code}',flush=True)
         raise Reject(code,501 if code=='unsupported' else 400)
     reply=json.loads(result.stdout)
     if body.get('op')=='secondJobsValidate' and (not isinstance(reply,dict) or type(reply.get('starterGrantsVersion')) is not int or reply['starterGrantsVersion']!=1):
@@ -41,6 +39,12 @@ def native(doc,body,run=None):
     return reply
 
 def connect(): return psycopg.connect(DSN,row_factory=dict_row)
+
+def save_arena_trip(key,members):
+    with connect() as con:
+        con.execute('INSERT INTO localro.arena_trips(id,members) VALUES(%s,%s)',(key,members))
+
+plaza=party.Plaza(save_arena_trip)
 def password_hash(password,salt=None):
     salt=salt or secrets.token_hex(16)
     return salt+':'+hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
@@ -83,73 +87,58 @@ def client_reply(value):
 def save_reply(account):
     return client_reply({k:account[k] for k in ('id','name','rev','doc','recovery')})|{'pending':[]}
 
-def validate_projection(old_doc,new_doc,story_items=(),drop=None,wipe=False):
+def validate_projection(old_doc,new_doc,story_items=(),wipe=False):
     old=json.loads(old_doc.get('account.v1','{}'));new=json.loads(new_doc.get('account.v1','{}'))
-    if drop is None:drop=[]
-    if not isinstance(drop,list) or len(drop)>100 or any(not isinstance(uid,str) or len(uid)>80 for uid in drop):raise Reject('bad')
-    if type(wipe) is not bool:raise Reject('bad')
-    old_chars={c['id']:c for c in json.loads(old_doc.get('characters.v1','[]'))}
+    existing={c['id']:c for c in json.loads(old_doc.get('characters.v1','[]'))}
     chars={c['id']:c for c in json.loads(new_doc.get('characters.v1','[]'))}
-    deleted=set(old_chars)-set(chars)
     if wipe:
-        if chars or new.get('inventory') or new.get('cards') or json.loads(new_doc.get('pets.v1','{}')).get('pets'):raise Reject('authority',403)
-        old={}
+        if chars or any(new.get(k) for k in ('inventory','cards','kafra','materials','jewels','dust','unlocks','prizeEnd')):
+            raise Reject('authority',403,field='wipe')
+        return
     for field,default in [('kafra',0),('materials',{}),('jewels',{}),('dust',0),('unlocks',[])]:
-        if old.get(field,default)!=new.get(field,default):raise Reject('authority',403)
+        previous=old.get(field)
+        current=new.get(field)
+        if (default if previous is None else previous)!=(default if current is None else current):
+            raise Reject('authority',403,field='account.'+field)
     before={x['uid']:x for x in old.get('inventory',[])}
     after={x['uid']:x for x in new.get('inventory',[])}
-    removed=set(before)-set(after)
-    if len(after)!=len(new.get('inventory',[])):raise Reject('authority',403)
-    for uid in removed:
-        if uid not in drop and before[uid].get('owner') not in deleted:raise Reject('authority',403)
-        if any(uid in c.get('equipped',{}).values() for c in chars.values()):raise Reject('authority',403)
-    existing=set(old_chars)
+    removed_characters=existing.keys()-chars.keys()
+    removed_uids=before.keys()-after.keys()
+    if len(after)!=len(new.get('inventory',[])) or any(before[uid].get('owner') not in removed_characters for uid in removed_uids):
+        raise Reject('authority',403,field='inventory.uids')
     story_grants={item['uid']:item for item in story_items}
     for uid,item in after.items():
         if uid in before:
             for field in ('itemId','quality','affixes','ilvl','tier','refine','owner'):
-                if item.get(field)!=before[uid].get(field):raise Reject('authority',403)
+                if item.get(field)!=before[uid].get(field):raise Reject('authority',403,field='inventory.'+field)
         else:
             if uid in story_grants:
-                if item!=story_grants[uid]:raise Reject('authority',403)
+                if item!=story_grants[uid]:raise Reject('authority',403,field='story.reward')
                 continue
             definition=RULES['items'].get(str(item.get('itemId')),{})
             owner=item.get('owner')
             # The shipped character creator may supply a starter without an owner field.
-            candidates=[c for cid,c in chars.items() if cid not in existing and (not definition.get('jobs') or c['job'] in definition['jobs'])]
-            if not definition.get('starter') or not candidates or owner is not None and not any(c['id']==owner for c in candidates):raise Reject('authority',403)
-            if item.get('quality',0)!=0 or item.get('affixes',[]):raise Reject('authority',403)
-    def total_cards(account):
+            candidates=[c for cid,c in chars.items() if cid not in existing or
+                        (not existing[cid].get('starterGiven') and c.get('starterGiven') is True)]
+            if not definition.get('starter') or not candidates or owner is not None and not any(c['id']==owner for c in candidates):raise Reject('authority',403,field='inventory.grant')
+            if item.get('quality',0)!=0 or item.get('affixes',[]):raise Reject('authority',403,field='starter.attributes')
+    def total_cards(account,exclude=()):
         counts={}
         for key,count in account.get('cards',{}).items():
-            if type(count) is not int or count<0:raise Reject('authority',403)
+            if type(count) is not int or count<0:raise Reject('authority',403,field='cards.count')
             counts[str(key)]=count
         for item in account.get('inventory',[]):
+            if item['uid'] in exclude:continue
             for card in item.get('cards',[]):
                 if card:counts[str(card)]=counts.get(str(card),0)+1
         return {k:v for k,v in counts.items() if v}
-    # Character deletion destroys its bound starter gear; explicit discards
-    # return socketed cards through the original K5/Ku builder.
-    retained=old|{'inventory':[item for item in old.get('inventory',[]) if item['uid'] not in removed or item.get('owner') not in deleted or item['uid'] in drop]}
-    if total_cards(retained)!=total_cards(new):raise Reject('authority',403)
+    if total_cards(old,removed_uids)!=total_cards(new):raise Reject('authority',403,field='cards.total')
 
 def authenticate(con,token):
     digest=hashlib.sha256(token.encode()).hexdigest()
     row=con.execute('SELECT a.* FROM localro.accounts a JOIN localro.sessions s ON s.account=a.id WHERE s.token=%s AND s.expires>now() FOR UPDATE OF a',(digest,)).fetchone()
     if not row: raise Reject('session',401)
-    return upgrade_projection(con,upgrade_second_jobs(con,row))
-
-def upgrade_projection(con,a):
-    version='projection-normalize-1'
-    if not json.loads(a['doc'].get('characters.v1','[]')):return a
-    if con.execute('SELECT 1 FROM localro.services WHERE account=%s AND key=%s',(a['id'],version)).fetchone():return a
-    result=native(a['doc'],{'op':'projectionNormalize'})
-    if type(result.get('projectionVersion')) is not int or result['projectionVersion']!=1:raise Reject('nativeVersion',503)
-    if result['doc']!=a['doc']:
-        con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',(a['id'],version,Jsonb(a['doc'])))
-        a=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result['doc']),a['id'])).fetchone()
-    con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(a['id'],version,Jsonb({'version':1})))
-    return a
+    return upgrade_second_jobs(con,row)
 
 def upgrade_second_jobs(con,a):
     chars=json.loads(a['doc'].get('characters.v1','[]'))
@@ -158,6 +147,21 @@ def upgrade_second_jobs(con,a):
     if not result['changed']:return a
     con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',(a['id'],LOCAL_VERSION,Jsonb(a['doc'])))
     return con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result['doc']),a['id'])).fetchone()
+
+
+def normalize_loaded_account(con,account):
+    # The browser's first character-list read can migrate old affixes and grant
+    # missed equipment. Perform those rolls once before handing out the save.
+    if 'characters.v1' not in account['doc']:return account
+    first=con.execute('INSERT INTO localro.services(account,key,value) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING RETURNING key',
+                      (account['id'],'save-load-1.0-v1',Jsonb(True))).fetchone()
+    if not first:return account
+    result=native(account['doc'],{'op':'normalizeLoad'})
+    if result['doc']==account['doc']:return account
+    con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',
+                (account['id'],'save-load-1.0-v1',Jsonb(account['doc'])))
+    return con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',
+                       (Jsonb(result['doc']),account['id'])).fetchone()
 
 
 def story_offer(con,account,run,legacy=False):
@@ -182,6 +186,8 @@ def run_reply(con,account,run):
     return result
 
 def dispatch(method,action,b,token):
+    if action=='lobbies' and method=='GET':
+        return {'lobbies':[{'id':1,'n':len(plaza.lobby),'up':True,'state':'normal'}]}
     with connect() as con:
         if action=='health': return {'ok':True,'build':BUILD,'localVersion':LOCAL_VERSION,'database':'PostgreSQL','version':con.execute('SHOW server_version').fetchone()['server_version']}
         if action in ('register','login'):
@@ -196,7 +202,7 @@ def dispatch(method,action,b,token):
                 saved=a['password_hash'] if a else '0'*32+':'+'0'*128
                 if not hmac.compare_digest(saved,password_hash(password,saved.split(':')[0])) or not a: raise Reject('credentials',401)
             if action=='register':native({}, {'op':'secondJobsValidate','next':doc})
-            a=upgrade_projection(con,upgrade_second_jobs(con,a))
+            a=normalize_loaded_account(con,upgrade_second_jobs(con,a))
             raw=secrets.token_urlsafe(32)
             con.execute('INSERT INTO localro.sessions(token,account) VALUES(%s,%s)',(hashlib.sha256(raw.encode()).hexdigest(),a['id']))
             return save_reply(a)|{'token':raw}
@@ -204,7 +210,7 @@ def dispatch(method,action,b,token):
         a=authenticate(con,token); aid=a['id']
         if action=='logout':
             con.execute('DELETE FROM localro.sessions WHERE token=%s',(hashlib.sha256(token.encode()).hexdigest(),));return {'ok':True}
-        if action=='save' and method=='GET': return save_reply(a)
+        if action=='save' and method=='GET': return save_reply(normalize_loaded_account(con,a))
         if action=='save' and method=='PUT':
             wid=b.get('wid');digest=hashlib.sha256(json.dumps(b,sort_keys=True,separators=(',',':')).encode()).hexdigest()
             if not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid): raise Reject('bad')
@@ -234,7 +240,7 @@ def dispatch(method,action,b,token):
                 proof=con.execute('SELECT * FROM localro.runs WHERE key=%s AND account=%s',(b['rk'].get('key'),aid)).fetchone()
             if b.get('run') and not proof:raise Reject('run',403)
             story_items=[]
-            if b.get('run') and proof and RULES['stages'][proof['stage']].get('story'):
+            if b.get('wipe') is not True and b.get('run') and proof and RULES['stages'][proof['stage']].get('story'):
                 offered=story_offer(con,a,proof,legacy=True)
                 claim_key='story-claimed:'+proof['character_id']+':'+proof['stage']
                 claimed=con.execute('SELECT 1 FROM localro.services WHERE account=%s AND key=%s',(aid,claim_key)).fetchone()
@@ -245,9 +251,7 @@ def dispatch(method,action,b,token):
                                 (aid,'story-claim:'+proof['id'],Jsonb(doc)))
                 doc=validation['doc'];story_items=validation['items']
                 if story_items:con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,claim_key,Jsonb({'run':proof['id'],'uids':[item['uid'] for item in story_items]})))
-            validate_projection(a['doc'],doc,story_items,drop=b.get('drop',[]),wipe=b.get('wipe',False))
-            if b.get('wipe'):
-                con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s)',(aid,'wipe:'+wid,Jsonb(a['doc'])))
+            validate_projection(a['doc'],doc,story_items,wipe=b.get('wipe') is True)
             native(a['doc'],{'op':'secondJobsValidate','next':doc,'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof),'storyItems':story_items})
             before_chars={c['id']:c for c in json.loads(a['doc'].get('characters.v1','[]'))}
             for character in json.loads(doc.get('characters.v1','[]')):
@@ -276,6 +280,9 @@ def dispatch(method,action,b,token):
             stage=b.get('stage');cid=b.get('char');key=b.get('key') or secrets.token_hex(10)
             chars=json.loads(a['doc'].get('characters.v1','[]'))
             if not isinstance(stage,str) or not any(c['id']==cid for c in chars):raise Reject('bad')
+            if stage==arena.STAGE and 'party' in b:
+                if not isinstance(b['party'],str) or not con.execute('SELECT 1 FROM localro.arena_trips WHERE id=%s AND %s=ANY(members)',(b['party'],aid)).fetchone():
+                    raise Reject('run',403)
             if RULES['stages'].get(stage,{}).get('story') and (type(b.get('storyProtocol')) is not int or b['storyProtocol']!=1):raise Reject('storyVersion',426)
             old=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,key)).fetchone()
             if old:
@@ -284,11 +291,14 @@ def dispatch(method,action,b,token):
             rid=secrets.token_urlsafe(24)
             con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request) VALUES(%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b)))
             current=con.execute('SELECT * FROM localro.runs WHERE id=%s',(rid,)).fetchone()
-            return run_reply(con,a,current)|{'inc':0}
+            return run_reply(con,a,current)
+        if action=='arena-prize' and method=='POST':
+            run=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
+            return arena.award(con,a,run,b.get('kills'),RULES['stages'][arena.STAGE],Reject)
         if action=='rare':return {'rare':False}
         if action=='op':
             op=b.get('op')
-            if op in ('storyValidate','storyOffers','projectionNormalize'):raise Reject('unsupported',501)
+            if op in ('storyValidate','storyOffers','normalizeLoad'):raise Reject('unsupported',501)
             if op=='tick':return {'ok':True}
             if op=='gacha' and 'ball' not in b:
                 # oT reads status and does not apply a save projection. Viewing
@@ -317,13 +327,13 @@ def dispatch(method,action,b,token):
             if old:
                 if old['digest']!=digest:raise Reject('intent',409)
                 return client_reply(old['reply'])
-            result=native(a['doc'],b)
+            result=arena.mailbox(con,a,'claim',b,Reject) if op=='mail' else native(a['doc'],b)
             a=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',(Jsonb(result.pop('doc')),aid)).fetchone()
             reply=save_reply(a)|result
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
-        if action=='mail':return {'mail':[],'unread':0,'pending':0}
-        if action.startswith('mail/'):return {'ok':True}
+        if (action=='mail' and method=='GET') or (action in ('mail/read','mail/delete') and method=='POST'):
+            return arena.mailbox(con,a,action,b,Reject)
         if action=='presets' or action.startswith('presets/'):
             cid=b.get('char');chars=json.loads(a['doc'].get('characters.v1','[]'))
             if not any(c['id']==cid for c in chars):raise Reject('missing',404)
@@ -363,7 +373,6 @@ def dispatch(method,action,b,token):
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
         if action=='ladder':return {'rows':[],'me':[],'season':'local'}
-        if action=='lobbies':return {'lobbies':[{'id':1,'n':1,'max':2000}]}
         raise Reject('unsupported',501)
 
 def run_cap(stage,request):
@@ -371,7 +380,13 @@ def run_cap(stage,request):
     definition=RULES['stages'][stage]
     mult=request.get('mult',1)
     if type(mult) not in (int,float) or not math.isfinite(mult) or not 1<=mult<=20:raise Reject('bad')
-    return {'mob':max(4,math.ceil(4*mult)),'card':4,'boss':{RULES['monsters'][b['id']].get('group',b['id']):max(1,RULES['monsters'][b['id']].get('lootRolls',1)) for b in definition.get('bosses',[])}}
+    if definition.get('arena'):
+        if mult!=1 or request.get('speed',1)!=1 or request.get('easy') or request.get('t3') or request.get('sl'):
+            raise Reject('bad')
+        return {'mob':0,'card':0,'boss':{}}
+    # The wire format needs integer limits. Game balance imposes no per-run cap.
+    unlimited=2**53-1
+    return {'mob':unlimited,'card':unlimited,'boss':{m.get('group',key):unlimited for key,m in RULES['monsters'].items() if m.get('boss')}}
 
 def validate_run(run,body):
     stage=RULES['stages'].get(run['stage'])
@@ -410,22 +425,29 @@ async def api(request):
 
 async def socket(request):
     if request.query.get('endless')=='1':return await tower.websocket(request,connect,authenticate,Reject)
-    ws=web.WebSocketResponse(max_msg_size=32768,heartbeat=30)
+    ws=web.WebSocketResponse(max_msg_size=1024*1024,heartbeat=30)
     await ws.prepare(request)
     uid=None
-    async for msg in ws:
-        if msg.type!=WSMsgType.TEXT:continue
-        try:
+    try:
+        async for msg in ws:
+            if msg.type!=WSMsgType.TEXT:continue
             data=json.loads(msg.data);bounded(data)
+            if not isinstance(data,dict):raise Reject('bad')
             if uid is None:
-                if data.get('t')!='hello':await ws.close(code=1008);break
+                if data.get('t')!='hello' or not isinstance(data.get('token'),str):raise Reject('session')
                 def auth():
-                    with connect() as con:return authenticate(con,data.get('token',''))['id']
-                uid=await asyncio.to_thread(auth)
-                await ws.send_json({'t':'welcome','id':str(uid),'players':[],'channel':1})
-                await ws.send_json({'t':'friends','list':[],'asks':[]})
-            elif data.get('t')=='channels':await ws.send_json({'t':'channels','c':[{'id':1,'n':1}],'me':1})
-        except (ValueError,Reject):await ws.close(code=1008);break
+                    with connect() as con:return authenticate(con,data['token'])
+                account=await asyncio.to_thread(auth)
+                uid=account['id']
+                chars=json.loads(account['doc'].get('characters.v1','[]'))
+                char=next((c for c in chars if c['name']==data.get('name')),None)
+                if not char or not await plaza.join(uid,ws,data,char):raise Reject('missing')
+            else:
+                await plaza.message(uid,ws,data)
+    except (ValueError,TypeError,KeyError,Reject):
+        await ws.close(code=1008)
+    finally:
+        if uid is not None:await plaza.detach(uid,ws)
     return ws
 
 async def index(request):return web.FileResponse(ROOT/'client/index.html')
@@ -438,6 +460,6 @@ def main():
     app.router.add_get('/ws-run',socket)
     app.router.add_get('/',index)
     app.router.add_static('/',ROOT/'client',show_index=False)
-    web.run_app(app,host='0.0.0.0',port=8786,access_log=None)
+    web.run_app(app,host=os.environ.get('COFFEE_HOST','0.0.0.0'),port=int(os.environ.get('COFFEE_PORT',8786)),access_log=None)
 
 if __name__=='__main__':main()

@@ -6,6 +6,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY standalone.py tower.py standalone-schema.sql transfer_archive.py ./
 COPY scripts/import-save.py scripts/native-ledger.mjs scripts/native-host.mjs scripts/native-tower.mjs ./scripts/
+COPY scripts/arena.py scripts/party.py ./scripts/
 COPY native-engine.mjs ./
 COPY client/ ./client/
 ENV COFFEE_HOST=0.0.0.0 COFFEE_PORT=8786 PYTHONUNBUFFERED=1

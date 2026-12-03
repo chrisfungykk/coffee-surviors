@@ -1,4 +1,9 @@
 CREATE SCHEMA IF NOT EXISTS localro;
+CREATE TABLE IF NOT EXISTS localro.arena_trips (
+ id text PRIMARY KEY,
+ members bigint[] NOT NULL,
+ won boolean NOT NULL DEFAULT false
+);
 CREATE TABLE IF NOT EXISTS localro.accounts (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  name text NOT NULL,

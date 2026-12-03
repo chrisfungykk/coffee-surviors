@@ -28,8 +28,8 @@ class NativeAvatar {
   revive(){this.dead=false;this.castLock=0;}
 }
 export function nativeTower(doc,cid,seed,map,wave=1,sheets={}){
-  ng(1);Fu(doc);
-  const char=it(cid);if(!char)throw new Error('missing');
+  cg(1);Uu(doc);
+  const char=st(cid);if(!char)throw new Error('missing');
   const texture=Mn.EMPTY;
   const cache=new Map;
   re.sheet=key=>{
@@ -44,19 +44,19 @@ export function nativeTower(doc,cid,seed,map,wave=1,sheets={}){
   Is.prototype.setStageMood=()=>{};
   const app={stage:new be,canvas:document.createElement('canvas'),ticker:{add(){},remove(){}},screen:{width:1280,height:720}};
   const events=new Proxy({},{get:()=>()=>{}});
-  const game=e9(app,{},events,{char,seed,wave},events);
+  const game=t9(app,{},events,{char,seed,wave},events);
   return game;
 }
-export function nativeTowerClaim(game){return Og(game.endless);}
+export function nativeTowerClaim(game){return Gg(game.endless);}
 export function nativeTowerInfo(doc,cid){
-  ng(1);Fu(doc);const char=it(cid);if(!char)throw new Error('missing');
-  return {char,progress:Xn(char),max:Uc(char),eligible:Au(char),verified:{level:char.level,jobLevel:char.jobLevel,mvps:char.mvpsDefeated??[],promotion:char.promotion??null}};
+  cg(1);Uu(doc);const char=st(cid);if(!char)throw new Error('missing');
+  return {char,progress:Xn(char),max:Wc(char),eligible:Pu(char),verified:{level:char.level,jobLevel:char.jobLevel,mvps:char.mvpsDefeated??[],promotion:char.promotion??null}};
 }
 export function nativeTowerFinish(game,doc,cid){
-  ng(1);Fu(doc);const char=it(cid),claim=Og(game.endless),progress=Xn(char);
+  cg(1);Uu(doc);const char=st(cid),claim=Gg(game.endless),progress=Xn(char);
   progress.best=Math.max(progress.best,claim.bestWave);progress.reached=Math.max(progress.reached,claim.bestWave+1);
   progress.earned+=claim.points;char.endless=progress;
-  for(const loot of game.runLoot)char.inventory.push({...Eh(loot.id,tg(loot.id,loot.quality)),quality:loot.quality,affixes:loot.affixes,ilvl:loot.ilvl,tier:loot.tier,isNew:true});
+  for(const loot of game.runLoot)char.inventory.push({...Lh(loot.id,ig(loot.id,loot.quality)),quality:loot.quality,affixes:loot.affixes,ilvl:loot.ilvl,tier:loot.tier,isNew:true});
   for(const card of game.runCards)char.cards[card]=(char.cards[card]??0)+1;
-  io(char);return {doc:Wc(),progress,claim};
+  io(char);return {doc:Jc(),progress,claim};
 }

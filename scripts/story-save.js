@@ -1,14 +1,14 @@
 // Server-offered quest rewards remain previews until the normal save commits.
 function localStoryRewards(character,stage) {
-  if(!se||Tt())return null;
-  const meta=Wt(se.id),offer=meta.storyOffer;
-  return offer?.run===meta.run&&offer.stage===stage&&offer.char===character.id
-    ?structuredClone(offer.offers):null;
+  if(!se||Mt())return null;
+  const meta=Kt(se.id),offer=meta.storyOffer;
+  if(!meta.run||!offer||offer.run!==meta.run||offer.stage!==stage||offer.char!==character.id)return null;
+  return structuredClone(offer.offers);
 }
 function localCaptureStoryOffer(account,body,reply) {
-  if(!account||se!==account||!St[body?.stage]?.story)return;
-  if(reply.storyOffersVersion!==1||!Array.isArray(reply.storyOffers))throw new Ot(503,{error:'storyVersion'});
-  const meta=Wt(account.id);
+  if(!account||se!==account||!pt[body?.stage]?.story)return;
+  if(reply.storyOffersVersion!==1||!Array.isArray(reply.storyOffers))throw new Rt(503,{error:'storyVersion'});
+  const meta=Kt(account.id);
   if(body.key&&meta.runKey!==body.key)return;
   Ua(account.id,{...meta,storyOffer:{run:reply.run,stage:body.stage,char:body.char,offers:reply.storyOffers}});
 }
@@ -29,6 +29,6 @@ function localStorySent(submitted,reply) {
     next['account.v1']=JSON.stringify(account);return next;
   };
   // Preserve unrelated edits made while a legacy reward was being confirmed.
-  Fu(replace(Wc(),true));
+  Uu(replace(Jc(),true));
   return JSON.stringify(replace(submitted));
 }

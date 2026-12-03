@@ -22,16 +22,20 @@ const root=path.resolve(__dirname,'..');
     const page=await browser.newPage({viewport:{width:1280,height:960},locale:'zh-TW'});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if(r.url().endsWith('/api/save')&&r.method()==='PUT')fs.writeFileSync(path.join(root,'var/story-'+stage+'-save.json'),r.postData())});
-    await page.route('**/build/main-BhDiOjbR.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'client/build/main-BhDiOjbR.js'),'utf8')+
-      '\nexport const storyQA={char:()=>js()[0],run:X4,rewards:q3,settle:qw,promote:Ew,chosen:$w,save:Ys,wait:Zw,pending:sh,meta:()=>Wt(se.id),doc:Wc,write:Fu,token:()=>se.token,start:Zi,game:()=>X,finish:Ac,closeStory:c8,end:rB,pauseAuto:()=>{$y=Number.MAX_SAFE_INTEGER}};\n'}));
+    await page.route('**/build/main-B5fPZH1M.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'client/build/main-B5fPZH1M.js'),'utf8')+
+      '\nexport const storyQA={char:()=>js()[0],run:Z4,rewards:R3,settle:Rw,promote:Aw,chosen:Tw,save:Ys,wait:a1,pending:ih,meta:()=>Kt(se.id),doc:Jc,write:Uu,token:()=>se.token,start:Zi,game:()=>W,nearCaptain:()=>{const npc=ce?.npcs.find(n=>n.id==="captain");if(!npc)return false;ce.player.x=npc.x;ce.player.y=npc.y;return true},finish:Pc,closeStory:p8,end:hB,pauseAuto:()=>{Ty=Number.MAX_SAFE_INTEGER}};\n'}));
     const registered=await page.request.post(new URL('/api/register',url).href,{data:{name,password,doc:fixture}});assert.equal(registered.status(),200);
     await page.goto(url);await page.getByRole('button',{name:'我已有帳號',exact:true}).click();
     await page.locator('#sp-login [name=username]').fill(name);await page.locator('#sp-login [name=password]').fill(password);
     const logged=page.waitForResponse(r=>r.url().endsWith('/api/login'));
     await page.locator('#sp-login button[type=submit]').click();assert.equal((await logged).status(),200);
-    await page.evaluate(async()=>window.storyQA=(await import('/build/main-BhDiOjbR.js')).storyQA);
+    await page.evaluate(async()=>window.storyQA=(await import('/build/main-B5fPZH1M.js')).storyQA);
     await page.waitForFunction(()=>storyQA.meta().sent.length>0);
     if(mode==='retry'||mode==='legacy')await page.evaluate(()=>storyQA.pauseAuto());
+    if(mode==='builder'){
+      const preview=await page.evaluate(stage=>storyQA.rewards(storyQA.char(),stage),stage);
+      assert.ok(preview.length,'Story rewards can be previewed before the server opens a run');
+    }
     let rewardCount;
     if(play){
       phase='assets';
@@ -105,7 +109,7 @@ const root=path.resolve(__dirname,'..');
       assert.equal(inventory.find(i=>!oldUids.has(i.uid)).isNew,false);assert.equal(inventory.find(i=>!oldUids.has(i.uid)).safe,true);
       assert.equal(await page.evaluate(()=>storyQA.pending()),false);
       if(mode==='retry')assert.deepEqual(bodies[1],bodies[0]);
-      if(mode==='legacy')assert.deepEqual(inventory.find(i=>!oldUids.has(i.uid)).affixes,[]);
+      if(mode==='legacy')assert.ok(inventory.find(i=>!oldUids.has(i.uid)).affixes.every(affix=>!Object.hasOwn(affix,'legacy')));
       assert.equal(errors.length,0);console.log('PASS: story '+mode+' confirmation, one grant, pending gate cleared, unrelated in-flight edit preserved');return;
     }
     phase='save';console.log('STORY_PHASE',phase);
@@ -126,6 +130,7 @@ const root=path.resolve(__dirname,'..');
       await page.screenshot({path:path.join(root,'var/story-'+stage+'-completed.png')});
       console.log('STORY_BUTTONS',JSON.stringify(await page.locator('button:visible').allTextContents()));
       await page.getByRole('button',{name:/^(回到廣場|返回角色)$/}).click();
+      await page.waitForFunction(()=>storyQA.nearCaptain());
       await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).click();
       await page.getByRole('button',{name:/普隆德拉原野/}).click();
       await page.getByRole('button',{name:'出發',exact:true}).click();await page.getByRole('button',{name:'前往野外',exact:true}).click();

@@ -1,5 +1,7 @@
 var/
 .env
+.env.*
+coffee-ro-*.json
 __pycache__/
 .godot/
 native-engine.mjs
