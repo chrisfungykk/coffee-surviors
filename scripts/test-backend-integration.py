@@ -59,7 +59,7 @@ class Backend(unittest.TestCase):
   with psycopg.connect(app.DSN,autocommit=True) as con:con.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(name)))
   try:
    with psycopg.connect(app.DSN,dbname=name,row_factory=app.dict_row) as con:
-    con.execute((ROOT/'var/pre-admin-schema.sql').read_text('utf8'))
+    con.execute((ROOT/'scripts/fixtures/pre-admin-schema.sql').read_text('utf8'))
     doc={'account.v1':'{"kafra":123,"inventory":[],"cards":{}}'}
     aid=con.execute('INSERT INTO localro.accounts(name,password_hash,doc,rev) VALUES(%s,%s,%s,7) RETURNING id',('synthetic',app.password_hash(secrets.token_hex(16)),Jsonb(doc))).fetchone()['id']
     con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,'synthetic-original-receipt','original-intent',Jsonb({'rev':7})))
