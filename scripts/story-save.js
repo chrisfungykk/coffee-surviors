@@ -1,14 +1,14 @@
 // Server-offered quest rewards remain previews until the normal save commits.
 function localStoryRewards(character,stage) {
-  if(!se||Tt())return null;
-  const meta=Wt(se.id),offer=meta.storyOffer;
+  if(!se||Mt())return null;
+  const meta=Kt(se.id),offer=meta.storyOffer;
   if(!meta.run||!offer||offer.run!==meta.run||offer.stage!==stage||offer.char!==character.id)return null;
   return structuredClone(offer.offers);
 }
 function localCaptureStoryOffer(account,body,reply) {
-  if(!account||se!==account||!St[body?.stage]?.story)return;
-  if(reply.storyOffersVersion!==1||!Array.isArray(reply.storyOffers))throw new Ot(503,{error:'storyVersion'});
-  const meta=Wt(account.id);
+  if(!account||se!==account||!pt[body?.stage]?.story)return;
+  if(reply.storyOffersVersion!==1||!Array.isArray(reply.storyOffers))throw new Rt(503,{error:'storyVersion'});
+  const meta=Kt(account.id);
   if(body.key&&meta.runKey!==body.key)return;
   Ua(account.id,{...meta,storyOffer:{run:reply.run,stage:body.stage,char:body.char,offers:reply.storyOffers}});
 }
@@ -31,7 +31,7 @@ function localStorySent(submitted,reply) {
       }
       return next;
     };
-    Fu(repair(Wc()));
+    Uu(repair(Jc()));
     return JSON.stringify(repair(submitted));
   }
   if(!Array.isArray(reply.storyItems)||!reply.storyItems.length)return JSON.stringify(submitted);
@@ -50,7 +50,7 @@ function localStorySent(submitted,reply) {
     next['account.v1']=JSON.stringify(account);return next;
   };
   // Preserve unrelated edits made while a legacy reward was being confirmed.
-  Fu(replace(Wc(),true));
+  Uu(replace(Jc(),true));
   return JSON.stringify(replace(submitted));
 }
 
@@ -58,17 +58,17 @@ let localSaveProblem=null;
 async function localConfirmCharacter(account,id){
   const confirmed=()=>{
     if(se!==account)return false;
-    const sent=Wt(account.id).sent;
+    const sent=Kt(account.id).sent;
     return !!sent&&JSON.parse(JSON.parse(sent)['characters.v1']??'[]').some(c=>c.id===id);
   };
   if(confirmed())return true;
   // An earlier write may already be in flight without the newly created slot.
-  if(vd)await vd;
+  if(xd)await xd;
   if(se===account&&!confirmed())await Ys();
   return confirmed();
 }
 function localDeferSoloLoot(operation){
-  const meta=Wt(se.id);
+  const meta=Kt(se.id);
   const previous=meta.late?.rk.key===operation.key?meta.late:null;
   Ua(se.id,{...meta,late:{
     at:previous?.at??Date.now(),stage:operation.stage,rk:previous?.rk??{key:operation.key},
@@ -76,16 +76,22 @@ function localDeferSoloLoot(operation){
   }});
 }
 function localSettlementPending(){
-  return sh()||!!(se&&Wt(se.id).late?.rk?.key);
+  return ih()||!!(se&&Kt(se.id).late?.rk?.key);
+}
+// HTTP LAN origins lack Web Crypto. Keep the unsettled document for recovery,
+// and discard the journal once the server acknowledges the pending work.
+function localStorePending(account,meta){
+  const pending=meta.late?.rk?.key||meta.claim;
+  Gc("coffee-pending:"+account.id,pending?JSON.stringify({meta,doc:Jc()}):null);
 }
 function localSettlementProblem(){
-  return se&&localSaveProblem?.account===se&&localSaveProblem.run===Wt(se.id).claim?localSaveProblem:null;
+  return se&&localSaveProblem?.account===se&&localSaveProblem.run===Kt(se.id).claim?localSaveProblem:null;
 }
 async function localWaitForSettlement(limit){
   const deadline=Date.now()+limit;
   while(localSettlementPending()&&Date.now()<deadline){
-    if(!sh()){
-      Hb();
+    if(!ih()){
+      Kb();
     }else if(!ka?.ended){
       let timer;
       try{
@@ -97,7 +103,7 @@ async function localWaitForSettlement(limit){
       if(localSettlementProblem())return false;
     }
     const remaining=deadline-Date.now();
-    if(remaining>0)await new Promise(resolve=>window.setTimeout(resolve,Math.min(Uw,remaining)));
+    if(remaining>0)await new Promise(resolve=>window.setTimeout(resolve,Math.min(Ww,remaining)));
   }
   return !localSettlementPending();
 }
@@ -106,10 +112,10 @@ function localChooseSaveAction(){
     const problem=localSettlementProblem();
     const field=typeof problem?.field==='string'&&/^[a-zA-Z0-9.]{1,48}$/.test(problem.field)?' · '+problem.field:'';
     const detail=problem?' (HTTP '+problem.status+field+')':'';
-    Re(d("Guardar partida"),"<p>"+d("No se ha podido guardar el botín de tu partida anterior. Si empiezas otra antes, se perdería.")+detail+"</p>",[
+    qe(d("Guardar partida"),"<p>"+d("No se ha podido guardar el botín de tu partida anterior. Si empiezas otra antes, se perdería.")+detail+"</p>",[
       {label:d("Volver a la plaza"),run:()=>resolve(false)},
-      {label:d("Reintentar"),primary:true,run:()=>{$y=0;resolve(true)}}
+      {label:d("Reintentar"),primary:true,run:()=>{Ty=0;resolve(true)}}
     ]);
-    ad().then(()=>resolve(false));
+    od().then(()=>resolve(false));
   });
 }

@@ -1,14 +1,15 @@
 import './native-host.mjs';
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import * as rules from '../client/build/soul_linker-B1Cg7XXW.js';
+import * as rules from '../client/build/soul_linker-JI7_ZzFw.js';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const project=process.argv.includes('--project');
 if(!project){
+  mkdirSync(resolve(root,'var'),{recursive:true});
   const source=readFileSync(resolve(root,'native-engine.mjs'),'utf8').replaceAll('"./client/build/','"../client/build/');
-  writeFileSync(resolve(root,'var/story-test-engine.mjs'),source+'\nexport const storyTest={RI,ng,Fu,js,Wc,qw,Ew,$w,q3};\n');
+  writeFileSync(resolve(root,'var/story-test-engine.mjs'),source+'\nexport const storyTest={RI:OI,ng:cg,Fu:Uu,js:js,Wc:Jc,qw:Rw,Ew:Aw,$w:Tw,q3:R3};\n');
 }
 const {storyTest:p,nativeTransaction}=await import(pathToFileURL(resolve(root,'var/story-test-engine.mjs')));
 function finish(input){

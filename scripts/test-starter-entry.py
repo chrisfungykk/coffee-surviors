@@ -84,20 +84,24 @@ class StarterEntry(unittest.TestCase):
 
     def test_04_partial_deployment_fails_closed(self):
         from standalone import native,Reject
-        actual_run=subprocess.run
-        def previous_validator(args,**kwargs):
-            if args[0]=='node':return actual_run(['node',str(ROOT/'var/starter-compat-bridge.mjs')],**kwargs)
-            return actual_run(args,**kwargs)
-        with patch('standalone.subprocess.run',side_effect=previous_validator):
-            with self.assertRaises(Reject) as caught:native({},dict(op='secondJobsValidate',next={}))
-        self.assertEqual(caught.exception.status,503)
-        self.assertEqual(caught.exception.body['error'],'nativeVersion')
         for result in ({'ok':True},{'ok':True,'starterGrantsVersion':True},{'ok':True,'starterGrantsVersion':2}):
             completed=subprocess.CompletedProcess([],0,json.dumps(result),'')
             with patch('standalone.subprocess.run',return_value=completed):
                 with self.assertRaises(Reject) as caught:native({},dict(op='secondJobsValidate',next={}))
             self.assertEqual(caught.exception.status,503)
             self.assertEqual(caught.exception.body['error'],'nativeVersion')
+
+    @unittest.skipUnless(os.environ.get('COFFEE_PREVIOUS_LEDGER'), 'Requires an isolated pre-starter-protocol engine')
+    def test_05_genuine_previous_validator(self):
+        from standalone import native,Reject
+        actual_run=subprocess.run
+        def previous_validator(args,**kwargs):
+            if args[0]=='node':return actual_run(['node',os.environ['COFFEE_PREVIOUS_LEDGER']],**kwargs)
+            return actual_run(args,**kwargs)
+        with patch('standalone.subprocess.run',side_effect=previous_validator):
+            with self.assertRaises(Reject) as caught:native({},dict(op='secondJobsValidate',next={}))
+        self.assertEqual(caught.exception.status,503)
+        self.assertEqual(caught.exception.body['error'],'nativeVersion')
 
 
 if __name__=='__main__':unittest.main(verbosity=2,failfast=True)

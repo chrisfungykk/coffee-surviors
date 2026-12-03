@@ -24,7 +24,8 @@ class Story(unittest.TestCase):
         assert len(cls.fixtures)==46
 
     def call(self,action,body=None,token=None,method=None):
-        req=Request('http://127.0.0.1:8786/api/'+action,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**({'x-session':token} if token else {})},method=method)
+        base=os.environ.get('COFFEE_UI_URL','http://127.0.0.1:8786').rstrip('/')
+        req=Request(base+'/api/'+action,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json',**({'x-session':token} if token else {})},method=method)
         try:
             with urlopen(req,timeout=30) as response:return response.status,json.load(response)
         except HTTPError as error:return error.code,json.load(error)
@@ -110,7 +111,11 @@ class Story(unittest.TestCase):
             con.execute('DELETE FROM localro.services WHERE account=%s AND key=%s',(a['id'],'story-offer:'+run['run']))
         inventory=json.loads(doc['account.v1']);old={i['uid'] for i in json.loads(a['doc']['account.v1'])['inventory']};item=next(i for i in inventory['inventory'] if i['uid'] not in old);uid=item['uid'];item['affixes']=[{'legacy':'old-client-roll'}];doc['account.v1']=json.dumps(inventory)
         status,saved=self.save(a,run,doc);self.assertEqual(status,200,saved)
-        self.assertEqual(saved['storyItems'][0]['uid'],uid);self.assertEqual(saved['storyItems'][0]['affixes'],[])
+        self.assertEqual(saved['storyItems'][0]['uid'],uid)
+        with connect() as con:
+            offer=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',(a['id'],'story-offer:'+run['run'])).fetchone()['value']
+        canonical=next(i for i in offer['offers'] if i['id']==item['itemId'])
+        self.assertEqual(saved['storyItems'][0]['affixes'],canonical['affixes'])
         state=self.snapshot(a);self.assertEqual(next(i for i in json.loads(state['doc']['account.v1'])['inventory'] if i['uid']==uid),saved['storyItems'][0])
         with connect() as con:
             archived=con.execute('SELECT before_doc FROM localro.migrations WHERE account=%s AND version=%s',(a['id'],'story-claim:'+run['run'])).fetchone()

@@ -1,4 +1,6 @@
 @echo off
 cd /d "%~dp0"
-py -3 -X utf8 scripts\transfer-ui.py
-if errorlevel 1 pause
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Start-Coffee.ps1" -Transfer
+set "coffee_result=%errorlevel%"
+if not "%coffee_result%"=="0" pause
+exit /b %coffee_result%

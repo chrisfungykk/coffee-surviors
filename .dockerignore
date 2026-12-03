@@ -1,9 +1,17 @@
 var
 .env
+.env.*
+coffee-ro-*.json
 scripts
 !scripts/import-save.py
 !scripts/native-ledger.mjs
 !scripts/native-host.mjs
 !scripts/native-tower.mjs
+!scripts/arena.py
+!scripts/party.py
+!scripts/party_loot.py
+!scripts/admin.py
+!scripts/environment.py
+!scripts/deployment.py
 __pycache__
 .git

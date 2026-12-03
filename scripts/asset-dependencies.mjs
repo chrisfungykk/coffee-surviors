@@ -1,10 +1,10 @@
 // Resolve paths created by the preserved runtime, rather than duplicate item IDs.
 import './native-host.mjs';
-import {di as runItems} from '../client/build/soul_linker-B1Cg7XXW.js';
+import {dj as runItems} from '../client/build/soul_linker-JI7_ZzFw.js';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
-const source='client/build/soul_linker-B1Cg7XXW.js';
+const source='client/build/soul_linker-JI7_ZzFw.js';
 const items=Object.values(runItems).filter(item=>typeof item.img==='string');
 assert.ok(items.length,'Preserved run item definitions were not loaded');
 const paths=[...new Set(items.map(item=>'assets/'+item.img))].sort();

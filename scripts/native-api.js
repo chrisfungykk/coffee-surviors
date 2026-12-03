@@ -1,11 +1,11 @@
 // Runs only in the server-side Node process, using the preserved build's rules.
 export function nativeRunMonsterPool(stageId) {
-  const stage=St[stageId];if(!stage)throw new Error('bad');
+  const stage=pt[stageId];if(!stage)throw new Error('bad');
   const pool=new Set([...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id)]);
   // Summon targets are registered by the original skill constructors (Kt/Lg).
   // Iterate the closure so summons that summon other monsters are also covered.
-  for(const mob of pool)for(const action of [...Sc[mob]??[],...WF[mob]??[],...w1[mob]??[]]) {
-    const targets=_h.get(action.run);
+  for(const mob of pool)for(const action of [...Ec[mob]??[],...QF[mob]??[],...S1[mob]??[]]) {
+    const targets=Dh.get(action.run);
     for(const target of Array.isArray(targets)?targets:targets?[targets]:[]) {
       if(!Xe[target])throw new Error('bad');
       pool.add(target);
@@ -14,42 +14,61 @@ export function nativeRunMonsterPool(stageId) {
   return pool;
 }
 export function nativeSecondJobLoadout(doc,id) {
-  ng(1);Fu(doc);
+  cg(1);Uu(doc);
   const c=js().find(c=>c.id===id);if(!c)throw new Error('missing');
-  const loadout=hg(c);
-  return {job:c.job,classId:Bc(c).id,rank:Bc(c).rank,learned:loadout.learned,starts:loadout.starts,jobLevel:c.jobLevel,castle:Km(c,We.findIndex(s=>s.id==='prt_castle'),1e6)};
+  const loadout=yg(c);
+  return {job:c.job,classId:Oc(c).id,rank:Oc(c).rank,learned:loadout.learned,starts:loadout.starts,jobLevel:c.jobLevel,castle:Ym(c,We.findIndex(s=>s.id==='prt_castle'),1e6)};
 }
 export function nativeSecondJobCastleSettlement(doc,id,job) {
-  ng(1);Fu(doc);const c=js().find(c=>c.id===id);
-  if(!Ew(c,job)||c.job!==Ie(job).base)throw new Error('bad');
-  const result=qw(c,{stage:'prt_castle',win:true,mvps:['high_orc'],time:90,kills:1,level:1,baseExp:0,jobExp:100,loot:[],cards:[],eggs:[]});
-  return {doc:Wc(),result};
+  cg(1);Uu(doc);const c=js().find(c=>c.id===id);
+  if(!Aw(c,job)||c.job!==_e(job).base)throw new Error('bad');
+  const result=Rw(c,{stage:'prt_castle',win:true,mvps:['high_orc'],time:90,kills:1,level:1,baseExp:0,jobExp:100,loot:[],cards:[],eggs:[]});
+  return {doc:Jc(),result};
 }
 export function nativeTransaction(doc, b, run=null) {
-  if(b.op==='projectionNormalize') {
-    ng(1);Fu(doc);js();const normalized=Wc(),next={...doc};
-    const canonical=v=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
-    for(const key of ['account.v1','characters.v1'])if(normalized[key]!==undefined&&JSON.stringify(canonical(JSON.parse(doc[key]??(key==='account.v1'?'{}':'[]'))))!==JSON.stringify(canonical(JSON.parse(normalized[key]))))next[key]=normalized[key];
-    return {doc:next,projectionVersion:1};
+  if(b.op==='adminCatalog'){
+    re.manifest={items:b.catalogItems};
+    return {
+      stages:Object.fromEntries(Object.keys(pt).filter(id=>id!=='endless').map(id=>[id,Th(id)])),
+      items:Object.fromEntries(Object.keys(Ae).map(id=>[id,kt(Number(id))]))
+    };
+  }
+  if(b.op==='normalizeLoad'){
+    const input={...doc};
+    if(input['account.v1']){
+      const bag=JSON.parse(input['account.v1']);
+      for(const [key,empty] of Object.entries({inventory:[],cards:{},materials:{},kafra:0,unlocks:[]})){
+        if(bag[key]===null)bag[key]=empty;
+      }
+      for(const item of bag.inventory??[])if(item.cards==null)item.cards=[];
+      input['account.v1']=JSON.stringify(bag);
+    }
+    cg(1);Uu(input);js();
+    const stored=Jc(),next={...doc};
+    for(const key of ['characters.v1','account.v1']){
+      if(stored[key]!==undefined&&JSON.stringify(JSON.parse(stored[key]))!==JSON.stringify(JSON.parse(doc[key]??'null')))next[key]=stored[key];
+    }
+    return {doc:next};
   }
   if(b.op==='storyOffers') {
-    ng(1);Fu(doc);const character=it(b.char),stage=St[b.stage];
+    cg(1);Uu(doc);const character=st(b.char),stage=pt[b.stage];
     if(!character||!stage?.story)throw new Error('bad');
-    if(stage.storyOnly&&Ie(character.job).rank<2&&character.jobLevel<50)throw new Error('bad');
-    if(b.skip&&!A3(b.char,b.stage))throw new Error('bad');
-    // Match q3's signed-in player projection: story gear starts unidentified.
-    return {version:1,offers:q3(character,b.stage).map(item=>({...item,affixes:[],unid:true}))};
+    if(stage.storyOnly&&_e(character.job).rank<2&&character.jobLevel<50)throw new Error('bad');
+    if(b.skip&&!P3(b.char,b.stage))throw new Error('bad');
+    return {version:1,offers:R3(character,b.stage)};
   }
   if(b.op==='storyValidate') {
     const fail=()=>{throw new Error('bad')};
     const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])):value;
     const same=(a,c)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(c));
     const oldChars=JSON.parse(doc['characters.v1']??'[]'),nextChars=JSON.parse(b.next['characters.v1']??'[]');
-    const old=oldChars.find(c=>c.id===b.char),next=nextChars.find(c=>c.id===b.char),stage=St[b.stage];
+    const old=oldChars.find(c=>c.id===b.char),next=nextChars.find(c=>c.id===b.char),stage=pt[b.stage];
     if(!old||!next||!stage?.story||b.offer?.version!==1||!Array.isArray(b.offer.offers))fail();
     const account=JSON.parse(b.next['account.v1']??'{}'),oldUids=new Set(JSON.parse(doc['account.v1']??'{}').inventory?.map(i=>i.uid)??[]);
-    const oldIds=new Set(oldChars.map(c=>c.id));
-    const added=(account.inventory??[]).filter(i=>!oldUids.has(i.uid)&&!(Ae[i.itemId]?.starter&&i.owner&&!oldIds.has(i.owner)));
+    const previousChars=new Map(oldChars.map(c=>[c.id,c]));
+    const initialKits=new Set(nextChars.filter(c=>!previousChars.has(c.id)||
+      (!previousChars.get(c.id).starterGiven&&c.starterGiven===true)).map(c=>c.id));
+    const added=(account.inventory??[]).filter(i=>!oldUids.has(i.uid)&&!(Ae[i.itemId]?.starter&&initialKits.has(i.owner)));
     const firstClear=!(old.stagesCleared??[]).includes(b.stage)&&(next.stagesCleared??[]).includes(b.stage);
     const beforeRecord=old.record??{},afterRecord=next.record??{};
     // Older clients also flagged a clear when an unfinished closing scene
@@ -73,7 +92,7 @@ export function nativeTransaction(doc, b, run=null) {
       const fields=new Set(['uid','itemId','cards','quality','affixes','ilvl','tier','isNew','safe','unid']);
       if(Object.keys(item).some(key=>!fields.has(key)))fail();
       for(const field of ['isNew','safe'])if(Object.hasOwn(item,field)&&typeof item[field]!=='boolean')fail();
-      const authoritative={...Eh(offered.id,tg(offered.id,offered.quality)),uid:item.uid,quality:offered.quality,affixes:offered.affixes,ilvl:offered.ilvl,tier:offered.tier,...offered.unid?{unid:true}:{},...Object.hasOwn(item,'isNew')?{isNew:item.isNew}:{},...Object.hasOwn(item,'safe')?{safe:item.safe}:{}};
+      const authoritative={...Lh(offered.id,ig(offered.id,offered.quality)),uid:item.uid,quality:offered.quality,affixes:offered.affixes,ilvl:offered.ilvl,tier:offered.tier,...offered.unid?{unid:true}:{},...Object.hasOwn(item,'isNew')?{isNew:item.isNew}:{},...Object.hasOwn(item,'safe')?{safe:item.safe}:{}};
       // Old clients generated their own random affixes before this protocol.
       // Preserve the selected item/uid, replace its attributes from the server.
       if(!b.offer.legacy&&!same(item,authoritative))fail();
@@ -114,9 +133,11 @@ export function nativeTransaction(doc, b, run=null) {
     const oldUids=new Set(oldInventory.map(item=>item.uid));
     const storyGrants=new Map((b.storyItems??[]).map(item=>[item.uid,item]));
     const grants=new Map();
-    for(const c of JSON.parse(b.next['characters.v1']??'[]'))if(!before.has(c.id)){
+    for(const c of JSON.parse(b.next['characters.v1']??'[]')){
+      const previous=before.get(c.id);
+      if(previous&&(previous.starterGiven||c.starterGiven!==true))continue;
       const remaining=new Map();
-      for(const id of Du[c.job]??[])remaining.set(id,(remaining.get(id)??0)+1);
+      for(const id of zu[c.job]??zu[_e(c.job).base]??[])remaining.set(id,(remaining.get(id)??0)+1);
       for(const item of oldInventory)if(item.owner===c.id&&remaining.has(item.itemId))remaining.set(item.itemId,Math.max(0,remaining.get(item.itemId)-1));
       grants.set(c.id,remaining);
     }
@@ -133,10 +154,11 @@ export function nativeTransaction(doc, b, run=null) {
       allowance.set(item.itemId,allowance.get(item.itemId)-1);
     }
     for(const c of JSON.parse(b.next['characters.v1']??'[]')) {
-      const old=before.get(c.id),definition=Ie(c.job);
+      const old=before.get(c.id),definition=_e(c.job);
       if(definition.id!==c.job)fail();
       if(!old){if(definition.rank>=2||c.promotion||c.localSecondJob)fail();continue;}
-      if((old.stagesCleared??[]).some(stage=>St[stage]?.story&&!(c.stagesCleared??[]).includes(stage)))fail();
+      if(old.starterGiven===true&&c.starterGiven!==true)fail();
+      if((old.stagesCleared??[]).some(stage=>pt[stage]?.story&&!(c.stagesCleared??[]).includes(stage)))fail();
       if(old.storyWeapon===true&&c.storyWeapon!==true||old.storyWeaponIds?.length&&!same(old.storyWeaponIds,c.storyWeaponIds))fail();
       if(c.job!==old.job) {
         const expected=structuredClone(old);
@@ -162,14 +184,14 @@ export function nativeTransaction(doc, b, run=null) {
         // current build no longer accepts. Preserve unchanged inherited nodes;
         // validate all newly allocated second-job nodes under current rules.
         const dependencies=same(baseTalents(c.talents),baseTalents(old.talents))
-          ?qL(Object.fromEntries(Object.entries(c.talents).filter(([id])=>It[id]?.job===c.job)))
-          :qL(c.talents);
-        if(PL(c.job,c.jobLevel,c.talents)||!dependencies)fail();
+          ?RL(Object.fromEntries(Object.entries(c.talents).filter(([id])=>It[id]?.job===c.job)))
+          :RL(c.talents);
+        if(IL(c.job,c.jobLevel,c.talents)||!dependencies)fail();
       }
     }
     return {ok:true,starterGrantsVersion:1};
   }
-  ng(1);Fu(doc);
+  cg(1);Uu(doc);
   const a=Pt(), chars=js();
   const fail=(code='bad')=>{throw new Error(code)};
   const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max?v:fail();
@@ -178,48 +200,70 @@ export function nativeTransaction(doc, b, run=null) {
   const pay=amount=>{if(!Number.isSafeInteger(amount)||amount<0||a.kafra<amount)fail('missing');a.kafra-=amount;};
   let result={};
   switch(b.op){
+    case 'partyAdmission': {
+      const c=character(b.char);
+      if(!b.stage)return {gs:Math.round(hl(c))};
+      coffeeRules=b.settings;coffeeSelectStage(b.stage);
+      const stage=pt[b.stage];
+      if(!stage||stage.story||b.stage==='endless')fail();
+      let diff=Sn(b.diff);
+      if(stage.arena)diff=coffeeFixedDifficulty(diff);
+      if(stage.season&&coffeeLimit(b.stage)==null)diff=Sn(BT(diff));
+      const blocked=L3(c.id,{stage:b.stage,diff});
+      const options={mult:DT(diff),easy:!stage.arena&&diff.easy===1,speed:1,
+        t3:stage.arena||xn(b.stage)<Oi?0:kN(diff)};
+      return {allowed:!blocked,diff,options};
+    }
+    case 'partyGrant': {
+      a.inventory.push(...b.granted.gear);
+      for(const id of b.granted.cards)a.cards[id]=(a.cards[id]??0)+1;
+      if(b.granted.eggs.length)z_(null,0,b.granted.eggs);
+      break;
+    }
     case 'petAccessory': {
-      if(typeof b.pet!=='string'||mb(b.pet))fail('missing');
-      pay(Wn);if(!N_(b.pet))fail('missing');break;
+      if(typeof b.pet!=='string'||!$n[b.pet]||yb(b.pet))fail('missing');
+      pay(Wn);
+      if(!H_(b.pet))fail('missing');
+      break;
     }
     case 'secondSpecReset': {
       const c=character(b.char);
-      if(Ie(c.job).rank!==2||c.spec===undefined)fail('missing');
-      pay(wb);
+      if(_e(c.job).rank!==2||c.spec===undefined)fail('missing');
+      pay(Sb);
       for(const id of Object.keys(c.talents))if(It[id]?.job===c.job)delete c.talents[id];
       delete c.spec;io(c);break;
     }
     case 'towerInfo': {
-      const c=character(b.char);result={progress:Xn(c),max:Uc(c),eligible:Au(c),verified:{level:c.level,jobLevel:c.jobLevel,mvps:c.mvpsDefeated??[],promotion:c.promotion??null}};break;
+      const c=character(b.char);result={progress:Xn(c),max:Wc(c),eligible:Pu(c),verified:{level:c.level,jobLevel:c.jobLevel,mvps:c.mvpsDefeated??[],promotion:c.promotion??null}};break;
     }
     case 'towerUpgrade':case 'towerSkills':case 'towerReset': {
-      const c=character(b.char);if(!Au(c))fail('missing');const p=Xn(c);
+      const c=character(b.char);if(!Pu(c))fail('missing');const p=Xn(c);
       if(b.op==='towerUpgrade'){
-        const definition=jf.find(x=>x.id===b.id);if(!definition)fail();const level=p.ups[b.id]??0,cost=tS(definition,level);
-        if(level>=mv(b.id)||Ep(p)<cost)fail('missing');p.ups[b.id]=level+1;p.spent+=cost;
+        const definition=Rf.find(x=>x.id===b.id);if(!definition)fail();const level=p.ups[b.id]??0,cost=iS(definition,level);
+        if(level>=yv(b.id)||Lp(p)<cost)fail('missing');p.ups[b.id]=level+1;p.spent+=cost;
       }else if(b.op==='towerSkills'){
-        const loadout=hg(c),pool=zE(Bc(c).id,loadout.learned).map(x=>x.id),fixed=[...new Set(loadout.starts.map(x=>x.skill))];
-        if(!Array.isArray(b.skills)||new Set(b.skills).size!==b.skills.length||b.skills.length+fixed.length>NE(Bc(c).rank)||b.skills.some(x=>!pool.includes(x)||fixed.includes(x)))fail();p.skills=b.skills;
-      }else{pay(Cl);p.ups={};p.spent=0;}
+        const loadout=yg(c),pool=xk(Oc(c).id,loadout.learned).map(x=>x.id),fixed=[...new Set(loadout.starts.map(x=>x.skill))];
+        if(!Array.isArray(b.skills)||new Set(b.skills).size!==b.skills.length||b.skills.length+fixed.length>gj(Oc(c).rank)||b.skills.some(x=>!pool.includes(x)||fixed.includes(x)))fail();p.skills=b.skills;
+      }else{pay(Al);p.ups={};p.spent=0;}
       c.endless=p;io(c);result={progress:p};break;
     }
     case 'buy': {
       const ore=integer(b.ore,1,1000000),count=integer(b.count,1,100);
-      if(!Object.hasOwn(cb,ore))fail();
-      pay(cb[ore]*count);a.materials[ore]=(a.materials[ore]??0)+count;break;
+      if(!Object.hasOwn(hb,ore))fail();
+      pay(hb[ore]*count);a.materials[ore]=(a.materials[ore]??0)+count;break;
     }
     case 'buyWeapon': {
       const c=character(b.char),id=integer(b.id,1,1000000),def=Ae[id];
       if(!def?.starter||def.slot!=='weapon'||!Ao(c,def))fail();
-      pay(xl);a.inventory.push({...Eh(id,def.cardSlots),owner:c.id,isNew:true});break;
+      pay(Ml);a.inventory.push({...Lh(id,def.cardSlots),owner:c.id,isNew:true});break;
     }
     case 'refine': {
-      const x=item(b.uid),type=Zd(Ae[x.itemId]);
+      const x=item(b.uid),type=au(Ae[x.itemId]);
       if(!type||(x.refine??0)>=zs)fail();
-      const ore=db(type,(x.refine??0)+1);
+      const ore=pb(type,(x.refine??0)+1);
       if(!(a.materials[ore]>0))fail('missing');
       if(--a.materials[ore]===0)delete a.materials[ore];
-      const ok=__(x);result={ok};
+      const ok=D_(x,run?.refineRates?.[(x.refine??0)+1]);result={ok};
       if(!ok){
         a.inventory=a.inventory.filter(y=>y.uid!==x.uid);
         for(const c of chars){for(const [slot,uid] of Object.entries(c.equipped))if(uid===x.uid)delete c.equipped[slot];io(c);}
@@ -228,12 +272,12 @@ export function nativeTransaction(doc, b, run=null) {
     }
     case 'sell': {
       if(!Array.isArray(b.uids)||!Array.isArray(b.cards)||b.uids.length>500||b.cards.length>500)fail();
-      const selected=new Set(b.uids),equipped=Xm();let gained=0;
+      const selected=new Set(b.uids),equipped=Zm();let gained=0;
       if(selected.size!==b.uids.length)fail();
       for(const uid of selected){const x=item(uid);if(equipped.has(uid)||x.safe)fail('missing');}
       a.inventory=a.inventory.filter(x=>{
         if(!selected.has(x.uid))return true;
-        gained+=Hd(x);for(const card of x.cards)if(card)a.cards[card]=(a.cards[card]??0)+1;
+        gained+=Kd(x);for(const card of x.cards)if(card)a.cards[card]=(a.cards[card]??0)+1;
         return false;
       });
       const seen=new Set;
@@ -241,43 +285,43 @@ export function nativeTransaction(doc, b, run=null) {
         if(!Array.isArray(pair)||pair.length!==2||seen.has(pair[0]))fail();
         const id=integer(Number(pair[0]),1,1000000),count=integer(pair[1],1,1000000);seen.add(pair[0]);
         if((a.cards[id]??0)<count)fail('missing');
-        gained+=Gd(id)*count;a.cards[id]-=count;if(!a.cards[id])delete a.cards[id];
+        gained+=Vd(id)*count;a.cards[id]-=count;if(!a.cards[id])delete a.cards[id];
       }
       a.kafra+=gained;result={gained};break;
     }
     case 'jcraft': {
       if(typeof b.spec!=='string'||!na(b.spec+'.0'))fail();
       if((a.dust??0)<Tr)fail('missing');pay(Ar);a.dust-=Tr;
-      let n=Math.random()*M5.reduce((s,v)=>s+v,0),quality=0;
-      while(quality<M5.length-1&&(n-=M5[quality])>=0)quality++;
+      let n=Math.random()*A5.reduce((s,v)=>s+v,0),quality=0;
+      while(quality<A5.length-1&&(n-=A5[quality])>=0)quality++;
       const key=b.spec+'.'+quality;if(!na(key))fail();
       a.jewels??={};a.jewels[key]=(a.jewels[key]??0)+1;result={key};break;
     }
     case 'jbreak': {
       if(!Array.isArray(b.jewels)||b.jewels.length>1000)fail();
       a.jewels??={};let dust=0;const seen=new Set;
-      for(const [key,count] of b.jewels){const j=na(key);if(!j||seen.has(key))fail();seen.add(key);integer(count,1,1000000);if((a.jewels[key]??0)<count)fail('missing');dust+=Hl[j.quality]*count;a.jewels[key]-=count;if(!a.jewels[key])delete a.jewels[key];}
+      for(const [key,count] of b.jewels){const j=na(key);if(!j||seen.has(key))fail();seen.add(key);integer(count,1,1000000);if((a.jewels[key]??0)<count)fail('missing');dust+=Ul[j.quality]*count;a.jewels[key]-=count;if(!a.jewels[key])delete a.jewels[key];}
       a.dust=(a.dust??0)+dust;result={dust};break;
     }
     case 'jset':case 'junset': {
-      const x=item(b.uid),def=Ae[x.itemId],holes=lb(x.tier,x.quality),hole=integer(b.hole,0,Math.max(0,holes-1));
+      const x=item(b.uid),def=Ae[x.itemId],holes=ub(x.tier,x.quality),hole=integer(b.hole,0,Math.max(0,holes-1));
       if(!holes||x.unid||x.owner||!def)fail();
       const slots=Array.from({length:holes},(_,i)=>x.jewels?.[i]??null);
       if(b.op==='jset'){
-        const j=na(b.key);if(!j||!(a.jewels?.[b.key]>0)||l_[j.color]&&!l_[j.color].includes(def.slot))fail('missing');
+        const j=na(b.key);if(!j||!(a.jewels?.[b.key]>0)||h_[j.color]&&!h_[j.color].includes(def.slot))fail('missing');
         if(--a.jewels[b.key]===0)delete a.jewels[b.key];slots[hole]=b.key;
       }else{if(!slots[hole])fail('missing');slots[hole]=null;}
       x.jewels=slots;break;
     }
     case 'gacha': {
-      const status=()=>({balls:Dc.map(id=>a.materials[id]??0),incense:a.materials[bu]??0});
+      const status=()=>({balls:Fc.map(id=>a.materials[id]??0),incense:a.materials[ku]??0});
       if(b.ball===undefined){result={gacha:status()};break;}
-      character(b.char);const ball=integer(b.ball,0,2),count=integer(b.count??1,1,100),currency=Dc[ball];
+      character(b.char);const ball=integer(b.ball,0,2),count=integer(b.count??1,1,100),currency=Fc[ball];
       if((a.materials[currency]??0)<count)fail('missing');a.materials[currency]-=count;
       if(!a.materials[currency])delete a.materials[currency];
-      const got=[],owned=Wv(),pool=ox(ball);
+      const got=[],owned=Jv(),pool=dx(ball);
       for(let i=0;i<count;i++){
-        if(Math.random()<.001){const card=tR[ball][Math.floor(Math.random()*tR[ball].length)];a.cards[card]=(a.cards[card]??0)+1;got.push({kind:'card',id:card});}
+        if(Math.random()<.001){const card=oR[ball][Math.floor(Math.random()*oR[ball].length)];a.cards[card]=(a.cards[card]??0)+1;got.push({kind:'card',id:card});}
         else{
           const id=pool[Math.floor(Math.random()*pool.length)],dup=owned.has(id);
           if(dup)a.materials[vi[ball]]=(a.materials[vi[ball]]??0)+1;
@@ -285,47 +329,64 @@ export function nativeTransaction(doc, b, run=null) {
           got.push({kind:'cosmetic',id,dup});
         }
       }
-      const cosmetic=JSON.parse(Wc()['cosmetics.v1']??'{"owned":[],"worn":{}}');cosmetic.owned=[...owned];ds.setItem(xa('ro-survivors.cosmetics.v1'),JSON.stringify(cosmetic));
+      const cosmetic=JSON.parse(Jc()['cosmetics.v1']??'{"owned":[],"worn":{}}');cosmetic.owned=[...owned];ds.setItem(xa('ro-survivors.cosmetics.v1'),JSON.stringify(cosmetic));
       result={...status(),frags:vi.map(id=>a.materials[id]??0),got};break;
     }
     case 'incense': {
-      const ball=integer(b.ball,0,2),count=integer(b.count??1,1,100),cost=xb.incense[ball]*count,id=vi[ball];
+      const ball=integer(b.ball,0,2),count=integer(b.count??1,1,100),cost=$b.incense[ball]*count,id=vi[ball];
       if((a.materials[id]??0)<cost)fail('missing');a.materials[id]-=cost;if(!a.materials[id])delete a.materials[id];
-      a.materials[bu]=(a.materials[bu]??0)+count;result={incense:a.materials[bu],frags:vi.map(id=>a.materials[id]??0)};break;
+      a.materials[ku]=(a.materials[ku]??0)+count;result={incense:a.materials[ku],frags:vi.map(id=>a.materials[id]??0)};break;
     }
     case 'loot': {
-      if(!run)fail();const stage=St[run.stage],c=character(run.character_id);
+      if(!run)fail();const stage=pt[run.stage],c=character(run.character_id);
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};
       const pool=nativeRunMonsterPool(run.stage);
       for(const [mob,count] of Object.entries(kills))if(!pool.has(mob)||!Number.isSafeInteger(count)||count<0)fail();
-      let normal=0,cards=0;
-      const cap=run.cap;
+      if(stage.arena){
+        if(Object.keys(counts).length)fail();
+        result={granted};break;
+      }
+      const overrides=run.dropRates??{};
+      const custom=Object.keys(overrides).map(Number);
+      const natural=custom.length?new Set(Object.values(qi).flat().filter(entry=>!Du(entry.id)).map(entry=>entry.id)):null;
+      const extra=custom.filter(id=>!natural.has(id));
       for(const [mob,values] of Object.entries(counts)){
         if(!Xe[mob]||!Array.isArray(values)||values.length!==2)fail();
-        const n=integer(values[0],0,100),ncard=integer(values[1],0,100),k=integer(kills[mob]??0,0,100000);
-        if(n>k*Math.max(1,Xe[mob].lootRolls??1)||ncard>k)fail();
+        const k=kills[mob]??0;
+        const n=integer(values[0],0,k*Math.max(1,Xe[mob].lootRolls??1)),ncard=integer(values[1],0,k);
         const boss=!!Xe[mob].boss;
-        if(boss){if(n>(cap.boss[Xe[mob].group??mob]??0))fail();}
-        else normal+=n;
-        cards+=ncard;
-        const pool=(qi[mob]??[]).filter(x=>!Iu(x.id));
+        const pool=(qi[mob]??[]).filter(x=>!Du(x.id));
+        const adjusted=[...new Set([...pool.map(entry=>entry.id).filter(id=>Object.hasOwn(overrides,id)),...extra])];
+        const award=id=>{
+          const quality=BE(Xe[mob].boss==='mvp'?Fr:Xe[mob].boss==='mini'?iy:0,!!run.request.easy,run.request.t3??0,xn(run.stage)>=Oi);
+          const tier=xn(run.stage),gear={...Lh(id,ig(id,quality)),quality,affixes:Sh(quality,tier,id,c.job),ilvl:Ch(run.stage),tier,isNew:true};
+          if(!run.groupPool)a.inventory.push(gear);
+          granted.gear.push(gear);
+        };
         for(let i=0;i<n;i++){
           if(!pool.length)fail();
-          const weights=pool.map(x=>sy(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
+          const weights=pool.map(x=>ry(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
           while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
-          const id=pool[index].id,quality=PE(Xe[mob].boss==='mvp'?Or:Xe[mob].boss==='mini'?ay:0,!!run.request.easy,run.request.t3??0,false);
-          const tier=xn(run.stage),gear={...Eh(id,tg(id,quality)),quality,affixes:wh(quality,tier,id,c.job),ilvl:Mh(run.stage),tier,isNew:true};
-          a.inventory.push(gear);granted.gear.push(gear);
+          const id=pool[index].id;
+          if(!Object.hasOwn(overrides,id))award(id);
+          for(const candidate of adjusted)if(Math.random()*100<overrides[candidate])award(candidate);
         }
-        const card=og[mob];if(ncard&&!card)fail();
-        if(ncard){a.cards[card]=(a.cards[card]??0)+ncard;for(let i=0;i<ncard;i++)granted.cards.push(card);}
+        const card=dg[mob];if(ncard&&!card)fail();
+        if(ncard){if(!run.groupPool)a.cards[card]=(a.cards[card]??0)+ncard;for(let i=0;i<ncard;i++)granted.cards.push(card);}
       }
-      if(normal>cap.mob||cards>cap.card)fail();
+      const owned=Bc().pets;
+      for(const [id,killsOfMob] of Object.entries(kills)){
+        const pet=$n[id];
+        if(!killsOfMob||!pet||pet.secret||pet.from||owned[pet.id])continue;
+        const chance=Math.min(1,un(!!Xe[id].boss)*(run.request.mult??1));
+        if(Math.random() < -Math.expm1(killsOfMob*Math.log1p(-chance)))granted.eggs.push(pet.egg);
+      }
+      if(!run.groupPool&&granted.eggs.length)z_(null,0,granted.eggs);
       if(stage.season){
         granted.balls=[];const groups=new Set;
-        for(const [mob,n] of Object.entries(kills))if(n>0&&ZI[mob]!==undefined){
+        for(const [mob,n] of Object.entries(kills))if(n>0&&sR[mob]!==undefined){
           const group=Xe[mob]?.group;if(group&&groups.has(group))continue;if(group)groups.add(group);
-          const ball=ZI[mob],count=group?1:n;a.materials[Dc[ball]]=(a.materials[Dc[ball]]??0)+count;
+          const ball=sR[mob],count=group?1:n;a.materials[Fc[ball]]=(a.materials[Fc[ball]]??0)+count;
           for(let i=0;i<count;i++)granted.balls.push(ball);
         }
       }
@@ -334,5 +395,5 @@ export function nativeTransaction(doc, b, run=null) {
     default:fail('unsupported');
   }
   Yo(a);
-  return {doc:Wc(),...result};
+  return {doc:Jc(),...result};
 }

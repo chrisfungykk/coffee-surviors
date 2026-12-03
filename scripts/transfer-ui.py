@@ -4,6 +4,8 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from transfer_archive import parse_archive,ArchiveError,MAX_BYTES
+from docker_errors import docker_failure, MESSAGES
+from deployment import dotenv_values, player_origin
 
 ROOT=Path(__file__).resolve().parents[1]
 ASSETS=ROOT/'tools/character-transfer'
@@ -20,19 +22,18 @@ def docker_command():
     raise TransferError('docker_missing','找不到 Docker 指令。若已安裝 Docker Desktop，請先開啟它，再關閉並重新開啟搬家工具。')
 
 def docker_probe(command,args):
-    try:return subprocess.run([command,*args],cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace',timeout=10)
+    try:result=subprocess.run([command,*args],cwd=ROOT,capture_output=True,text=True,encoding='utf8',errors='replace',timeout=10)
     except FileNotFoundError:raise TransferError('docker_missing','找不到 Docker 指令。請重新開啟 Docker Desktop 與搬家工具。') from None
     except PermissionError:raise TransferError('docker_permission','無法執行 Docker 指令，請確認目前帳戶可使用 Docker Desktop。') from None
     except subprocess.TimeoutExpired:raise TransferError('docker_check_timeout','Docker 狀態檢查逾時，尚未開始匯入。請等引擎啟動後再試。') from None
+    if result.returncode:
+        code=docker_failure(result.stderr,engine_probe=args[0]=='info')
+        if code:raise TransferError(code,MESSAGES[code])
+    return result
 
 def check_runtime():
     command=docker_command()
-    info=docker_probe(command,['info','--format','{{.ServerVersion}}'])
-    if info.returncode:
-        error=info.stderr.lower()
-        if 'access is denied' in error or 'permission denied' in error:
-            raise TransferError('docker_permission','Docker 已安裝，但目前帳戶無權連線到引擎。請確認 Docker Desktop 已開啟，且這個帳戶可執行 docker info。')
-        raise TransferError('docker_engine_unavailable','Docker 指令已安裝，但無法連上引擎。請開啟 Docker Desktop，等到 Engine running／引擎執行中後再試。')
+    docker_probe(command,['info','--format','{{.ServerVersion}}'])
     compose=docker_probe(command,['compose','version','--short'])
     if compose.returncode:raise TransferError('compose_missing','Docker 引擎已啟動，但無法使用 Docker Compose。請確認安裝的是含 Compose 的 Docker Desktop。')
     services=docker_probe(command,['compose','ps','--status','running','--services'])
@@ -48,26 +49,35 @@ class TransferServer(ThreadingHTTPServer):
         self.slots=threading.BoundedSemaphore(2)
 
 def game_url():
-    env=ROOT/'.env';port='8787'
-    if env.exists():
-        for line in env.read_text('utf-8-sig').splitlines():
-            if line.startswith('COFFEE_PORT=') and line[12:].isdigit():port=line[12:]
-    return f'http://127.0.0.1:{port}/'
+    path=ROOT/'.env'
+    return player_origin(dotenv_values(path.read_bytes()) if path.exists() else {})+'/'
 
 def backup(archive):
     raw=json.dumps(archive,ensure_ascii=False,indent=2).encode();fingerprint=hashlib.sha256(raw).hexdigest()
-    directory=ROOT/'var/transfers';directory.mkdir(parents=True,exist_ok=True)
+    # Create each level under an existing directory. On Windows a missing
+    # parent can report ACCESS_DENIED instead of PATH_NOT_FOUND during a race.
+    directory=ROOT/'var'/'transfers'
+    directory.parent.mkdir(exist_ok=True)
+    directory.mkdir(exist_ok=True)
     path=directory/(fingerprint+'.json')
-    with tempfile.NamedTemporaryFile(dir=directory,delete=False) as stream:
-        temporary=Path(stream.name);stream.write(raw);stream.flush();os.fsync(stream.fileno())
+    def already_saved():
+        try:existing=path.read_bytes()
+        except FileNotFoundError:return False
+        if existing!=raw:raise ArchiveError('備份檔案校驗失敗，未開始匯入。')
+        return True
+    if already_saved():return
+    temporary=None
     try:
-        # A complete file is published atomically, including on exFAT/FAT volumes
-        # without hard-link support. Concurrent publishers have identical bytes:
-        # the destination is the SHA-256 of this exact archive.
-        if path.exists():
-            if path.read_bytes()!=raw:raise ArchiveError('備份檔案校驗失敗，未開始匯入。')
-        else:os.replace(temporary,path)
-    finally:temporary.unlink(missing_ok=True)
+        with tempfile.NamedTemporaryFile(dir=directory,delete=False) as stream:
+            temporary=Path(stream.name)
+            stream.write(raw);stream.flush();os.fsync(stream.fileno())
+        # On Windows rename never replaces an existing file. A simultaneous
+        # publisher can win the race and have the destination open for reading.
+        try:os.rename(temporary,path)
+        except (FileExistsError,PermissionError):
+            if not already_saved():raise
+    finally:
+        if temporary is not None:temporary.unlink(missing_ok=True)
 
 def execute_import(body):
     archive,summary=parse_archive(body.get('archive'))
@@ -84,7 +94,10 @@ def execute_import(body):
     except FileNotFoundError:raise TransferError('docker_missing','找不到 Docker 指令。請重新開啟 Docker Desktop 與搬家工具。') from None
     except PermissionError:raise TransferError('docker_permission','無法執行 Docker 指令，請確認目前帳戶可使用 Docker Desktop。') from None
     try:value=json.loads(result.stdout)
-    except ValueError:raise TransferError('import_reply_invalid','未收到本機遊戲的匯入回覆。請確認 Start-Coffee 啟動已完成，並以同一操作重試；請勿重建或刪除資料庫。',unknown=True) from None
+    except ValueError:
+        code=docker_failure(result.stderr)
+        if result.returncode and code:raise TransferError(code,MESSAGES[code]+' 匯入結果尚未確認，請以同一筆操作重試。',unknown=True) from None
+        raise TransferError('import_reply_invalid','未收到本機遊戲的匯入回覆。請確認 Start-Coffee 啟動已完成，並以同一操作重試；請勿重建或刪除資料庫。',unknown=True) from None
     if not isinstance(value,dict):raise TransferError('import_reply_invalid','本機遊戲的匯入回覆格式不正確，請更新完整遊戲專案後重試。',unknown=True)
     if result.returncode or not value.get('ok'):raise ArchiveError(value.get('error','匯入未完成，請以相同操作重試。'))
     return value
@@ -132,7 +145,9 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--no-browser',action='store_true');parser.add_argument('--port',type=int,default=0);args=parser.parse_args()
-    server=TransferServer(args.port)
+    try:server=TransferServer(args.port)
+    except PermissionError:
+        sys.exit('transfer_listen_permission: 系統拒絕搬家工具監聽本機連接埠。請檢查此程序的本機網路權限。')
     # The launch secret is passed only to the browser fragment, never in logs.
     print('咖啡 RO 角色搬家工具已啟動。請保留此視窗，完成後按 Ctrl+C 結束。',flush=True)
     print(server.origin,flush=True)

@@ -1,140 +1,164 @@
-"""Apply explicit loopback-only deployment adaptations to the preserved build."""
+"""Prepare the self-hosted player client and matching server rules."""
 from pathlib import Path
 import re
 
 ROOT=Path(__file__).resolve().parents[1]
 client=ROOT/'client'
-main=client/'build/main-BhDiOjbR.js'
+def write_if_changed(path,content):
+    try:
+        if path.is_file() and path.read_text('utf8')==content:return
+        path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(content,'utf8')
+    except PermissionError:
+        raise SystemExit(f'project_file_permission: Cannot update {path.relative_to(ROOT)}. Use a writable copy of the complete project.') from None
+
+main=client/'build/main-B5fPZH1M.js'
 source=(ROOT/'reference/main.js').read_text('utf8')
-old='function Yc(){return ly===null&&(ly=o_.includes(i_(location.hostname))),ly}'
+old='function Zc(){return uy===null&&(uy=c_.includes(d_(location.hostname))),uy}'
 assert source.count(old)==1
-source=source.replace(old,'function Yc(){return ["127.0.0.1","localhost","[::1]"].includes(location.hostname)||o_.includes(i_(location.hostname))}')
+source=source.replace(old,'function Zc(){return !!document.querySelector(\'meta[name="local-build"][content="7e733d390"]\')||["127.0.0.1","localhost","[::1]"].includes(location.hostname)||c_.includes(d_(location.hostname))}')
 def patch_once(old,new):
     global source
     assert source.count(old)==1,old[:100]
     source=source.replace(old,new)
-# The preserved browser's local automation trap spawns a boss ring and then
-# forces death. Local debugging/accessibility tools must not alter gameplay.
-patch_once('function Ea(a){Ch=!0;', 'function Ea(a){if(localLoopbackNoTrap())return;Ch=!0;')
-patch_once('function s6(){try{', 'function s6(){if(localLoopbackNoTrap())return;try{')
-patch_once('springTrap(){if(this.trapAt', 'springTrap(){if(localLoopbackNoTrap())return;if(this.trapAt')
-source+='\nfunction localLoopbackNoTrap(){return ["127.0.0.1","localhost","[::1]"].includes(location.hostname)}\n'
-# A large encrypted vault must not exceed the engine's function argument limit.
-patch_once('const Fx=a=>btoa(String.fromCharCode(...a)),zx=',
-           'const Fx=a=>{let text="";for(let offset=0;offset<a.length;offset+=32768)text+=String.fromCharCode(...a.subarray(offset,offset+32768));return btoa(text)},zx=')
-patch_once('function qI(a){const e=', 'function qI(a){a={...a};localActivateSecond(a);const e=')
+patch_once('const Vx=a=>btoa(String.fromCharCode(...a)),Wx=', 'const Vx=a=>{let text="";for(let i=0;i<a.length;i+=32768)text+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(text)},Wx=')
+patch_once('async function Xw(){const a=se;if(!(!a||!crypto.subtle))', 'async function Xw(){const a=se;if(a&&!crypto.subtle){localStorePending(a,Ji);return}if(!(!a||!crypto.subtle))')
+patch_once('const s=O4(Ob(a.id));if(s!=null&&s.startsWith("{"))', 'const s=O4(Ob(a.id)),pending=!crypto.subtle&&Eg("coffee-pending:"+a.id);if(pending?.meta&&pending.doc){t=pending.meta;e=pending.doc}else if(s!=null&&s.startsWith("{"))')
+patch_once('Array.isArray(e.pending)&&e.pending.length&&Jw(e.pending))}', 'Array.isArray(e.pending)&&e.pending.length&&Jw(e.pending)),se===a&&Kt(a.id).late&&Kb()}')
+# A prior save may contain the character or part of its initial kit already.
+patch_once('function rC(a){for(const e of zu[a.job]', 'function rC(a){const owned=a.inventory.filter(i=>i.owner===a.id);for(const e of zu[a.job]')
+patch_once('const s={...Lh(e,t.cardSlots),owner:a.id};a.inventory.push(s);const n=ua.find',
+           'const index=owned.findIndex(i=>i.itemId===e);const s=index<0?{...Lh(e,t.cardSlots),owner:a.id}:owned.splice(index,1)[0];if(index<0)a.inventory.push(s);if(Object.values(a.equipped).includes(s.uid))continue;const n=ua.find')
+patch_once('function BI(a){const e=', 'function BI(a){a={...a};localActivateSecond(a);const e=')
 patch_once('function io(a){const e=', 'function io(a){if((a.stagesCleared??[]).includes("prt_castle"))localActivateSecond(a);const e=')
-patch_once('c=!s.jobLvMin||a.jobLevel>=s.jobLvMin', 'c=!s.jobLvMin||a.jobLevel>=s.jobLvMin||(s.id==="prt_castle"&&Ie(a.job).rank===2)')
+patch_once('c=!s.jobLvMin||a.jobLevel>=s.jobLvMin', 'c=!s.jobLvMin||a.jobLevel>=s.jobLvMin||(s.id==="prt_castle"&&_e(a.job).rank===2)')
 patch_once('h=!!s.storyOnly&&(!!a.promotion||', 'h=!!s.storyOnly&&(!!localSecondJobId(a)||')
 patch_once('a.flatMap(s=>s.promotion?[s.promotion]:[])', 'a.flatMap(s=>localSecondJobId(s)?[localSecondJobId(s)]:[])')
-patch_once('a.filter(s=>s.record.runs>0).map(s=>s.job)', 'a.filter(s=>s.record.runs>0).map(s=>Ie(s.job).base??s.job)')
+patch_once('a.filter(s=>s.record.runs>0).map(s=>s.job)', 'a.filter(s=>s.record.runs>0).map(s=>_e(s.job).base??s.job)')
 patch_once('...a.map(s=>s.jobLevel)', '...a.map(s=>Math.max(s.jobLevel,s.localSecondJob?.baseJobLevel??0))')
 patch_once('jobLevelsGained:a.jobLevel-r', 'jobLevelsGained:Math.max(0,a.jobLevel-r)')
-patch_once('talentPoints:rk(a.jobLevel)-rk(r)', 'talentPoints:Math.max(0,rk(a.jobLevel)-rk(r))')
-patch_once('return t!=null&&t.promotion?Ta(Ie(t.promotion),t.look.gender):null', 'const job=t?.promotion??(this.g.classDef.rank===2?this.g.classDef.id:null);return job?Ta(Ie(job),t.look.gender):null')
+patch_once('talentPoints:hk(a.jobLevel)-hk(r)', 'talentPoints:Math.max(0,hk(a.jobLevel)-hk(r))')
+patch_once('return t!=null&&t.promotion?La(_e(t.promotion),t.look.gender):null', 'const job=t?.promotion??(this.g.classDef.rank===2?this.g.classDef.id:null);return job?La(_e(job),t.look.gender):null')
 patch_once('if(t.reward&&!a.promotion&&', 'if(t.reward&&!localSecondJobId(a)&&')
 # GETs and transaction receipts can finish out of order just like save replies.
 patch_once('function Qo(a,e,t){return(se==null?void 0:se.id)!==a?!1:',
-           'function Qo(a,e,t){return(se==null?void 0:se.id)!==a||!Number.isSafeInteger(e)||e<0||e<Wt(a).rev?!1:')
-patch_once('if(y.status===409&&(wd=[]),y.status===409){',
-           'if(y.status===409&&(wd=[]),y.status===409){console.warn("coffee-save-conflict",{version:"save-order-2",code:y.code,wid:f.wid,baseRev:f.rev,localRev:Wt(t.id).rev,serverRev:y.body.rev});')
+           'function Qo(a,e,t){return(se==null?void 0:se.id)!==a||!Number.isSafeInteger(e)||e<0||e<Kt(a).rev?!1:')
+patch_once('if(y.status===409&&(Sd=[]),y.status===409){',
+           'if(y.status===409&&(Sd=[]),y.status===409){console.warn("coffee-save-conflict",{version:"save-order-2",code:y.code,wid:f.wid,baseRev:f.rev,localRev:Kt(t.id).rev,serverRev:y.body.rev});')
 # Keep the entire original save intent when delivery has an unknown result.
 # Replaying the existing receipt is safe; a new wid with its old revision is not.
-patch_once('let vd=null,Xw=!1,wd=[];', 'let vd=null,Xw=!1,wd=[],localSaveRetry=null;')
-patch_once('if(ka!=null&&ka.ended&&!a||e&&Date.now()<$y)return Promise.resolve();const t=se,s=Wc()',
-           'if(ka!=null&&ka.ended&&!a||e&&Date.now()<$y)return Promise.resolve();if(localSaveRetry){const account=se;return localSaveRetry().then(reply=>{if(reply&&se===account&&!localSaveRetry)return Ys(a,e)})}const t=se,s=Wc()')
-patch_once('return vd=et("PUT","save",f,a&&g).then(y=>{var v;if(se!==t)return;',
-           'const localSend=()=>vd=et("PUT","save",f,a&&g).then(y=>{var v;if(se!==t)return;localSaveRetry=null;if(y.rev<Wt(t.id).rev)return y;')
+patch_once('let xd=null,Qw=!1,Sd=[];', 'let xd=null,Qw=!1,Sd=[],localSaveRetry=null;')
+patch_once('if(ka!=null&&ka.ended&&!a||e&&Date.now()<Ty)return Promise.resolve();const t=se,s=Jc()',
+           'if(ka!=null&&ka.ended&&!a||e&&Date.now()<Ty)return Promise.resolve();if(localSaveRetry){const account=se;return localSaveRetry().then(reply=>{if(reply&&se===account&&!localSaveRetry)return Ys(a,e)})}const t=se,s=Jc()')
+patch_once('return xd=et("PUT","save",f,a&&g).then(y=>{var v;if(se!==t)return;',
+           'const localSend=()=>xd=et("PUT","save",f,a&&g).then(y=>{var v;if(se!==t)return;localSaveRetry=null;if(y.rev<Kt(t.id).rev)return y;')
 patch_once('y.doc&&Qo(t.id,y.rev,y.doc)}).catch(y=>', 'y.doc&&Qo(t.id,y.rev,y.doc);return y}).catch(y=>')
-patch_once('}).catch(y=>{if(se===t&&(!(y instanceof Ot)||y.status>=500)',
-           '}).catch(y=>{if(se===t&&y instanceof Ot&&y.status<500)localSaveRetry=null;if(se===t&&(!(y instanceof Ot)||y.status>=500)')
-patch_once('}).finally(()=>vd=null),vd}', '}).finally(()=>vd=null);localSaveRetry=localSend;return localSend()}')
-patch_once('function pf(a){', 'function pf(a){localSaveRetry=null;')
+patch_once('}).catch(y=>{if(se===t&&(!(y instanceof Rt)||y.status>=500)',
+           '}).catch(y=>{if(se===t&&y instanceof Rt&&y.status<500)localSaveRetry=null;if(se===t&&(!(y instanceof Rt)||y.status>=500)')
+patch_once('}).finally(()=>xd=null),xd}', '}).finally(()=>xd=null);localSaveRetry=localSend;return localSend()}')
+patch_once('function yf(a){', 'function yf(a){localSaveRetry=null;')
 patch_once('function Zo(){', 'function Zo(){localSaveRetry=null;')
-patch_once('function q3(a,e){const t=St[e],s=[];',
-           'function q3(a,e){const offered=localStoryRewards(a,e);if(offered!==null)return offered;const t=St[e],s=[];')
+patch_once('function R3(a,e){const t=pt[e],s=[];',
+           'function R3(a,e){const offered=localStoryRewards(a,e);if(offered!==null)return offered;const t=pt[e],s=[];')
 patch_once('rev:y.rev,sent:n,claim:', 'rev:y.rev,sent:localStorySent(s,y),claim:')
 patch_once('if(n===o.sent)return o.claim&&Ua(t.id,{...o,claim:void 0}),Promise.resolve();',
-           'if(n===o.sent&&!o.claim)return Promise.resolve();')
-patch_once('g.onclick=()=>{const y=g.dataset.acc;if(Ho()<Wn||!N_(y))return;Lw(-Wn),H.ui("ef_coin",.5);',
-           'g.onclick=async()=>{const y=g.dataset.acc;if(en()){g.disabled=true;try{await an({op:"petAccessory",pet:y})}catch(error){t=Fn(error.message);r();return}}else{if(Ho()<Wn||!N_(y))return;Lw(-Wn)}H.ui("ef_coin",.5);')
-patch_once('if(s instanceof Ot&&s.status<500&&s.status!==429)return nh(a.key),mB',
-           'if(s instanceof Ot&&s.status<500&&s.status!==429){const code=["clock","kills","bad","run","session","intent","authority"].includes(s.code)?s.code:"rejected";console.warn("coffee-loot-rejected",{version:"loot-summons-1",code});return nh(a.key),{...mB,localError:code}}')
-patch_once('function u4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;',
-           'function u4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;if(a?.localError){e.textContent="戰利品結算未完成（"+a.localError+"）。請保留此錯誤代碼並更新遊戲。";return;}')
-patch_once('async function ml(){if(!se)return;const a=se,e=await et("GET","save");',
-           'async function ml(){if(!se)return;if(localSaveRetry){await Ys(!0);if(localSaveRetry)return;}const a=se,e=await et("GET","save");')
+           'if(n===o.sent&&!o.claim&&!o.wipe)return Promise.resolve();')
+patch_once('if(s instanceof Rt&&s.status<500&&s.status!==429)return rh(a.key),vB',
+           'if(s instanceof Rt&&s.status<500&&s.status!==429){const code=["clock","kills","bad","run","session","intent","authority"].includes(s.code)?s.code:"rejected";console.warn("coffee-loot-rejected",{version:"loot-summons-1",code});return rh(a.key),{...vB,localError:code}}')
+patch_once('function f4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;',
+           'function f4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;if(a?.localError){e.textContent="戰利品結算未完成（"+a.localError+"）。請保留此錯誤代碼並更新遊戲。";return;}')
+patch_once('async function fl(){if(!se)return;const a=se,e=await et("GET","save");',
+           'async function fl(){if(!se)return;if(localSaveRetry){await Ys(!0);if(localSaveRetry)return;}const a=se,e=await et("GET","save");')
 # The tower is deferred, but eligibility still recognizes an actual second job.
-patch_once('function Au(a){return!!a.promotion}', 'function Au(a){return!!a.promotion||(Ie(a.job).rank??1)>=2}')
-patch_once('()=>{var he;Y&&Lw(-Y);for(const ce of Object.keys(t.talents))((he=It[ce])==null?void 0:he.job)===t.job&&delete t.talents[ce];delete t.spec,n(),Oh={reset:_},H.ui("ef_blessing",.3),Ja()}',
-           'async()=>{try{await localResetSpecialization(t);n(),Oh={reset:_},H.ui("ef_blessing",.3),Ja()}catch(error){Re(P,Zs(error),[{label:d("Cerrar")}])}}')
+patch_once('function Pu(a){return!!a.promotion}', 'function Pu(a){return!!a.promotion||(_e(a.job).rank??1)>=2}')
+patch_once('()=>{var pe;X&&qw(-X);for(const de of Object.keys(t.talents))((pe=It[de])==null?void 0:pe.job)===t.job&&delete t.talents[de];delete t.spec,n(),Gh={reset:I},H.ui("ef_blessing",.3),Ja()}',
+           'async()=>{try{await localResetSpecialization(t);n(),Gh={reset:I},H.ui("ef_blessing",.3),Ja()}catch(error){qe(P,Zs(error),[{label:d("Cerrar")}])}}')
 source+='\n'+(ROOT/'scripts/second-jobs.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/story-save.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/game-environment.js').read_text('utf8')
+patch_once('function Hg(a,e,t){','function Hg(a,e,t){coffeeSelectStage(e);')
+patch_once('if((q=pt[e])!=null&&q.story||(j=pt[e])!=null&&j.arena){const B=', 'const coffeeFixed=!!(pt[e]?.story||pt[e]?.arena);if(coffeeFixed&&coffeeLimit(e)==null){const B=')
+patch_once('n=!!((D=pt[e])!=null&&D.season),o=', 'n=!!((D=pt[e])!=null&&D.season)&&coffeeLimit(e)==null,o=')
+patch_once('<div class="diff">${y}<div class="diff-sliders">', '<div class="diff">${coffeeFixed?"":y}<div class="diff-sliders">')
+patch_once('${c}${h}${C}</div>', '${c}${h}${coffeeFixed?"":C}</div>')
+patch_once('var $,C,L;const c=s==="endless";','var $,C,L;coffeeSelectStage(s);if(!i&&!a.dev){try{await coffeeRefresh()}catch{}}t=Sn(t,!n);if(e?.difficulty)e={...e,difficulty:Sn(e.difficulty,!n)};const c=s==="endless";')
+patch_once('RT=(a,e)=>e?a.soloMax:a.max','RT=(a,e)=>coffeeAxis(a,e)')
+patch_once('(t=BT(t)),yh=!1','(t=Sn(BT(t),!n)),yh=!1')
+patch_once('if(!e&&(($=pt[s])!=null&&$.season)', 'if(pt[s]?.story||pt[s]?.arena){t=coffeeFixedDifficulty(t);if(e?.difficulty)e={...e,difficulty:coffeeFixedDifficulty(e.difficulty)}}if(!e&&coffeeLimit(s)==null&&(($=pt[s])!=null&&$.season)')
+patch_once('await Z4(s,!!e,y?1:DT(', 'await Z4(s,!!e,y&&coffeeLimit(s)==null?1:DT(')
+patch_once('c||W.setDifficulty(m.story?An:', 'c||W.setDifficulty(m.story&&coffeeLimit(s)==null?An:')
+patch_once('const e=location.hostname==="ro-survivors.com"||location.hostname==="www.ro-survivors.com",t=new URL("ws-run",e?"https://run.ro-survivors.com/":document.baseURI)', 'const t=new URL("ws-run",document.baseURI)')
+patch_once('Math.min(n,s.soloMax)-s.max','n-s.max')
+patch_once('return t}const NT="ro-survivors.difficulty.v1"', 'return Number(t.toFixed(8))}const NT="ro-survivors.difficulty.v1"')
+patch_once('function ic(a){return I5[a-1]??0}', 'function ic(a){return coffeeRules?.refine?.[a]??I5[a-1]??0}')
+patch_once('function D_(a){const e=a.refine??0;', 'function D_(a,rate){const e=a.refine??0;')
+patch_once('Math.random()*100<ic(e+1)', 'Math.random()*100<(rate??ic(e+1))')
 # Story bosses enter the kill list before the final conversation awards victory.
 patch_once('s&&((l=e.mvps)', 's&&(!s.story||e.win)&&((l=e.mvps)')
-patch_once('async function Zw(a){const e=Date.now()+a;for(;;){if(!sh())return!0;if(Date.now()>=e)return!1;if(ka!=null&&ka.ended||await Ys(!1,!0),!sh())return!0;await new Promise(t=>window.setTimeout(t,Uw))}}',
-           'async function Zw(a){return localWaitForSettlement(a)}')
-choice='new Promise(I=>Re(d("Guardar partida"),"<p>"+d("No se ha podido guardar el botín de tu partida anterior. Si empiezas otra antes, se perdería.")+"</p>",[{label:d("Volver a la plaza"),run:()=>I(!1)},{label:d("Reintentar"),primary:!0,run:()=>I(!0)}]))'
+patch_once('async function a1(a){const e=Date.now()+a;for(;;){if(!ih())return!0;if(Date.now()>=e)return!1;if(ka!=null&&ka.ended||await Ys(!1,!0),!ih())return!0;await new Promise(t=>window.setTimeout(t,Ww))}}',
+           'async function a1(a){return localWaitForSettlement(a)}')
+choice='new Promise(j=>qe(d("Guardar partida"),"<p>"+d("No se ha podido guardar el botín de tu partida anterior. Si empiezas otra antes, se perdería.")+"</p>",[{label:d("Volver a la plaza"),run:()=>j(!1)},{label:d("Reintentar"),primary:!0,run:()=>j(!0)}]))'
 patch_once(choice,'localChooseSaveAction()')
 patch_once('...i?{run:i}:{},...r?{wipe:r}', '...i?{run:i,unfinishedStoryReceipt:1}:{},...r?{wipe:r}')
-patch_once('return{ok:!0,sl:!1};const u=Wt(se.id);if(e&&u.run',
-           'return{ok:!0,sl:!1};if(n&&!await localConfirmCharacter(se,n))return{ok:!1,sl:!1};const u=Wt(se.id);if(e&&u.run')
-patch_once('&&a.id!=="dev"&&sh()){const A=document.querySelector', '&&a.id!=="dev"&&localSettlementPending()){const A=document.querySelector')
-patch_once('localSaveRetry=null;if(y.rev<Wt(t.id).rev)', 'localSaveRetry=null;localSaveProblem=null;if(y.rev<Wt(t.id).rev)')
-patch_once('if(se===t&&y instanceof Ot&&y.status<500)localSaveRetry=null;',
-           'if(se===t&&y instanceof Ot&&y.status<500){localSaveRetry=null;if(i&&(y.status===400||y.status===403)){localSaveProblem={account:t,run:i,status:y.status,field:y.body?.field};$y=Date.now()+30000;}}')
+patch_once('return{ok:!0,sl:!1};const u=Kt(se.id);if(e&&u.run',
+           'return{ok:!0,sl:!1};if(n&&!await localConfirmCharacter(se,n))return{ok:!1,sl:!1};const u=Kt(se.id);if(e&&u.run')
+patch_once('&&a.id!=="dev"&&ih()){const T=document.querySelector', '&&a.id!=="dev"&&localSettlementPending()){const T=document.querySelector')
+patch_once('localSaveRetry=null;if(y.rev<Kt(t.id).rev)', 'localSaveRetry=null;localSaveProblem=null;if(y.rev<Kt(t.id).rev)')
+patch_once('if(se===t&&y instanceof Rt&&y.status<500)localSaveRetry=null;',
+           'if(se===t&&y instanceof Rt&&y.status<500){localSaveRetry=null;if(i&&(y.status===400||y.status===403)){localSaveProblem={account:t,run:i,status:y.status,field:y.body?.field};Ty=Date.now()+30000;}}')
 patch_once('if(localSaveRetry){await Ys(!0);if(localSaveRetry)return;}',
-           'if(localSaveRetry||sh()){await Ys(!0);if(localSaveRetry||sh())return;}')
-# Resume a persisted reward as soon as the authoritative save is loaded,
-# instead of relying on a later online event or the 30-second interval.
-patch_once('Array.isArray(e.pending)&&e.pending.length&&Ww(e.pending))}',
-           'Array.isArray(e.pending)&&e.pending.length&&Ww(e.pending)),se===a&&Wt(a.id).late&&Hb()}')
-patch_once('async function uB(a,e){try{await Ys();const t=e.rk',
-           'async function uB(a,e){try{await Ys();if(sh()||se!==a)return;const t=e.rk')
+           'if(localSaveRetry||ih()){await Ys(!0);if(localSaveRetry||ih())return;}')
+patch_once('async function gB(a,e){try{await Ys();const t=e.rk',
+           'async function gB(a,e){try{await Ys();if(ih()||se!==a)return;const t=e.rk')
 patch_once('try{await Ys();const s=await et("POST","op",{op:"loot"',
-           'try{await Ys();if(se!==e)return null;if(sh()){if(localSettlementProblem()){localDeferSoloLoot(a);return {...mB,localSavePending:true}}throw new Error("pendingSettlement")}const s=await et("POST","op",{op:"loot"')
+           'try{await Ys();if(se!==e)return null;if(ih()){if(localSettlementProblem()){localDeferSoloLoot(a);return {...vB,localSavePending:true}}throw new Error("pendingSettlement")}const s=await et("POST","op",{op:"loot"')
 solo_body='{op:"loot",key:a.key,kills:a.kills,secs:a.secs,disc:a.disc,...a.dr?{dr:a.dr}:{},...a.pt?{pt:a.pt}:{},...a.mh?{mh:a.mh}:{},...a.gs?{gs:1}:{},...a.sk?{sk:a.sk}:{}}'
 patch_once('const s=await et("POST","op",'+solo_body+')','const s=await et("POST","op",localSoloLootBody(a))')
 source+='\nfunction localSoloLootBody(a){return '+solo_body+'}\n'
-# Keep a complete, durable settlement before its first send. Checkpoint the
-# acknowledged save revision too, so a page close cannot replay it as a new write.
-patch_once('async function gB(a){const e=se;if(!e)return null;const t=',
-           'async function gB(a){const e=se;if(!e)return null;localDeferSoloLoot(a);await Kw();if(se!==e)return null;const t=')
-patch_once('const s=await et("POST","op",localSoloLootBody(a));',
-           'await Kw();if(se!==e)return null;const s=await et("POST","op",localSoloLootBody(a));')
-# A pending reward is not disposable merely because its local retry is old.
-patch_once('if(Date.now()-e.at>dB)return nh(e.rk.key);', '')
+patch_once('async function kB(a){const e=se;if(!e)return null;const t=', 'async function kB(a){const e=se;if(!e)return null;localDeferSoloLoot(a);await Xw();if(se!==e)return null;const t=')
+patch_once('const s=await et("POST","op",localSoloLootBody(a));','await Xw();if(se!==e)return null;const s=await et("POST","op",localSoloLootBody(a));')
+patch_once('if(Date.now()-e.at>fB)return rh(e.rk.key);','')
+patch_once('n&&(n.gear.length||n.cards.length||n.eggs.length)&&!s.again&&Jw', 'n&&(n.gear.length||n.cards.length||n.eggs.length)&&(!s.again||!!e.localLootBody)&&Jw')
 patch_once('const t=e.rk,s=await et("POST","op",{op:"loot",key:t.key', 'const t=e.rk,s=await et("POST","op",e.localLootBody??{op:"loot",key:t.key')
-patch_once('n&&(n.gear.length||n.cards.length||n.eggs.length)&&!s.again&&Ww',
-           'n&&(n.gear.length||n.cards.length||n.eggs.length)&&(!s.again||!!e.localLootBody)&&Ww')
 patch_once('if(a?.localError){e.textContent=', 'if(a?.localSavePending){e.textContent=d("Guardando la partida anterior…");return}if(a?.localError){e.textContent=')
 patch_once('const t=se;await Ys();try{const s=await et("POST","op",a);',
-           'const t=se;await Ys();if(se!==t||sh())throw new Error(d("Guardando la partida anterior…"));try{const s=await et("POST","op",a);')
-prefix='async function et(a,e,t,s=!1){if(!Yc())throw new Error("host");'
+           'const t=se;await Ys();if(se!==t||ih())throw new Error(d("Guardando la partida anterior…"));try{const s=await et("POST","op",a);')
+patch_once('g.onclick=()=>{const y=g.dataset.acc;if(Ho()<Wn||!H_(y))return;qw(-Wn),H.ui("ef_coin",.5);',
+           'g.onclick=async()=>{const y=g.dataset.acc;if(en()){try{await an({op:"petAccessory",pet:y})}catch(error){t=Zs(error);r();return}}else{if(Ho()<Wn||!H_(y))return;qw(-Wn)}H.ui("ef_coin",.5);')
+# The official arena turns off ordinary server loot. Still bind its trip to
+# the ready-checked party so the postmaster can deliver to every participant.
+patch_once('...o&&i?{party:i}:{}', '...(o||a===Ou)&&i?{party:i}:{}')
+patch_once('function UV(a,e){const t=L3(a,e)', 'function UV(a,e){coffeeSelectStage(e.stage);const t=L3(a,e)')
+patch_once('function GV(a,e){var p;', 'function GV(a,e){coffeeSelectStage(e.stage);var p;')
+patch_once('function VV(a,e){const t=st(a)', 'function VV(a,e){coffeeSelectStage(e.trip.stage);const t=st(a)')
+prefix='async function et(a,e,t,s=!1){if(!Zc())throw new Error("host");'
 assert source.count(prefix)==1
 source=source.replace(prefix,prefix+'let localOperationKey=null;if((e==="op"||e.startsWith("endless/"))&&t&&!["loot","tick","runstate"].includes(t.op)&&["127.0.0.1","localhost"].includes(location.hostname)){const k="local-operation:"+e+":"+JSON.stringify(t);localOperationKey=k;let id=sessionStorage.getItem(k);if(!id){id=crypto.randomUUID();sessionStorage.setItem(k,id)}t={...t,wid:id};}')
-reply='if(!o.ok)throw new Ot(o.status,i);return i}'
+reply='if(!o.ok)throw new Rt(o.status,i);return i}'
+patch_once('&&["127.0.0.1","localhost"].includes(location.hostname)){const k="local-operation:', '&&Zc()){const k="local-operation:')
+patch_once('id=crypto.randomUUID();sessionStorage.setItem(k,id)', 'id=crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");sessionStorage.setItem(k,id)')
 assert source.count(reply)==1
 source=source.replace(reply,'if(localOperationKey&&(o.ok||o.status<500))sessionStorage.removeItem(localOperationKey);'+reply)
-patch_once(prefix,prefix+'const localRequestAccount=se;if(e==="run"&&St[t?.stage]?.story)t={...t,storyProtocol:1};')
-patch_once('if(!o.ok)throw new Ot(o.status,i);return i}',
-           'if(!o.ok)throw new Ot(o.status,i);if(e==="run")localCaptureStoryOffer(localRequestAccount,t,i);return i}')
-source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:St,story:We,prices:cb,weaponPrice:xl,drops:qi,cardDrops:og,petDrops:$n,qualities:Ue,gearCap:Nl(1)};export const preservationFunctions={refine:__.toString(),refineOre:db.toString(),dropRate:sy.toString(),quality:PE.toString(),affixes:wh.toString()};\n'
-main.parent.mkdir(exist_ok=True)
-main.write_text(source,'utf8')
-start=source.rindex('$V().catch(')
+patch_once(prefix,prefix+'const localRequestAccount=se;if(e==="run"&&pt[t?.stage]?.story)t={...t,storyProtocol:1};')
+patch_once('if(!o.ok)throw new Rt(o.status,i);return i}',
+           'if(!o.ok)throw new Rt(o.status,i);if(e==="run")localCaptureStoryOffer(localRequestAccount,t,i);return i}')
+source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
+write_if_changed(main,source)
+start=source.rindex('LV().catch(')
 end=source.index(';export{',start)
 native=(source[:start]+'Promise.resolve()'+source[end:]).replace('from"./','from"./client/build/')
 native+='\n'+(ROOT/'scripts/native-api.js').read_text('utf8')
-native=native.replace('this.world3d=new OE(this.map,document.getElementById("stage"))','this.world3d=new NativeWorld(this.map)')
-native=native.replace('this.ambient=new LT(this.map),this.mapEffects=new hN(this.map)','this.ambient=new NativeWorld(this.map),this.mapEffects=new NativeWorld(this.map)')
-native=native.replace('this.player=new Hu(t,s)','this.player=new NativeAvatar(t,s)')
+native=native.replace('this.world3d=new UE(this.map,document.getElementById("stage"))','this.world3d=new NativeWorld(this.map)')
+native=native.replace('this.ambient=new _T(this.map),this.mapEffects=new yN(this.map)','this.ambient=new NativeWorld(this.map),this.mapEffects=new NativeWorld(this.map)')
+native=native.replace('this.player=new fc(t,s)','this.player=new NativeAvatar(t,s)')
 native+='\n'+(ROOT/'scripts/native-simulation-api.js').read_text('utf8')
-(ROOT/'native-engine.mjs').write_text(native,'utf8')
+write_if_changed(ROOT/'native-engine.mjs',native)
 html=(ROOT/'reference/index.html').read_text('utf8')
 html=re.sub(r'<link[^>]*href="https://fonts\.[^"]*"[^>]*>','',html)
-html=html.replace('<title>','<meta name="local-build" content="9742f92f6"><title>')
-(client/'index.html').write_text(html,'utf8')
-(client/'status.json').write_text('{"state":"ok"}','utf8')
-(client/'sw.js').write_text("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));",'utf8')
-print('Prepared official build 9742f92f6 for loopback deployment')
+html=html.replace('<title>','<meta name="local-build" content="7e733d390"><title>')
+html=html.replace('</head>','<style>#coffee-bulletin{position:fixed;inset:0 0 auto;height:26px;overflow:hidden;pointer-events:none;background:#172636ed;color:white;font:15px/26px system-ui;z-index:2147483000}#coffee-bulletin span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin span{animation:none;padding-left:1em}}</style></head>')
+html=html.replace('</body>','<aside id="coffee-bulletin" aria-live="polite" hidden><span></span></aside></body>')
+write_if_changed(client/'index.html',html)
+write_if_changed(client/'status.json','{"state":"ok"}')
+write_if_changed(client/'sw.js',"self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));")
+print('Prepared Coffee 1.0 game client and server rules')

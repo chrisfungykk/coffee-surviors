@@ -9,6 +9,7 @@ import sys
 import time
 import uuid
 from urllib.parse import unquote,urlsplit
+from docker_errors import docker_failure, MESSAGES
 
 ROOT=Path(__file__).resolve().parents[1]
 PROBE='''import os,sys,psycopg
@@ -26,24 +27,27 @@ from urllib.request import urlopen
 try:
  with urlopen('http://127.0.0.1:8786/api/health',timeout=2) as response:result=json.load(response)
  if result.get('ok') is not True or result.get('database')!='PostgreSQL':sys.exit(1)
- print('COFFEE_WEB_HTTP_OK')
+ count=result.get('patchesInstalled')
+ if type(count) is not int or count<1:sys.exit(1)
+ print('COFFEE_WEB_HTTP_OK',count)
 except Exception:sys.exit(1)
 '''
 
 
 class RecoveryError(Exception):pass
+class DockerError(RecoveryError):pass
 
 
 def execute(args,*,data=None,check=True,timeout=60):
-    result=subprocess.run(args,cwd=ROOT,input=data,capture_output=True,text=True,encoding='utf8',timeout=timeout)
+    try:
+        result=subprocess.run(args,cwd=ROOT,input=data,capture_output=True,text=True,encoding='utf8',errors='replace',timeout=timeout)
+    except PermissionError:
+        raise DockerError('docker_exec_permission: 目前帳戶無法執行 Docker 指令。') from None
+    if result.returncode:
+        code=docker_failure(result.stderr,engine_probe=args[1:2]==['info'])
+        if code:raise DockerError(code+': '+MESSAGES[code])
     if check and result.returncode:
         # Docker output may contain environment values. Never echo it here.
-        message=result.stderr.lower()
-        if 'access is denied' in message or 'permission denied' in message:
-            if 'buildx' in message and '.lock' in message:
-                raise RecoveryError('Docker Buildx cannot open its build lock. Check write access to the current Docker buildx directory.')
-            if any(endpoint in message for endpoint in ('dockerdesktoplinuxengine','docker.sock','docker_engine')):
-                raise RecoveryError('Docker Engine access denied. Run Start-Coffee from an account with access to the Docker engine.')
         raise RecoveryError('Command failed (exit %s); no credentials printed.'%result.returncode)
     return result
 
@@ -104,11 +108,18 @@ def repair(compose,apply=False,*,rebuild=True):
         old_hash=execute(psql+['-Atqc',"SELECT coalesce(rolpassword,'') FROM pg_authid WHERE rolname='coffee'"]).stdout.strip()
         if old_hash and not (old_hash.startswith('SCRAM-SHA-256$') or re.fullmatch(r'md5[0-9a-f]{32}',old_hash)):
             raise RecoveryError('Unexpected credential format; no password changed.')
-        backup_dir=ROOT/'var'/'recovery'/uuid.uuid4().hex
-        backup_dir.mkdir(parents=True)
+        var=ROOT/'var'
+        var.mkdir(exist_ok=True)
+        recovery_dir=var/'recovery'
+        recovery_dir.mkdir(exist_ok=True)
+        backup_dir=recovery_dir/uuid.uuid4().hex
+        backup_dir.mkdir()
         dump_path=backup_dir/'coffee-before.dump'
         with dump_path.open('xb') as stream:
             result=subprocess.run(compose+['exec','-T','db','pg_dump','-U','coffee','-d','coffee','-Fc'],cwd=ROOT,stdout=stream,stderr=subprocess.PIPE,timeout=120)
+        if result.returncode:
+            code=docker_failure(result.stderr.decode('utf8','replace'))
+            if code:raise DockerError(code+': '+MESSAGES[code])
         if result.returncode or not dump_path.stat().st_size:
             raise RecoveryError('Database backup failed; no password changed.')
         receipt={'project':config['name'],'volume':expected_volume,'role':'coffee','before_verifier':old_hash,
@@ -131,6 +142,8 @@ def repair(compose,apply=False,*,rebuild=True):
         print('DATABASE_CREDENTIAL_SYNC=PASS',flush=True)
     try:
         execute(compose+['up','-d','--no-deps',*(['--build'] if rebuild else []),'--force-recreate','--timeout','45','web'],timeout=300)
+    except DockerError:
+        raise
     except Exception:
         raise RecoveryError('Database authentication is valid, but the web rebuild/start failed. Keep .env and the private backup; inspect Start-Coffee output.') from None
     for _ in range(20):
@@ -138,8 +151,13 @@ def repair(compose,apply=False,*,rebuild=True):
         if health.returncode==0 and 'COFFEE_WEB_HTTP_OK' in health.stdout:break
         time.sleep(.5)
     else:
+        logs=execute(compose+['logs','--no-color','--tail','60','web'],check=False,timeout=10)
+        issue=re.search(r'ENVIRONMENT_PATCH_ERROR ([^\r\n]{1,160})',logs.stdout)
+        if issue:raise RecoveryError('Environment patch verification failed: '+issue.group(1))
         raise RecoveryError('Database authentication is valid, but web HTTP health did not pass. Keep .env and the private backup; inspect web logs.')
     print('WEB_REBUILT_WITH_CURRENT_CONFIG=PASS',flush=True)
+    match=re.search(r'^COFFEE_WEB_HTTP_OK (\d+)$',health.stdout,re.M)
+    if match:print('ENVIRONMENT_PATCHES_VERIFIED='+match.group(1),flush=True)
     print('WEB_HTTP_AND_DATABASE_HEALTH=PASS',flush=True)
     print('Existing database volume and player records were retained.',flush=True)
     return 0
@@ -148,6 +166,7 @@ def repair(compose,apply=False,*,rebuild=True):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--check-engine',action='store_true',help='Verify Docker engine connectivity without changing project state')
     mode.add_argument('--repair',action='store_true',help='Back up, synchronize a proven password mismatch, and recreate web')
     mode.add_argument('--startup',action='store_true',help='Build current web, start db, automatically repair proven credential mismatches, and verify web health')
     parser.add_argument('-f','--file',action='append',default=[])
@@ -156,7 +175,14 @@ def main():
     compose=['docker','compose']
     for filename in args.file:compose+=['-f',filename]
     if args.project_name:compose+=['-p',args.project_name]
-    try:return startup(compose) if args.startup else repair(compose,args.repair)
+    try:
+        if args.check_engine:
+            execute(['docker','info','--format','{{.ServerVersion}}'],timeout=15)
+            return 0
+        return startup(compose) if args.startup else repair(compose,args.repair)
+    except PermissionError:
+        print('RECOVERY_FAILED: project_file_permission: 請確認目前帳戶可讀取專案並可寫入 var/recovery 備份目錄。',file=sys.stderr)
+        return 1
     except (RecoveryError,subprocess.TimeoutExpired,FileNotFoundError,json.JSONDecodeError):
         error=sys.exc_info()[1]
         print('RECOVERY_FAILED: '+str(error) if isinstance(error,RecoveryError) else 'RECOVERY_FAILED: command unavailable, invalid configuration, or timeout; no secrets printed.',file=sys.stderr)

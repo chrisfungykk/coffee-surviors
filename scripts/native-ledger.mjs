@@ -17,6 +17,11 @@ Object.defineProperty(globalThis,'navigator',{value:{userAgent:'node',platform:'
 try {
   const chunks=[];for await(const c of process.stdin)chunks.push(c);
   const {doc,body,run}=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  if(body.op==='adminCatalog'){
+    globalThis.navigator.language='zh-TW';
+    const {readFile}=await import('node:fs/promises');
+    body.catalogItems=JSON.parse(await readFile(new URL('../client/assets/manifest.json',import.meta.url),'utf8')).items;
+  }
   const m=await import('../native-engine.mjs');
   const result=m.nativeTransaction(doc,body,run);
   // On Linux a pipe write is asynchronous; exiting early truncates large saves.
