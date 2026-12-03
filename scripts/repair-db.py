@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -10,6 +11,7 @@ import time
 import uuid
 from urllib.parse import unquote,urlsplit
 from docker_errors import docker_failure, MESSAGES
+from deployment import dotenv_values
 
 ROOT=Path(__file__).resolve().parents[1]
 PROBE='''import os,sys,psycopg
@@ -27,13 +29,29 @@ from urllib.request import urlopen
 try:
  with urlopen('http://127.0.0.1:8786/api/health',timeout=2) as response:result=json.load(response)
  if result.get('ok') is not True or result.get('database')!='PostgreSQL':sys.exit(1)
- print('COFFEE_WEB_HTTP_OK')
+ count=result.get('patchesInstalled')
+ if type(count) is not int or count<1:sys.exit(1)
+ print('COFFEE_WEB_HTTP_OK',count)
 except Exception:sys.exit(1)
 '''
 
 
 class RecoveryError(Exception):pass
 class DockerError(RecoveryError):pass
+
+
+ADMIN_LOGIN='''import http.client,json,os,sys
+conn=http.client.HTTPConnection("127.0.0.1",int(os.environ.get("COFFEE_ADMIN_PORT","8789")),timeout=25)
+try:
+    conn.request("GET","/api/environment",headers={"Authorization":"Bearer "+sys.stdin.read()})
+    reply=conn.getresponse()
+    if reply.status!=200:
+        print("HTTP",reply.status);sys.exit(1)
+    data=json.load(reply)
+    if not all(isinstance(data.get(key),dict) and data[key] for key in ("settings","stages","items")):sys.exit(1)
+    print("ADMIN_LOGIN_OK")
+finally:conn.close()
+'''
 
 
 def execute(args,*,data=None,check=True,timeout=60):
@@ -149,8 +167,21 @@ def repair(compose,apply=False,*,rebuild=True):
         if health.returncode==0 and 'COFFEE_WEB_HTTP_OK' in health.stdout:break
         time.sleep(.5)
     else:
+        logs=execute(compose+['logs','--no-color','--tail','60','web'],check=False,timeout=10)
+        issue=re.search(r'ENVIRONMENT_PATCH_ERROR ([^\r\n]{1,160})',logs.stdout)
+        if issue:raise RecoveryError('Environment patch verification failed: '+issue.group(1))
         raise RecoveryError('Database authentication is valid, but web HTTP health did not pass. Keep .env and the private backup; inspect web logs.')
     print('WEB_REBUILT_WITH_CURRENT_CONFIG=PASS',flush=True)
+    match=re.search(r'^COFFEE_WEB_HTTP_OK (\d+)$',health.stdout,re.M)
+    if match:print('ENVIRONMENT_PATCHES_VERIFIED='+match.group(1),flush=True)
+    web_env=config['services']['web'].get('environment',{})
+    if 'COFFEE_ADMIN_TOKEN' in web_env:
+        login=execute(compose+['exec','-T','web','python','-c',ADMIN_LOGIN],data=web_env['COFFEE_ADMIN_TOKEN'],check=False,timeout=35)
+        if login.returncode or login.stdout.strip()!='ADMIN_LOGIN_OK':
+            if login.stdout.strip()=='HTTP 401':
+                raise RecoveryError('目前後台拒絕這個專案的管理金鑰。設定檔：'+str(ROOT/'.env'))
+            raise RecoveryError('後台無法完成登入或載入副本與裝備資料。設定檔：'+str(ROOT/'.env'))
+        print('ADMIN_LOGIN_VERIFIED=PASS',flush=True)
     print('WEB_HTTP_AND_DATABASE_HEALTH=PASS',flush=True)
     print('Existing database volume and player records were retained.',flush=True)
     return 0
@@ -172,6 +203,10 @@ def main():
         if args.check_engine:
             execute(['docker','info','--format','{{.ServerVersion}}'],timeout=15)
             return 0
+        if args.startup and not args.file and (ROOT/'.env').is_file():
+            compose+=['--env-file',str(ROOT/'.env')]
+            if 'COFFEE_ADMIN_TOKEN' in dotenv_values((ROOT/'.env').read_bytes()):
+                os.environ.pop('COFFEE_ADMIN_TOKEN',None)
         return startup(compose) if args.startup else repair(compose,args.repair)
     except PermissionError:
         print('RECOVERY_FAILED: project_file_permission: 請確認目前帳戶可讀取專案並可寫入 var/recovery 備份目錄。',file=sys.stderr)

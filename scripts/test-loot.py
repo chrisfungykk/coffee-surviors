@@ -66,7 +66,7 @@ class LootContracts(unittest.TestCase):
         type(self).token=login['token'];self.assertEqual(login['doc'],first['doc'])
 
     def test_02_other_original_summon_registries(self):
-        for stage,mobs in [('byalan',{'kraken_leg':1}),('geffen',{'argiope_egg':1,'kobold_banner':1,'kobold_runner':1})]:
+        for stage,mobs in [('byalan',{'kraken_leg':1}),('geffen',{'argiope_egg':1,'argiope_spawn':1,'kobold_banner':1,'kobold_runner':1})]:
             with self.subTest(stage=stage):
                 status,value=self.call('op',dict(op='loot',key=self.start(stage),secs=0,kills=mobs,dr={}),self.token)
                 self.assertEqual(status,200,value)

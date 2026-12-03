@@ -1,6 +1,8 @@
 var/
 .env
 .env.*
+!.env.example
+.env.*
 coffee-ro-*.json
 __pycache__/
 .godot/

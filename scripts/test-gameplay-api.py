@@ -83,7 +83,9 @@ class Gameplay(unittest.TestCase):
             b=dict(stage=stage,char=self.cid,key='full-stage-'+secrets.token_hex(8),mult=1,speed=1,**({'storyProtocol':1} if RULES['stages'][stage].get('story') else {}))
             first=self.ok('run',b);self.assertEqual(self.ok('run',b)['run'],first['run'])
         for body in [dict(stage='missing',char=self.cid),dict(stage='prontera',char='foreign'),dict(stage='prontera',char=self.cid,mult=-1),dict(stage='mvp_arena',char=self.cid,mult=2)]:
-            self.assertEqual(call('run',body|{'key':'full-bad-'+secrets.token_hex(8)},self.token)[0],400)
+            status,error=call('run',body|{'key':'full-bad-'+secrets.token_hex(8)},self.token)
+            self.assertEqual(status,409 if body.get('stage')=='mvp_arena' else 400)
+            if status==409:self.assertEqual(error['error'],'difficultyLimit')
         self.assertEqual(call('run',dict(stage='mvp_arena',char=self.cid,key='full-forged-party',party='not-owned'),self.token)[0],403)
     def test_06_presets_and_isolation(self):
         self.assertEqual(self.ok('presets?char='+self.cid)['presets'],[])
@@ -241,11 +243,12 @@ class Gameplay(unittest.TestCase):
         print('PASS 920 original equipment projections under current shape guards',flush=True)
     def test_20_tower_locked_floors_rejected_without_run(self):
         case=next(c for c in json.loads((ROOT/'var/gameplay-builds.json').read_text('utf8')) if c['job']=='wizard' and c['branch']==0);doc=copy.deepcopy(case['after']);chars=json.loads(doc['characters.v1']);chars[0]['mvpsDefeated']=[key for key,m in RULES['monsters'].items() if m.get('boss')];doc['characters.v1']=json.dumps(chars);self.install(doc)
+        with connect() as con:before_count=con.execute('SELECT count(*) n FROM localro.tower_runs WHERE account=%s',(self.aid,)).fetchone()['n']
         async def run():
             async with aiohttp.ClientSession() as client:
                 for wave in [0,61,10001,'1',True]:
                     ws=await client.ws_connect(BASE+'/ws?endless=1');await ws.send_json(dict(t='start',token=self.token,charId=self.cid,wave=wave));reply=await ws.receive_json(timeout=25);self.assertEqual(reply['t'],'error',reply);await ws.close()
-            with connect() as con:self.assertEqual(con.execute('SELECT count(*) n FROM localro.tower_runs WHERE account=%s',(self.aid,)).fetchone()['n'],0)
+            with connect() as con:self.assertEqual(con.execute('SELECT count(*) n FROM localro.tower_runs WHERE account=%s',(self.aid,)).fetchone()['n'],before_count)
         asyncio.run(run())
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -20,9 +20,14 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://coffee:${COFFEE_DB_PASSWORD}@db:5432/coffee
+      COFFEE_ADMIN_TOKEN: ${COFFEE_ADMIN_TOKEN:-}
+      COFFEE_ADMIN_HOST: 0.0.0.0
+      COFFEE_PUBLIC_URL: ${COFFEE_PUBLIC_URL:?Run Start-Coffee to initialize .env}
     ports:
-      - "127.0.0.1:${COFFEE_PORT:-8788}:8786"
+      - "${COFFEE_BIND:-0.0.0.0}:${COFFEE_PORT:-8788}:8786"
+      - "${COFFEE_ADMIN_BIND:-127.0.0.1}:${COFFEE_ADMIN_PORT:-8789}:8789"
     volumes:
       - ./client:/app/client:ro
+      - ./patches:/app/patches
 volumes:
   coffee-data:

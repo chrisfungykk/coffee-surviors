@@ -139,4 +139,23 @@ class Story(unittest.TestCase):
             status,reply=self.save(a,run,a['doc']);self.assertEqual(status,200,reply);self.assertEqual(reply['storyItems'],[])
 
 
+    def test_08_legacy_unfinished_boss_settlement(self):
+        stage='sunken_story'
+        account,run,doc,_,_=self.setup_case(stage,win=False)
+        chars=json.loads(doc['characters.v1'])
+        chars[0].setdefault('stagesCleared',[]).append(stage)
+        doc['characters.v1']=json.dumps(chars)
+        achievements=json.loads(doc['achievements.v1'])
+        achievements.setdefault('stages',[]).append(stage)
+        doc['achievements.v1']=json.dumps(achievements)
+        options=dict(wid=secrets.token_hex(12),unfinishedStoryReceipt=1)
+        status,receipt=self.save(account,run,doc,**options)
+        self.assertEqual(status,200,receipt)
+        self.assertEqual(self.save(account,run,doc,**options),(status,receipt))
+        self.assertEqual(receipt['storyItems'],[])
+        stored=json.loads(self.snapshot(account)['doc']['characters.v1'])[0]
+        self.assertNotIn(stage,stored.get('stagesCleared',[]))
+        self.assertEqual(stored['record']['runs'],1)
+        self.assertEqual(stored['record']['wins'],0)
+
 if __name__=='__main__':unittest.main(verbosity=2,failfast=True)

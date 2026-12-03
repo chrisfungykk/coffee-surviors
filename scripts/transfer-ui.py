@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from transfer_archive import parse_archive,ArchiveError,MAX_BYTES
 from docker_errors import docker_failure, MESSAGES
+from deployment import dotenv_values, player_origin
 
 ROOT=Path(__file__).resolve().parents[1]
 ASSETS=ROOT/'tools/character-transfer'
@@ -48,11 +49,8 @@ class TransferServer(ThreadingHTTPServer):
         self.slots=threading.BoundedSemaphore(2)
 
 def game_url():
-    env=ROOT/'.env';port='8788'
-    if env.exists():
-        for line in env.read_text('utf-8-sig').splitlines():
-            if line.startswith('COFFEE_PORT=') and line[12:].isdigit():port=line[12:]
-    return f'http://127.0.0.1:{port}/'
+    path=ROOT/'.env'
+    return player_origin(dotenv_values(path.read_bytes()) if path.exists() else {})+'/'
 
 def backup(archive):
     raw=json.dumps(archive,ensure_ascii=False,indent=2).encode();fingerprint=hashlib.sha256(raw).hexdigest()

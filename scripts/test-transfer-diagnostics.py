@@ -26,7 +26,9 @@ class Diagnostics(unittest.TestCase):
     def test_01b_existing_bom_env_uses_supported_encoding(self):
         with tempfile.TemporaryDirectory() as directory,patch.object(ui,'ROOT',Path(directory)):
             (Path(directory)/'.env').write_bytes(b'\xef\xbb\xbfCOFFEE_PORT=8899\r\n')
-            self.assertEqual(ui.game_url(),'http://127.0.0.1:8899/')
+            self.assertEqual(ui.game_url(),'http://localhost:8899/')
+            (Path(directory)/'.env').write_text('COFFEE_PUBLIC_URL=https://game.example.org\n','utf8')
+            self.assertEqual(ui.game_url(),'https://game.example.org/')
 
     def test_02_engine_unavailable_and_permission(self):
         self.assertEqual(self.runtime([reply(1,err='Cannot connect')],'docker_engine_unavailable'),1)

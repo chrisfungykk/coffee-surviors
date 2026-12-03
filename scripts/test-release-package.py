@@ -8,9 +8,13 @@ def main():
  head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).strip()
  with zipfile.ZipFile(a.zip) as package,zipfile.ZipFile(a.exe) as embedded:
   assert package.comment==embedded.comment==head,'Release does not match committed HEAD'
+  required=['admin/index.html','admin/admin.js','scripts/admin.py','scripts/environment.py','scripts/game-environment.js','scripts/setup-environment.py','patches/0001_environment.py','scripts/party_loot.py','scripts/obsolete-files.sha256']
+  for name in required:assert name in package.namelist(), 'Missing management backend: '+name
   assert package.testzip() is None and embedded.testzip() is None,'ZIP integrity failure'
   assert [(x.filename,x.CRC,x.file_size) for x in package.infolist()]==[(x.filename,x.CRC,x.file_size) for x in embedded.infolist()]
   names=package.namelist()
+  assert not any(n.startswith('public/') or n in ['db.py','game.py','server.py','schema.sql'] for n in names),'Obsolete prototype bundled'
+  assert 'cardIds' in json.loads(package.read('client/rules.json')),'Missing card management rule metadata'
   for name in names:
    path=PurePosixPath(name);parts=path.parts
    assert not path.is_absolute() and '..' not in parts and not re.match(r'^[a-zA-Z]:',name),name

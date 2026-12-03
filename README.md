@@ -1,19 +1,57 @@
-# 咖啡版 1.0
+# 咖啡版 RO 1.0
+**版本：**`coffee-1.0` 是含管理後台、裝備／卡片掉率、精煉、公告、派裝與寵物贈禮，以及最新遊戲修正的完整 1.0 分支。
+**Windows 下載：**[一鍵安裝／更新 EXE](https://github.com/hauserJr/coffee-surviors/releases/latest/download/Coffee-1.0-Setup.exe)；[完整 ZIP](https://github.com/hauserJr/coffee-surviors/releases/latest/download/Coffee-1.0.zip)。發布頁標示對應提交與 SHA-256，兩個檔案從同一提交產生。
+**取得原始碼：**`git clone --branch coffee-1.0 --single-branch https://github.com/hauserJr/coffee-surviors.git`。此分支直接包含後台與啟動器，不需要從 master 另外複製檔案。
 
-**Windows 安裝／更新 EXE：**到 [GitHub Releases](https://github.com/hauserJr/coffee-surviors/releases) 下載 `Coffee-1.0-Setup.exe`。雙擊後選擇安裝目錄；更新時選原本含有 `Start-Coffee.cmd` 的遊戲目錄。安裝器保留既有 `.env`、`var/` 與自訂 `patches/`，更新程式後啟動原有啟動流程。需要完整來源檔時可下載同頁的 `Coffee-1.0.zip`。
-**發布檔位置：**EXE 與 ZIP 由 `tools/windows-setup/build-release.py` 從 Git 已提交的 HEAD 建置，存於忽略的 `var/release/`，透過 Releases 附件分發，不把二進位檔加入 Git。
+## 啟動與更新
 
-## 第一次在新電腦啟動
+Windows 可雙擊 `Coffee-1.0-Setup.exe` 安裝或更新。安裝程式會顯示目標資料夾，已有架設時選原本含 `Start-Coffee.cmd` 的專案根目錄。確認後會保留原有 `.env` 和自訂補丁、更新遊戲，並啟動同一個 `Start-Coffee.cmd`。使用完整 ZIP 的方式如下。
 
-1. 在 GitHub 選擇 `coffee-1.0` 分支，點 **Code → Download ZIP**。將整份 ZIP 解壓縮到自己的使用者帳戶可寫入的資料夾。
-2. 安裝 Python 3（建議 3.12 或更新版本）及 Docker Desktop。Windows 請啟用 WSL 2，使用 Linux 容器。開啟 Docker Desktop，等引擎就緒。第一次啟動需要網路下載容器映像與後端套件。
-3. Windows 雙擊 `Start-Coffee.cmd`，macOS 雙擊 `Start-Coffee.command`。啟動器會產生遊戲規則、建立本機設定，並啟動 PostgreSQL 與遊戲服務。
-4. 等啟動視窗顯示網址，在瀏覽器開啟 [本機遊戲](http://127.0.0.1:8788/)。若自行設定過連接埠，請使用視窗顯示的網址。第一次遊玩可以直接註冊帳號、建立角色。
+解壓縮完整專案。Windows 雙擊 `Start-Coffee.cmd`，macOS 雙擊 `Start-Coffee.command`。同一個入口會檢查 Python、Docker 和現有資料庫，缺少相依軟體時啟動安裝，重建遊戲，套用資料庫結構及環境補丁。首次安裝需要可下載套件的網路。系統要求同意安裝或重新開機時依提示操作。
 
-遊戲資源隨 ZIP 提供。Node.js、PostgreSQL 和後端的 Python 套件由 Docker 安裝。
+在同一台主機更新 1.0 時，把新版解壓到原目錄，保留原有 `.env`、`patches/` 中自訂的補丁及 Docker 資料卷，再執行同一個啟動檔。帳號和進度存於 PostgreSQL。啟動器會核對現有資料卷；若確認資料庫憑證不符，先備份再同步。完成時會顯示已驗證的補丁數 `ENVIRONMENT_PATCHES_VERIFIED`、玩家入口與後台入口。
 
-## 角色與存檔
+## 主城組隊遠征
 
-要匯入先前匯出的角色，先啟動遊戲，再開啟 `Move-Coffee.cmd`（Windows）或 `Move-Coffee.command`（macOS）。詳細步驟見解壓縮資料夾中的 [玩家搬家教學](咖啡_玩家搬家教學.html)。
+兩名玩家各自登入後，在同一個主城點選對方的角色並邀請組隊。隊長跟遠征嚮導交談，選擇普隆德拉原野或全隊已解鎖的一般副本，再設定難度。隊友確認準備後，全隊一起進場。通關後各自保存進度，回城仍可用同一隊再出發。劇情關卡沿用遊戲的單人流程。
 
-帳號與遊戲進度儲存在本機 Docker 的 PostgreSQL 資料卷。請妥善保管專案根目錄的 `.env` 與資料庫備份。把專案 ZIP 複製到另一台電腦會建立全新的遊戲環境。
+一般副本的掉落由全隊分配。每人每場最多選兩次 Need，優先於 Greed，同優先度才比較骰點。未選的物品在時間到時視為放棄。已擲得的獎勵若在領取前斷線，下次登入時會補入帳號。
+
+## 主機與對外網址
+
+首次執行會在專案根目錄建立 `.env`。也可以先複製 `.env.example` 為 `.env` 並填好部署網址。改完重新執行 Start-Coffee。
+
+| .env 欄位 | 新安裝預設值 | 用途 |
+| --- | --- | --- |
+| `COFFEE_PUBLIC_URL` | `http://localhost:8788` | 玩家入口，包含 http 或 https 與選用的連接埠 |
+| `COFFEE_BIND` | `0.0.0.0` | 發布玩家服務的主機 IPv4 介面。僅供本機時可填 `127.0.0.1` |
+| `COFFEE_PORT` | `8788` | 主機上接收遊戲流量的埠 |
+| `COFFEE_ADMIN_BIND`、`COFFEE_ADMIN_PORT` | `127.0.0.1`、`8789` | 管理後台的本機回送位址與埠 |
+| `COFFEE_ADMIN_TOKEN` | 安裝時隨機產生 | 後台登入金鑰 |
+| `COFFEE_DB_PASSWORD` | 安裝時隨機產生 | 既有安裝沿用這個資料庫密碼 |
+
+**本機**直接使用檔案內的 localhost。**區網**可用啟動器列出的主機 IP。**VPS 直接公開**可設 `COFFEE_PUBLIC_URL=http://203.0.113.10:8788`，換成自己的 IP，並在防火牆放行玩家埠。**HTTPS 網域**可設 `COFFEE_PUBLIC_URL=https://ro.example.com`，由反向代理將根目錄及 WebSocket 升級請求（`/ws`、`/ws-run`）轉到玩家埠。網域需指向主機，TLS 憑證由代理提供。瀏覽器使用當前玩家網址連線 API 與 WebSocket。後台預設可從主機開啟 `http://127.0.0.1:8789/`；遠端管理可透過 SSH 埠轉送。
+
+## 管理遊戲
+
+- **副本難度**可設定共同上限及個別副本例外，範圍 1 至 20 倍。玩家選擇的難度會改變怪物實際屬性，伺服器在每次新進場核對倍率。留空繼承上一層。劇情、競技場與季節副本有設上限時可使用難度滑桿，保留原門檻及獎勵流程。無盡之塔採用獨立樓層規則。
+- **裝備與卡片掉落**可按名稱或編號分別設定。「每場結算」在有擊殺且可取得一般戰利品的副本，每項各抽一次。100% 必掉一件，組隊整隊共抽一次，進入共同分配。「每隻來源怪物」於每次擊殺該物品的來源怪物時各抽一次。若物品沒有原始來源，套用於有該類掉落表的怪物。兩種模式都直接使用設定的機率。0% 停用該項，留空恢復原表。升級前儲存的百分比自動沿用為「每場結算」。競技場挑戰獎品及無盡之塔樓層獎勵依各自規則發放。
+- **精煉**可分別設定升到 +1 至 +10 的成功率。伺服器依這個機率判定，沿用遊戲原本的耗材與失敗處理。
+- **跑馬燈**儲存後，已連線遊戲頁面約 20 秒內更新。清空即可下架。
+- **玩家與派發**顯示註冊總數及線上數。最近 90 秒有有效工作階段回報的帳號視為線上，同一玩家只計一次。選定帳號後可寄送裝備，或選「寵物 · 墨蛇君」。玩家從遊戲信箱領取後，墨蛇君會出現在該帳號的寵物列表。已擁有的寵物會保留原有親密度和配件。
+
+## 環境補丁
+
+`patches/` 存放依檔名排序的 Python 環境設定補丁。後台可以查看檔案、內容與安裝時間，也可以上傳並立即套用。檔名格式如 `0002_weekend.py`，內容為一個常值字典。
+
+```python
+PATCH = {
+    "stages": {"prontera": 3},
+    "refine": {"7": 80},
+    "marquee": "週末活動開始",
+}
+```
+
+每次啟動按 SHA-256 與 PostgreSQL 記錄核對，只套用尚未安裝的檔案。已安裝檔案遭修改或遺失時，啟動日誌會指出檔名。要調整已發佈的設定，新增下一個版本的補丁。
+
+角色匯入與備份見 [角色搬家](CHARACTER-TRANSFER.md)。

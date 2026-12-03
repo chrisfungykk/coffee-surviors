@@ -9,5 +9,9 @@ scripts
 !scripts/native-tower.mjs
 !scripts/arena.py
 !scripts/party.py
+!scripts/party_loot.py
+!scripts/admin.py
+!scripts/environment.py
+!scripts/deployment.py
 __pycache__
 .git

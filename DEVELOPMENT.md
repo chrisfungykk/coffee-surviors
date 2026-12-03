@@ -1,5 +1,19 @@
 # 咖啡 RO 本機版開發手冊
 **來源與範圍：**本分支瀏覽器來源 build `7e733d390` 的已保存瀏覽器程式與資產，位置為 `reference/`、`client/`。本機後端是重新實作，不能把規則擷取視為原伺服器的完整等價證明。私人存檔、密碼、token 不納入 Git。
+## 含後台的正式 1.0 來源與清理（2026-12-04）
+**版本來源與不變條件：**正式來源原本位於 `Coffee Surviors 1.0` 主目錄，Git 發布副本落後。此輪以主目錄的後台、卡片掉率／結算、墨蛇君贈禮、組隊遠征、錯誤階段與舊原型安全清理為來源，三方合回 `7c4656b` 的活動香收據、丟棄交易、塔技能配置、畸形集合拒絕、刪角名稱釋放及 presets 稀疏槽位回覆。唯一手動衝突是內部 op 拒絕清單，保留兩邊全部內部操作拒絕；沒有公開內部派獎接口。`client/rules.json` 增加官方卡片 ID 中繼資料，其他共同規則群組相同。
+| 玩家入口 | 真正呼叫者與權威／持久化 | 不變條件及失敗案例 | 必要驗證 |
+|---|---|---|---|
+| 管理登入、修改設定 | `admin/admin.js→scripts/admin.py→environment.update→localro.environment` 的 revision/settings；遊戲 `game-environment.js→GET environment` | 金鑰驗證、來源拒絕、數值範圍及舊 revision 保留；不把玩家端設定當權威 | `test-environment.py`、`test-backend-integration.py`、`test-admin-ui.cjs` |
+| 裝備／卡片掉落與精煉 | `party_loot.roll→native-api:loot` 與 refine 讀取同一環境設定；收據／背包同一交易 | run/kill 判定、普通／組隊及重送不重發；塔／挑戰維持本身獎勵 | environment 9項、party-expedition、loot HTTP回歸 |
+| 後台派裝／寵物→玩家信箱 | `environment.gift` 的唯一 request_id→localro.gifts→mailbox→既有 op 收據與帳號版本 | 他帳號不得領取；同一派送及領取重送不重發；既有寵物親密與配件保留 | environment、backend-integration 並發案例、實際 admin UI |
+| 舊資料庫啟動升級 | `Start-Coffee→setup-environment --upgrade→repair-db --startup→standalone-schema.sql` | 保留既有 .env、Compose project、資料卷及帳號/收據；新表/欄位可重入；管理後台只發布到 loopback | test-deployment、backend-integration 的獨立舊 schema DB、乾淨 clone 啟動 |
+| 發布與安裝 | coffee-1.0 的 Git HEAD→git archive→EXE內嵌ZIP→--extract | 分支、ZIP、EXE同一來源；含 admin/scripts/patches；不含私人資料或舊 public 原型 | test-release-package、fresh-clone 驗收 |
+**原型與暫存清理：**`scripts/obsolete-files.sha256` 指定既有舊原型；`prepare-client.py` 只移除內容雜湊仍吻合且不是連結的檔案，保留自訂檔。舊 `public/`、原型 server/game/db/schema 與過期產生器不再混入來源 ZIP。安裝測試、打包暫存與重複發布工作區在驗證後移除；`.env`、私有存檔、實際資料庫、遷移／搬家備份及自訂補丁保留。
+**已取得的證據：**完整來源的 environment 9項、deployment 5項、後台真實 HTTP／並發派送及舊 schema 升級3項、組隊結算1項、Node pipe4項、搬家診斷11項、保存權威4項、一般掉落3項與劇情8項通過。實際管理 UI 驗登入、難度、裝備／卡片設定、公告、派發、領取與補丁內容；原版塔實際瀏覽器138個檢查碼接受，活動香關窗恢復通過。20項遊戲回歸初次只有難度拒絕狀態碼沿用舊400而失敗：正式後台契約是409/difficultyLimit，已改為精確驗該碼，其餘非法輸入仍400；此不是放寬接受非法難度。最終 clone 與包體結果由私人 `var` 證據記錄，不把未執行列為PASS。
+**發布順序與回復：**提交與推送完整來源，從 GitHub 乾淨 clone 驗真正啟動入口及兩個 HTTP 服務，再由同一 HEAD 重建 EXE/ZIP、驗空目錄及更新保留、上傳與核對 SHA-256。舊缺後台包撤回公開下載；失敗不發新成功聲明。資料庫僅增量表／欄位，不刪玩家資料；回復使用對應舊提交與既有資料卷，不能為版本切換重建玩家。管理 .env 金鑰不得寫入普通日誌或 Git。
+**漏測修正：**之前只確認發布副本的 Git 狀態，未比對正式 1.0 主目錄與安裝器；只測解壓也無法發現缺後台。新增包體必要檔檢查（已在舊EXE重現缺 admin/index.html），並以乾淨 clone 實際啟動驗收補入口。此發布檢查尚未接 GitHub CI，仍由發布代理依本手冊執行。
+
 ## Windows 安裝／更新發布（2026-12-04）
 **來源與產生物：**`tools/windows-setup/Setup.cs` 是既有安裝器來源；`build-release.py` 對目前已提交 HEAD 執行 `git archive`，將同一 ZIP 作為 `coffee.zip` 內嵌資源編譯成 EXE。`var/release/` 是產生物目錄，Git 忽略此處；EXE 超過一般 Git 單檔限制，需上傳 GitHub Releases。README 提供下載入口。標籤應指向建置的 HEAD，ZIP 註記、核心來源及 SHA-256 都要一致。
 **玩家流程：**雙擊 → 選擇空目錄或既有遊戲根目錄 → 暫存解壓 → 檔案替換／失敗回復 → `Start-Coffee.cmd`。保留 `.env`、`var/`、`.git/` 及既有補丁；套件不得攜帶私人資料。`--extract <隔離目錄>` 只解壓、不啟動遊戲，供驗收使用。

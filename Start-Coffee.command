@@ -1,29 +1,36 @@
 #!/bin/bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
-trap 'result=$?; if [ "$result" -ne 0 ]; then printf "\nStartup failed. See the player guide. Press Enter to close.\n"; read -r answer; fi' EXIT
-if ! command -v python3 >/dev/null 2>&1; then
-  printf 'Install Python 3 for macOS first: https://www.python.org/downloads/macos/\n'
-  exit 1
+case "$(uname -m)" in arm64) arch=arm64;; x86_64) arch=amd64;; *) echo "Unsupported Mac architecture"; exit 1;; esac
+export PATH="/Applications/Docker.app/Contents/Resources/bin:/Library/Frameworks/Python.framework/Versions/Current/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+work="$(mktemp -d)"
+cleanup() {
+  if mountpoint="$(mount | awk -v p="$work/disk" '$3==p {print $3}')"; then
+    if [ -n "$mountpoint" ]; then hdiutil detach "$work/disk" >/dev/null || true; fi
+  fi
+  rm -f "$work/python.pkg" "$work/docker.dmg"
+  rmdir "$work/disk" "$work" 2>/dev/null || true
+}
+trap 'result=$?; cleanup; if [ "$result" -ne 0 ]; then echo "Startup failed. Press Enter to close."; read -r answer; fi' EXIT
+if ! python3 -c 'import sys;sys.exit(sys.version_info<(3,10))' >/dev/null 2>&1; then
+  curl -fLsS --retry 2 https://www.python.org/ftp/python/3.13.9/python-3.13.9-macos11.pkg -o "$work/python.pkg"
+  pkgutil --check-signature "$work/python.pkg" | grep -F 'Python Software Foundation' >/dev/null
+  spctl --assess --type install "$work/python.pkg"
+  sudo installer -pkg "$work/python.pkg" -target /
 fi
-if ! command -v docker >/dev/null 2>&1; then
-  printf 'Install and open Docker Desktop for Mac first: https://docs.docker.com/desktop/setup/install/mac-install/\n'
-  exit 1
+if ! command -v docker >/dev/null; then
+  curl -fLsS --retry 2 "https://desktop.docker.com/mac/main/$arch/Docker.dmg" -o "$work/docker.dmg"
+  mkdir "$work/disk";hdiutil attach "$work/docker.dmg" -readonly -nobrowse -mountpoint "$work/disk"
+  spctl --assess --type execute "$work/disk/Docker.app"
+  codesign --verify --deep --strict -R='anchor apple generic and certificate leaf[subject.OU] = "9BNSXJN65R"' "$work/disk/Docker.app"
+  sudo "$work/disk/Docker.app/Contents/MacOS/install"
+fi
+if ! docker info >/dev/null 2>&1 && [ -d /Applications/Docker.app ]; then
+  open -ga Docker
+  for i in {1..90}; do if docker info >/dev/null 2>&1; then break; fi; sleep 2; done
 fi
 python3 -X utf8 scripts/repair-db.py --check-engine
+python3 -X utf8 scripts/setup-environment.py --upgrade
 python3 -X utf8 scripts/prepare-client.py
-python3 - <<'PY'
-from pathlib import Path
-import secrets
-path=Path('.env')
-if not path.exists():
-    with path.open('x') as stream:stream.write('COFFEE_DB_PASSWORD='+secrets.token_hex(32)+'\nCOFFEE_PORT=8788\n')
-PY
 python3 -X utf8 scripts/repair-db.py --startup
-python3 - <<'PY'
-from pathlib import Path
-port='8788'
-for line in Path('.env').read_text('utf-8-sig').splitlines():
-    if line.startswith('COFFEE_PORT=') and line[12:].isdigit():port=line[12:]
-print('Coffee RO: http://127.0.0.1:'+port+'/')
-PY
+python3 -X utf8 scripts/setup-environment.py --show
