@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
-const {chromium}=require('../var/qa/node_modules/playwright');
+const {chromium}=require(process.env.COFFEE_PLAYWRIGHT_MODULE||'../var/qa/node_modules/playwright');
 const root=path.resolve(__dirname,'..');
 const url=process.env.COFFEE_UI_URL;
 assert.ok(url&&process.env.COFFEE_ISOLATED_TEST==='1','Disposable deployment required');
@@ -21,18 +21,19 @@ assert.ok(['retry','gacha','ordering'].includes(mode),'Unknown test case');
     page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss()});
     page.on('pageerror',e=>errors.push(e.message));
     // Export existing functions solely to drive their genuine builder/response path.
-    await page.route('**/build/main-BhDiOjbR.js',route=>route.fulfill({contentType:'text/javascript',body:
-      fs.readFileSync(path.join(root,'client/build/main-BhDiOjbR.js'),'utf8')+
-      '\nexport const saveRetryQA={read:Wc,write:Fu,save:Ys,refresh:ml,logout:Zo,apply:Qo,gacha:oT,roll:wB,balls:()=>Dc,sell:xB,account:()=>se.id,pending:()=>typeof localSaveRetry!=="undefined"&&!!localSaveRetry,meta:()=>Wt(se.id),token:()=>se.token};\n'}));
+    await page.route('**/build/main-B5fPZH1M.js',route=>route.fulfill({contentType:'text/javascript',body:
+      fs.readFileSync(path.join(root,'client/build/main-B5fPZH1M.js'),'utf8')+
+      '\nexport const saveRetryQA={pauseAuto:()=>{Ty=Number.MAX_SAFE_INTEGER},read:Jc,write:Uu,save:Ys,refresh:fl,logout:Zo,apply:Qo,gacha:cT,roll:$B,balls:()=>Fc,sell:CB,account:()=>se.id,pending:()=>typeof localSaveRetry!=="undefined"&&!!localSaveRetry,meta:()=>Kt(se.id),token:()=>se.token};\n'}));
     const name='saveqa'+crypto.randomBytes(4).toString('hex'),password=crypto.randomBytes(16).toString('hex');
     const fixture=JSON.parse(fs.readFileSync(path.join(root,'var/starter-projections.json'),'utf8'))[0].after;
+    const fixtureChars=JSON.parse(fixture['characters.v1']);fixtureChars[0].record={runs:0,wins:0,totalKills:0,bestTime:0,bestLevel:0,bestKills:0,totalTime:0};fixture['characters.v1']=JSON.stringify(fixtureChars);
     const registered=await page.request.post(new URL('/api/register',url).href,{data:{name,password,doc:fixture}});
     assert.equal(registered.status(),200);
     await page.goto(url);await page.getByRole('button',{name:'我已有帳號',exact:true}).click();
     await page.locator('#sp-login [name=username]').fill(name);await page.locator('#sp-login [name=password]').fill(password);
     const login=page.waitForResponse(r=>r.url().endsWith('/api/login')&&r.request().method()==='POST');
     await page.locator('#sp-login button[type=submit]').click();assert.equal((await login).status(),200);
-    await page.evaluate(async()=>{window.saveQA=(await import('/build/main-BhDiOjbR.js')).saveRetryQA});
+    await page.evaluate(async()=>{window.saveQA=(await import('/build/main-B5fPZH1M.js')).saveRetryQA;saveQA.pauseAuto()});
     await page.waitForFunction(()=>saveQA.meta().sent.length>0,{},{timeout:15000});
     const state=async()=>page.evaluate(async()=>{const r=await fetch('/api/save',{headers:{'x-session':saveQA.token()}});return r.json()});
     const change=async value=>page.evaluate(value=>{const doc=saveQA.read();doc['run.v1.save-retry-qa']=JSON.stringify({value});saveQA.write(doc)},value);
@@ -40,7 +41,7 @@ assert.ok(['retry','gacha','ordering'].includes(mode),'Unknown test case');
     const initial=await state();
     if(mode==='gacha'){
       const container=process.env.COFFEE_QA_CONTAINER;
-      assert.match(container||'',/^coffee-order-qa-[a-f0-9]{8}-web$/,'Isolated fixture container required');
+      assert.match(container||'',/^coffee-full-qa-[a-f0-9]{8}-web$/,'Isolated fixture container required');
       const currency=await page.evaluate(()=>saveQA.balls()[0]);
       const registeredBody=await registered.json();
       const seed=`import os,sys,json,re
@@ -121,7 +122,7 @@ with connect() as con:
       assert.equal((await state()).rev,afterOps.rev);assert.deepEqual((await state()).doc,afterOps.doc);
       await change('after-stale-op');await save();
       assert.equal((await state()).rev,afterOps.rev+1);assert.equal(dialogs.length,0);assert.equal(errors.length,0);
-      await page.reload();await page.evaluate(async()=>{window.saveQA=(await import('/build/main-BhDiOjbR.js')).saveRetryQA});
+      await page.reload();await page.evaluate(async()=>{window.saveQA=(await import('/build/main-B5fPZH1M.js')).saveRetryQA;saveQA.pauseAuto()});
       await page.waitForFunction(()=>{try{return JSON.parse(saveQA.read()['run.v1.save-retry-qa']).value==='after-stale-op'}catch{return false}});
       assert.equal(JSON.parse((await state()).doc['account.v1']).kafra,account.kafra);
       console.log('PASS: delayed real GET and two real sell replies, monotonic revision/items/currency, exact receipt replay, save and reconnect');
@@ -195,9 +196,9 @@ with connect() as con:
     assert.equal(dialogs.length,0);
     console.log('PASS: unsent/503 retries, ten identical attempts, doc/keepalive, delayed overlap, refresh with pending edits');
     // A definitive validation rejection is not retained as an unknown outcome.
-    const clean=await state();
+    await save();const clean=await state();assert.equal(await page.evaluate(()=>JSON.parse(saveQA.read()['account.v1']).kafra),JSON.parse(clean.doc['account.v1']).kafra,'Local currency must match confirmed state before rejection test');
     await page.evaluate(()=>{const doc=saveQA.read(),a=JSON.parse(doc['account.v1']);a.kafra+=1;doc['account.v1']=JSON.stringify(a);saveQA.write(doc)});
-    await save();assert.equal(await page.evaluate(()=>saveQA.pending()),false);
+    const rejected=page.waitForResponse(r=>r.url().endsWith('/api/save')&&r.request().method()==='PUT');await save();assert.equal((await rejected).status(),403);assert.equal(await page.evaluate(()=>saveQA.pending()),false);
     assert.equal((await state()).rev,clean.rev);
     await page.evaluate(doc=>saveQA.write(doc),clean.doc);
     // A newer authoritative projection must not be rolled back by an old receipt.
@@ -218,7 +219,7 @@ with connect() as con:
     const reloaded=page.waitForEvent('load');await save();await reloaded;
     assert.equal(dialogs.length,1,'Real conflicts must still notify and reload');
     assert.ok(dialogs[0].includes('另一台裝置'));
-    await page.evaluate(async()=>{window.saveQA=(await import('/build/main-BhDiOjbR.js')).saveRetryQA});
+    await page.evaluate(async()=>{window.saveQA=(await import('/build/main-B5fPZH1M.js')).saveRetryQA;saveQA.pauseAuto()});
     await page.waitForFunction(()=>saveQA.read()['run.v1.save-retry-qa']&&JSON.parse(saveQA.read()['run.v1.save-retry-qa']).value==='other-session');
     assert.equal(JSON.parse((await state()).doc['run.v1.save-retry-qa']).value,'other-session');
     // Logging out clears an unconfirmed closure before another login can save.
@@ -229,7 +230,7 @@ with connect() as con:
     await page.reload();await page.getByRole('button',{name:'我已有帳號',exact:true}).click();
     await page.locator('#sp-login [name=username]').fill(name);await page.locator('#sp-login [name=password]').fill(password);
     await page.locator('#sp-login button[type=submit]').click();
-    await page.evaluate(async()=>{window.saveQA=(await import('/build/main-BhDiOjbR.js')).saveRetryQA});
+    await page.evaluate(async()=>{window.saveQA=(await import('/build/main-B5fPZH1M.js')).saveRetryQA;saveQA.pauseAuto()});
     await page.waitForFunction(()=>{try{return JSON.parse(saveQA.read()['run.v1.save-retry-qa']).value==='before-logout'}catch{return false}});
     await change('after-login');await save();
     assert.equal(JSON.parse((await state()).doc['run.v1.save-retry-qa']).value,'after-login');
@@ -238,4 +239,4 @@ with connect() as con:
     console.log('PASS: explicit rejection, monotonic projection, genuine conflict, logout/login recovery; actual browser + PostgreSQL');
     await context.close();
   }finally{await browser.close()}
-})().catch(e=>{console.error(e.message);process.exit(1)});
+})().catch(e=>{console.error(e.stack);process.exit(1)});

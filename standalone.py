@@ -89,6 +89,10 @@ def save_reply(account):
 
 def validate_projection(old_doc,new_doc,story_items=(),wipe=False):
     old=json.loads(old_doc.get('account.v1','{}'));new=json.loads(new_doc.get('account.v1','{}'))
+    if not isinstance(new,dict):raise Reject('bad')
+    for field,kind in [('inventory',list),('cards',dict),('materials',dict),('jewels',dict),('unlocks',list)]:
+        if field in new and not isinstance(new[field],kind):raise Reject('bad')
+    if any(not isinstance(item,dict) for item in new.get('inventory',[])):raise Reject('bad')
     existing={c['id']:c for c in json.loads(old_doc.get('characters.v1','[]'))}
     chars={c['id']:c for c in json.loads(new_doc.get('characters.v1','[]'))}
     if wipe:
@@ -179,7 +183,12 @@ def story_offer(con,account,run,legacy=False):
 
 
 def run_reply(con,account,run):
-    result={'run':run['id'],'cap':run_cap(run['stage'],run['request']),'inc':0}
+    result={'run':run['id'],'cap':run_cap(run['stage'],run['request']),'inc':0,'used':0,'incenseProtocolVersion':1}
+    incense=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
+                        (account['id'],'run-incense:'+run['id'])).fetchone()
+    if incense:
+        result.update(incense['value'])
+        if result['used']==1:result.update(save_reply(account))
     if RULES['stages'][run['stage']].get('story'):
         offered=story_offer(con,account,run)
         result|={'storyOffersVersion':offered['version'],'storyOffers':offered['offers']}
@@ -254,6 +263,12 @@ def dispatch(method,action,b,token):
             validate_projection(a['doc'],doc,story_items,wipe=b.get('wipe') is True)
             native(a['doc'],{'op':'secondJobsValidate','next':doc,'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof),'storyItems':story_items})
             before_chars={c['id']:c for c in json.loads(a['doc'].get('characters.v1','[]'))}
+            if b.get('wipe') is True:
+                con.execute('DELETE FROM localro.names WHERE account=%s',(aid,))
+            else:
+                remaining={c['id'] for c in json.loads(doc.get('characters.v1','[]'))}
+                removed=list(before_chars.keys()-remaining)
+                if removed:con.execute('DELETE FROM localro.names WHERE account=%s AND character_id=ANY(%s)',(aid,removed))
             for character in json.loads(doc.get('characters.v1','[]')):
                 before=before_chars.get(character['id'])
                 if before and before['job']!=character['job']:
@@ -284,12 +299,22 @@ def dispatch(method,action,b,token):
                 if not isinstance(b['party'],str) or not con.execute('SELECT 1 FROM localro.arena_trips WHERE id=%s AND %s=ANY(members)',(b['party'],aid)).fetchone():
                     raise Reject('run',403)
             if RULES['stages'].get(stage,{}).get('story') and (type(b.get('storyProtocol')) is not int or b['storyProtocol']!=1):raise Reject('storyVersion',426)
+            if b.get('inc') is True and RULES['stages'].get(stage,{}).get('season') and (type(b.get('incenseProtocol')) is not int or b['incenseProtocol']!=1):raise Reject('incenseVersion',426)
             old=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,key)).fetchone()
             if old:
                 if old['stage']!=stage or old['character_id']!=cid or old['request']!=b:raise Reject('intent',409)
                 return run_reply(con,a,old)
             rid=secrets.token_urlsafe(24)
             con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request) VALUES(%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b)))
+            if 'inc' in b and type(b['inc']) is not bool:raise Reject('bad')
+            run_cap(stage,b)
+            if b.get('inc') is True and RULES['stages'][stage].get('season'):
+                consumed=native(a['doc'],{'op':'runIncense'})
+                receipt={key:consumed[key] for key in ('used','inc')}
+                if receipt['used']==1:
+                    a=con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',
+                                  (Jsonb(consumed['doc']),aid)).fetchone()
+                con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,'run-incense:'+rid,Jsonb(receipt)))
             current=con.execute('SELECT * FROM localro.runs WHERE id=%s',(rid,)).fetchone()
             return run_reply(con,a,current)
         if action=='arena-prize' and method=='POST':
@@ -298,7 +323,7 @@ def dispatch(method,action,b,token):
         if action=='rare':return {'rare':False}
         if action=='op':
             op=b.get('op')
-            if op in ('storyValidate','storyOffers','normalizeLoad'):raise Reject('unsupported',501)
+            if op in ('storyValidate','storyOffers','normalizeLoad','runIncense'):raise Reject('unsupported',501)
             if op=='tick':return {'ok':True}
             if op=='gacha' and 'ball' not in b:
                 # oT reads status and does not apply a save projection. Viewing
@@ -340,7 +365,7 @@ def dispatch(method,action,b,token):
             key='presets:'+cid
             row=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',(aid,key)).fetchone()
             slots=row['value'] if row else [None]*10
-            if action=='presets':return {'presets':slots}
+            if action=='presets':return {'presets':[value|{'slot':index} for index,value in enumerate(slots) if value is not None]}
             if action=='presets/forget':slots=[None]*10
             else:
                 slot=b.get('slot')

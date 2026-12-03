@@ -65,6 +65,21 @@ patch_once('function f4(a){var n;const e=document.getElementById("go-server-loot
            'function f4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;if(a?.localError){e.textContent="戰利品結算未完成（"+a.localError+"）。請保留此錯誤代碼並更新遊戲。";return;}')
 patch_once('async function fl(){if(!se)return;const a=se,e=await et("GET","save");',
            'async function fl(){if(!se)return;if(localSaveRetry){await Ys(!0);if(localSaveRetry)return;}const a=se,e=await et("GET","save");')
+# Discarding is an authoritative transaction, including card returns and replay.
+patch_once('()=>{J5(t,P.uid),F4(P.uid),_=null,n(),Ja()}',
+           'async()=>{if(en()){try{await an({op:"discard",uid:P.uid});t=st(a),_=null,J(),Ja()}catch(error){qe(d("Tirar objeto"),"<p>"+Hs(Zs(error))+"</p>",[{label:d("Cerrar")}])}}else{J5(t,P.uid),F4(P.uid),_=null,n(),Ja()}}')
+# Festival incense is consumed by the run transaction; apply its confirmed bag.
+patch_once('const h=Date.now(),m=se,f=Math.random().toString(36).slice(2,12).padEnd(6,"0");',
+           'const h=Date.now(),m=se;if(wf&&!e){await Ys();if(se!==m||localSaveRetry)return{ok:!1,sl:!1}}const f=Math.random().toString(36).slice(2,12).padEnd(6,"0");')
+# Retain a mutating entry across lost replies/reload before any later save.
+patch_once('const p=await et("POST","run",{stage:a,mult:t,key:f',
+           'const p=await localOpenIncenseRun(m,{stage:a,mult:t,key:f')
+patch_once('function Ys(a=!1,e=!1){',
+           'function Ys(a=!1,e=!1){if(localPendingIncense())return localRecoverIncense().then(()=>Ys(a,e)).catch(()=>{});')
+patch_once('async function fl(){if(!se)return;',
+           'async function fl(){if(!se)return;if(Kt(se.id).incenseEntry){try{await localRecoverIncense();await Ys();if(localSaveRetry)return;}catch{return;}}')
+patch_once('W.incenseNote="inc"in p&&p.inc?a.name:null;',
+           'W.incenseNote="inc"in p&&p.inc?a.name:null;localIncenseEntered(s);')
 # Preserve ordinary loot through close/reconnect before starting another trip.
 patch_once('const Vx=a=>btoa(String.fromCharCode(...a)),Wx=',
            'const Vx=a=>{let text="";for(let offset=0;offset<a.length;offset+=32768)text+=String.fromCharCode(...a.subarray(offset,offset+32768));return btoa(text)},Wx=')
@@ -97,6 +112,7 @@ patch_once('()=>{var pe;X&&qw(-X);for(const de of Object.keys(t.talents))((pe=It
            'async()=>{try{await localResetSpecialization(t);n(),Gh={reset:I},H.ui("ef_blessing",.3),Ja()}catch(error){qe(P,Zs(error),[{label:d("Cerrar")}])}}')
 source+='\n'+(ROOT/'scripts/second-jobs.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/story-save.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/incense-entry.js').read_text('utf8')
 patch_once('g.onclick=()=>{const y=g.dataset.acc;if(Ho()<Wn||!H_(y))return;qw(-Wn),H.ui("ef_coin",.5);',
            'g.onclick=async()=>{const y=g.dataset.acc;if(en()){try{await an({op:"petAccessory",pet:y})}catch(error){t=Zs(error);r();return}}else{if(Ho()<Wn||!H_(y))return;qw(-Wn)}H.ui("ef_coin",.5);')
 # The official arena turns off ordinary server loot. Still bind its trip to

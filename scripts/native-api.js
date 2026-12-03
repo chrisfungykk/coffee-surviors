@@ -195,8 +195,8 @@ export function nativeTransaction(doc, b, run=null) {
         const definition=Rf.find(x=>x.id===b.id);if(!definition)fail();const level=p.ups[b.id]??0,cost=iS(definition,level);
         if(level>=yv(b.id)||Lp(p)<cost)fail('missing');p.ups[b.id]=level+1;p.spent+=cost;
       }else if(b.op==='towerSkills'){
-        const loadout=yg(c),pool=xk(Oc(c).id,loadout.learned).map(x=>x.id),fixed=[...new Set(loadout.starts.map(x=>x.skill))];
-        if(!Array.isArray(b.skills)||new Set(b.skills).size!==b.skills.length||b.skills.length+fixed.length>gj(Oc(c).rank)||b.skills.some(x=>!pool.includes(x)||fixed.includes(x)))fail();p.skills=b.skills;
+        const loadout=yg(c),pool=VE(Oc(c).id,loadout.learned).filter(({id})=>{const skill=we[id];return (!skill.needsShield||loadout.shield)&&(!skill.weapons||skill.weapons.includes(loadout.weapon?.wtype??''))}).map(x=>x.id),fixed=[...new Set(loadout.starts.map(x=>x.skill))].filter(id=>we[id]?.create);
+        if(!Array.isArray(b.skills)||new Set(b.skills).size!==b.skills.length||b.skills.length+fixed.length>GE(Oc(c).rank)||b.skills.some(x=>!pool.includes(x)||fixed.includes(x)))fail();p.skills=b.skills;
       }else{pay(Al);p.ups={};p.spent=0;}
       c.endless=p;io(c);result={progress:p};break;
     }
@@ -222,6 +222,13 @@ export function nativeTransaction(doc, b, run=null) {
         for(const c of chars){for(const [slot,uid] of Object.entries(c.equipped))if(uid===x.uid)delete c.equipped[slot];io(c);}
       }
       break;
+    }
+    case 'discard': {
+      const x=item(b.uid);
+      if(x.safe||Zm().has(x.uid))fail('missing');
+      for(const card of x.cards??[])if(card)a.cards[card]=(a.cards[card]??0)+1;
+      a.inventory=a.inventory.filter(y=>y.uid!==x.uid);
+      result={discarded:x.uid};break;
     }
     case 'sell': {
       if(!Array.isArray(b.uids)||!Array.isArray(b.cards)||b.uids.length>500||b.cards.length>500)fail();
@@ -284,6 +291,11 @@ export function nativeTransaction(doc, b, run=null) {
       }
       const cosmetic=JSON.parse(Jc()['cosmetics.v1']??'{"owned":[],"worn":{}}');cosmetic.owned=[...owned];ds.setItem(xa('ro-survivors.cosmetics.v1'),JSON.stringify(cosmetic));
       result={...status(),frags:vi.map(id=>a.materials[id]??0),got};break;
+    }
+    case 'runIncense': {
+      const count=a.materials[ku]??0;if(!Number.isSafeInteger(count)||count<0)fail();
+      if(count>0){a.materials[ku]=count-1;if(!a.materials[ku])delete a.materials[ku];}
+      result={used:count>0?1:0,inc:Math.max(0,count-1)};break;
     }
     case 'incense': {
       const ball=integer(b.ball,0,2),count=integer(b.count??1,1,100),cost=$b.incense[ball]*count,id=vi[ball];

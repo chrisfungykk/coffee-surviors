@@ -88,6 +88,17 @@ const {chromium}=require(process.env.COFFEE_PLAYWRIGHT_MODULE||'../var/qa/node_m
       await page.getByRole('button',{name:'開始遊戲',exact:true}).click();await page.getByRole('button',{name:'角色 C',exact:true}).click();await page.locator('#charpanel [data-tab=inv]').click();
       for(const item of receipt.granted.gear)await page.locator(`#charpanel .item-cell[data-uid="${item.uid}"]`).waitFor();
       await page.screenshot({path:path.resolve(__dirname,'../var/loot-recovery-backpack.png')});
+      if(process.env.COFFEE_UI_PANEL_SWEEP==='1'){
+        const tabs=await page.locator('#charpanel [data-tab]').evaluateAll(es=>es.map(e=>e.dataset.tab));assert.ok(tabs.length>=7);
+        for(const tab of tabs){await page.locator(`#charpanel [data-tab="${tab}"]`).click();await page.locator(`#cp-tab-${tab}`).waitFor({state:'visible'});await page.screenshot({path:path.resolve(__dirname,'../var/gameplay-panel-'+tab+'.png')});}
+        await page.locator('#charpanel [data-tab=inv]').click();console.log('PASS original character panels',tabs.join(','));
+      }
+
+      if(process.env.COFFEE_LOOT_TEST_DISCARD==='1'){
+        const uid=receipt.granted.gear[0].uid;await page.locator(`#charpanel .item-cell[data-uid="${uid}"]`).click();await page.locator('#cp-safe').click();assert.equal(await page.locator('#cp-discard').count(),0);await page.evaluate(()=>lootQA.save());assert.equal(JSON.parse((await snapshot()).doc['account.v1']).inventory.find(i=>i.uid===uid).safe,true);await page.locator('#cp-safe').click();await page.evaluate(()=>lootQA.save());assert.ok(!JSON.parse((await snapshot()).doc['account.v1']).inventory.find(i=>i.uid===uid).safe);await page.locator('#cp-discard').click();await page.screenshot({path:path.resolve(__dirname,'../var/discard-confirm.png')});
+        const discarded=page.waitForResponse(r=>r.url().endsWith('/api/op')&&r.request().postDataJSON()?.op==='discard').catch(()=>null);await page.locator('#npc-options button.primary').click();const response=await discarded;assert.ok(response,'Discard confirmation did not submit');assert.equal(response.status(),200);
+        await page.locator(`#charpanel .item-cell[data-uid="${uid}"]`).waitFor({state:'detached'});assert.ok(!JSON.parse((await snapshot()).doc['account.v1']).inventory.some(i=>i.uid===uid));await page.evaluate(()=>lootQA.save());assert.ok(!JSON.parse((await snapshot()).doc['account.v1']).inventory.some(i=>i.uid===uid));console.log('PASS actual discard button, save and authoritative inventory');
+      }
       assert.equal(await page.evaluate(()=>lootQA.wait(500)),true);await page.locator('#cp-back').click();const nextRun=page.waitForResponse(r=>r.url().endsWith('/api/run')).catch(()=>null);await departFromCaptain(page);const next=await nextRun;assert.ok(next,'The actual departure did not send run');assert.equal(next.status(),200);await page.locator('#hud').waitFor({state:'visible'});
       assert.deepEqual(dialogs,[]);assert.deepEqual(errors,[]);console.log('PASS: '+outcome+', '+(committedMode?'committed receipt':'uncommitted loot')+' survived close/reconnect, actual backpack received one grant, and captain started next run');
     }finally{release()}

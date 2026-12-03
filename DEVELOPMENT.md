@@ -1,5 +1,29 @@
 # 咖啡 RO 本機版開發手冊
-**來源與範圍：**官方 0.9.1 build `9742f92f6` 的已保存瀏覽器程式與資產，位置為 `reference/`、`client/`。本機後端是重新實作，不能把規則擷取視為原伺服器的完整等價證明。私人存檔、密碼、token 不納入 Git。
+**來源與範圍：**本分支瀏覽器來源 build `7e733d390` 的已保存瀏覽器程式與資產，位置為 `reference/`、`client/`。本機後端是重新實作，不能把規則擷取視為原伺服器的完整等價證明。私人存檔、密碼、token 不納入 Git。
+## 1.0 遊戲流程驗證與本輪修正（2026-12-03）
+**版本與權威：**本輪以 `coffee-1.0` 基準 `3476d4cd374ac6f7799952712fb8167947302c63` 加工作目錄差異驗證。原版規則來源是 `reference/main.js` 及 `client/build/soul_linker-JI7_ZzFw.js`；`scripts/prepare-client.py` 產生 `client/build/main-B5fPZH1M.js` 和忽略的 `native-engine.mjs`。PostgreSQL `localro.accounts.doc` 是持久權威，前端及原生引擎中的背包是投影。本節的真實符號屬於 1.0；後文舊紀錄中的壓縮符號及 build 路徑不得直接用來修改此版本。
+**玩家驗證文件：**[STE 100 遊戲驗證項目列表](docs/verification/STE100-遊戲驗證項目列表.html) 與同目錄 `gameplay-verification-items.json`。只列遊戲相關內容；核取方塊僅追蹤閱讀，不代表測試通過。每項區分規則、模擬、API、實際畫面及未驗部分。
+| 玩家入口與真正呼叫者 | 權威、回覆及持久化 | 不變條件與必要案例 | 實測來源 |
+|---|---|---|---|
+| 塔技能配置 → op/towerSkills | `native-api.js:nativeTransaction` 的 `VE` 合法技能池、`GE` 容量 → 既有 op 收據交易 → account.doc | 遵守武器、盾牌、固定技能、去重與容量；未知技能拒絕，重送不重扣 | `test-gameplay-api.py:test_07`、`test-gameplay-actions.mjs` |
+| 角色背包丟棄確認 → `an({op:discard,uid})` | `nativeTransaction:discard` → 既有帳號鎖及 wid 收據 → 完整回覆 → `st` 重新取得角色 | 受保護／穿戴中物品拒絕；卡片返還與物品移除原子；不得用舊 `io` 把物品寫回 | `test_11`、`test-loot-recovery-ui.cjs` |
+| 活動香入場 → `Z4` → `localOpenIncenseRun` → POST run | `standalone.py:dispatch` 同帳號交易建立 run、呼叫內部 `runIncense`、存 `run-incense:<run id>` 收據及 account.doc → `run_reply` | 同一 key 綁不可變意圖，只耗一次；非活動關卡不消耗，缺香仍能無效果入場；不公開內部 op | `test_14`、`test-gameplay-ui.cjs` 的 incense 模式 |
+| 入場回覆遺失／關窗 → `localRecoverIncense`、`Ys`、`fl` | durable meta 保存完整 body → 沿用原 key 查收據 → `Qo` 接受新版本 → 三方合併尚未保存的無衝突欄位 → 正常保存 | 未確認前不送依賴舊 rev 的保存；server 改動欄位優先；不發放額外香、不丟掉等待期間玩家修改 | `test-incense-entry-ui.cjs`、`test-save-retry-ui.cjs retry` |
+| 刪角／明確清存檔 → PUT save | `validate_projection`、`secondJobsValidate` → 只移除本人被刪角色的 `localro.names`；明確 wipe 只清本人 names → 同一保存交易 | 不刪他人或其他存活角色名稱，刪角名稱可重用；不重建帳號或掃全表修歷史資料 | `test_16` |
+| PUT save 的 account 集合 | `validate_projection` 在使用集合前驗證 dict/list 及 inventory 元素 → 拒絕 bad 400 | 畸形 cards／inventory 不引起 500；原生資料與既有合法裝備仍可保存；保留 owner／數量等原驗證 | `test_17`、`test_19` 的 920 投影、`test-save-authority.py` |
+| 塔實際戰鬥 → 原版 tick／moveTicks／checks → WebSocket | `tower.py` → `native-tower.mjs` 重播 → 原版 claim → 既有結算交易 | 不偽造 kills、claim、時間或檢查碼；重播不一致拒絕，斷線恢復及結算只一次 | `test_10`、`test_12`、`test_13`、`test-tower-browser-ui.cjs` |
+**預設配置漏測修復：**實際 `k9→NB→GET presets?char=...` 預期只列已保存的 `{slot,data,name,at}`；後端原本回傳含 null 的十槽陣列，原版視窗遍歷 `v.slot` 直接例外，按鈕維持禁用。`standalone.py:dispatch` 改為只投影非空槽位並提供其真正 slot，底層十槽儲存不變。舊 API 案例只有 POST 存讀 slot 0，未測初始空回覆與真正 GET 呼叫；新增 `test-gameplay-api.py:test_06` 空槽及索引斷言和 `test-gameplay-panels-ui.cjs` 正式視窗保存／套用回歸。此為獨立 presets 回覆修正，無 schema、無物品授權變更。
+**模擬顯示橋接：**`native-host.mjs`、`native-simulation-api.js` 及 `native-tower.mjs` 補齊原版視覺物件需要的 children、Pixi null 屬性、THREE 場景、鏡頭、地面圖示、首領警示區域及實際圖集／STR 描述。這些無頭顯示介面不改原版碰撞、技能、傷害、怪物或獎勵運算。實際瀏覽器塔清層以原始引擎送出 2 個輸入包及 138 個檢查碼，伺服器接受並留下待領收據；這是原始送端與重播端相符的證據，不以只開 port 代替。
+**根因與漏測入口：**塔配置使用了其他 build 的 `xk/gj` 符號；舊案例未操作塔技能保存。丟棄只改本地背包，後端視為不合法刪物；舊裝備測試未確認丟棄後的真正 PUT 與重登。活動入場固定回覆 inc 0 且未扣香；補交易後又由真正丟回覆／關窗案例捕捉舊 rev 與待保存修改遺失。刪角僅刪 document，未同步名稱保留表。集合只驗 JSON 可解碼，未驗 cards null／inventory 非物件。每項已加上上表同名最小回歸；修改相應入口、共用投影或原生橋接時須重跑，未額外宣稱 CI 已自動強制。
+**已測結果：**`test-gameplay-skills.mjs --pairs` 為 2,570 個唯一實際案例：69 職業分支配置、199 個技能的一級／最高級（沒有升級定義的不重複計算）、14 關卡、實際升級與 2,090 組容量允許的共存配對；單技能跑滿模擬 30 秒並驗施放或條件效果。`test-gameplay-combat.mjs` 51 個案例含 41 種首領、控制、元素、輸入、復活及重抽。`test-gameplay-actions.mjs` 20 組，含 6 武器／8 盾牌限制。這些不是每職業自然養成完整通關的聲明。
+**真實交易結果：**隔離 HTTP／PostgreSQL `test-gameplay-api.py` 19 項通過（113.049 秒），包括 69 配置保存、42 付費專精重置、42 組城堡二轉保留一轉配置、背包交易、塔重播、信件、活動香、非法輸入及 920 個裝備投影。相鄰 `test-save-authority.py` 4 項（4.810 秒）、`test-loot.py` 3 項（3.283 秒）、`test-story.py` 7 項（24.553 秒）通過。之前完整裝備 HTTP 460 組與九職男女創角 18 組另有本輪早期證據；不可當成後來未執行的全套重跑。
+**面板補充驗證：**`test-gameplay-panels-ui.cjs` 已通過真正背包類型／新物品／職業篩選、120 件裝備捲至最後一格、裝備比較、屬性 +STR／重置及真正 PUT 確認、外觀穿戴／重新進廣場／移除，以及預設空槽保存及套用。測試最初讀到保存前舊值，已改為等待正式 PUT 回覆；重新開啟須再次走 `sp-play→開始遊戲→角色`，不把隱藏按鈕定位失敗算作產品缺陷。清單刪除未提供獨立入口的「裝備鑑定」及僅回播使用的「塔自動選項」，不虛構玩家玩法。
+**畫面與恢復結果：**真正 Chrome 驗一般 13 關卡入場／退出、沉船與城堡原版尾段、勝利／死亡／放棄掉落入背包、提交後斷線及重開、活動入場關窗、保護與丟棄、巫師武器／刺客副手卸下再穿並重登，以及鍵鼠、暫停、音量設定、畫質、語言與保存。劇情測試受控跳到原版尾段，塔測試加速呼叫原始 tick；沒有宣稱自然等待整段遊玩。`test-party-api.py` 驗三人隊伍、移動、頻道、踢人、離隊、移交及主持者斷線／重連；多人獎勵以合成 won 狀態驗一次，未以此冒充三個瀏覽器自然戰鬥。
+**測試命令與隔離要求：**先在合成環境執行 `py -3 -X utf8 scripts/prepare-client.py`、`node scripts/test-starter-rules.mjs`、`node scripts/test-story-rules.mjs`、`node scripts/test-equipment-rules.mjs` 產生 ignored fixtures；再執行 `node scripts/test-gameplay-skills.mjs --pairs`、`node scripts/test-gameplay-combat.mjs`、`node scripts/test-gameplay-actions.mjs`。新增鎖層案例 `test_20`（1.824 秒）通過；預設格式修正後僅重驗受影響 `test_06`（0.728 秒）及實際面板，未重跑無關整套。
+**必要測試環境：**HTTP 案例在 web 容器內設 `COFFEE_ISOLATED_TEST=1`，執行 `python scripts/test-gameplay-api.py`、`python scripts/test-save-authority.py`、`python scripts/test-loot.py`、`python scripts/test-story.py`、`python scripts/test-party-api.py`。這些測試不可指向玩家資料庫。UI 需設定 `COFFEE_ISOLATED_TEST=1`、`COFFEE_UI_URL`、`COFFEE_PLAYWRIGHT_MODULE`；會準備資料的腳本另要求符合 `coffee-full-qa-<8hex>-web` 的 `COFFEE_QA_CONTAINER`。重啟案例為 `py -3 -X utf8 scripts/test-gameplay-restart.py --web <隔離web> --url <隔離127網址>`，拒絕其他容器名稱且再次檢查隔離環境標誌；只更新新建的合成帳號。
+**發布與相容：**無 schema 變更。活動香要求請求 `incenseProtocol:1`、回覆 `incenseProtocolVersion:1`；舊客戶端請求耗香時 426 拒絕且不扣物，新客戶端不把無協定回覆視為已確認。發布需同步 standalone、產生器、incense-entry、原生橋接及 client bundle，完成重新產生，再重建／重新建立 web；不可只複製 client。原有 run 不回溯扣香。回復亦同步上述版本，不刪玩家或資料 volume；回復後新協定耗香功能須先停用再確認相容。
+**觀測與未完成：**入場記去識別階段、操作 ID、allowlist 錯誤碼及版本；不記私有 payload 或 token。主測服務使用專用無玩家資料的 QA 容器，正式遊戲服務未由本輪測試重啟。私人 `var/full-gameplay-verification.json` 記 HEAD、實際檔案 hash、產生物及日誌。清單中待測／部分通過仍是未完成；手機手勢、人工聽音、三人自然整局、好友及密碼恢復等不在已通過聲明內。本輪修正提交於 coffee-1.0 分支，尚未部署至玩家服務；不能以舊正式容器的成功替代新版本上線驗收。
+
 **啟動：**執行 `./Start-Coffee.ps1`，本機網址 `http://127.0.0.1:8787/`。`compose.yaml` 的 `coffee-data` 是資料庫權威來源；不得刪除此 volume。既有 `var/pg` 保留。
 **已驗收基線：**隔離帳號註冊、創角、經廣場隊長進副本、結算、登出重登讀檔；`scripts/test-backend.py` 8 個 HTTP／PostgreSQL 案例已通過。使用者的 8 隻角色、14 個 document 已匯入並和原始快照比對。以上為二轉修改前結果。
 **未完成與範圍調整：**魔物終結塔曾在戰鬥中因模擬環境繪圖介面中斷；修正未完成驗收。使用者於 2026-12-02 明確要求跳過塔、先接二轉。正式站額外信件／塔歷史／預設配置未擷取；社交、多人工能與隱藏掉率尚無完整等價證據。

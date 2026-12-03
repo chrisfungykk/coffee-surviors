@@ -1,16 +1,19 @@
 // Rendering adapters for running the preserved deterministic simulation in Node.
 // Collision, movement, skill, enemy, wave and reward code remain the original code.
 class NativeWorld {
-  constructor(){return new Proxy(this,{get:(o,k)=>k in o?o[k]:(...args)=>undefined});}
+  constructor(){this.scene=new eo;this.renderer={setClearColor(){},domElement:{height:720,width:1280}};this.perspective={fov:60,position:this.scene.position.clone().set(0,400,800)};const vec=()=>this.scene.position.clone().set(1,1,1);this.atmos=new Proxy({envTint:{value:vec()},fogColor:{value:vec()},fireLights:{value:Array.from({length:8},()=>Object.assign(vec(),{setW(w){this.w=w;return this}}))}},{get:(o,k)=>o[k]??(o[k]={value:0})});this.camera={};return new Proxy(this,{get:(o,k)=>k in o?o[k]:(...args)=>undefined});}
+  addGroundSprite(){return {x:0,y:0,w:0,h:0,size:1,alpha:1,tint:0xffffff,dispose(){},destroy(){}};}
+  addZone(){return {x:0,y:0,w:0,h:0,rotation:0,alpha:0,progress:0,flash:0,setTint(){},dispose(){}};}
+  scaleAt(){return 1;}
   destroy(){}
   heightAt(){return 0;}
   project(){return {x:-1,y:-1};}
 }
 class NativeAvatar {
   constructor(def){
-    this.def=def;this.view=new be;this.x=0;this.y=0;this.facingX=0;this.facingY=1;
+    this.def=def;this.view=new be;this.view.addChild(new be);this.x=0;this.y=0;this.facingX=0;this.facingY=1;
     this.moving=false;this.castLock=0;this.hurtFlash=0;this.dead=false;this.sitting=false;this.rushLeft=0;
-    this.sprite=new Proxy({},{get:(o,k)=>o[k]??(()=>{})});
+    this.sprite=new Proxy(new be,{get:(o,k)=>k in o?o[k]:(()=>{})});
   }
   cast(){this.castLock=350;}
   attack(){this.castLock=350;}
@@ -27,7 +30,7 @@ class NativeAvatar {
   die(){this.dead=true;}
   revive(){this.dead=false;this.castLock=0;}
 }
-export function nativeTower(doc,cid,seed,map,wave=1,sheets={}){
+export function nativeTower(doc,cid,seed,map,wave=1,sheets={},effects={}){
   cg(1);Uu(doc);
   const char=st(cid);if(!char)throw new Error('missing');
   const texture=Mn.EMPTY;
@@ -39,7 +42,9 @@ export function nativeTower(doc,cid,seed,map,wave=1,sheets={}){
     const fallback={delay:100,dirs:Array.from({length:8},()=>Array(128).fill(texture)),sounds:{}};
     const sheet={textures:[texture],frames:data?.frames??[],action:name=>actions[name]??actions.idle??fallback};cache.set(key,sheet);re.sheets.set(key,sheet);return sheet;
   };
-  re.sheetInfo=re.sheet;re.loadSheets=async()=>{};re.manifest={sprites:{}};
+  re.sheetInfo=re.sheet;re.loadSheets=async()=>{};re.manifest={sprites:Object.fromEntries(Object.keys(sheets).map(key=>[key,true]))};
+  for(const [key,data] of Object.entries(effects.strs??{})){const value=structuredClone(data);value.ready=true;for(const layer of value.layers)layer.tex=layer.tex.map(()=>texture);re.strs.set(key,{data:value});}
+  for(const key of effects.fxTextures??[])re.fxTextures.set(key,texture);
   re.maps.set('endless',map);
   Is.prototype.setStageMood=()=>{};
   const app={stage:new be,canvas:document.createElement('canvas'),ticker:{add(){},remove(){}},screen:{width:1280,height:720}};
