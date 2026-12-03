@@ -92,3 +92,18 @@
 
 - 2026-12-02：掉落修復綁定 HEAD `f683b0540b3328170da1b201492fbec7bbc96e7a` 加本次 diff；`scripts/test-loot.py` 隔離 PostgreSQL／HTTP 3 案例 PASS（3.604 秒），涵蓋裝備與卡片、同時重送一次交付、保存／登出／重登、三關召喚、非本關怪物／負數／超額／時間／越權拒絕不寫入。原版龍蠅的召喚技能實際執行後擊殺 6 隻 chonchon，`scripts/test-loot-ui.cjs grant` PASS：真實創角與隊長入口、原版 RNG seed 12345 的測試擊殺、3 件裝備結算圖片、背包相等、收據重送及重登；`reject` PASS：故意混入非本關 kraken_leg，HTTP 400，顯示結算未完成而非空掉落、背包不變，兩者 pageErrors=0。測試是隔離的受控擊殺／結算驗證，沒有把 5 秒內的合成戰鬥宣稱為自然完整通關；探查時不合法的加速時間／擊殺數曾觸發 clock/kills，另一次新角色入場 400 bad，均不記 PASS，最終合法案例才列入。未逐關完整自然通關，未在使用者另一台電腦驗證。舊零掉落案例漏掉召喚閉包，後續調整關卡、首領技能／召喚或 loot 契約時觸發這組回歸；尚未接入 CI。
   **版本與部署：**standalone.py SHA-256 `357eb8894f63719e989205271490c997796c58a219c08b6fa1ca28e456938ea7`；native-engine `e72490c7d06f0db09ae6f19624a92b30b4cfaf53eb648c614529fa207e4e606d`；client 主程式 `6580605ee91cb564e290e7a346548fd0ca6fc78e634967965ad3281b34cd56ce`。完整來源／測試 hash 於私人 `var/loot-verification.json`；畫面 `var/loot-grant.png`、`var/loot-reject.png`。已保留本機 8787 資料庫，複製 Python 與原生規則後以 `docker compose restart -t 45 web` 更新，核對執行檔及 HTTP 提供的 client bytes 符合被測版本；既有分頁需重新整理。其他電腦更新完整來源、執行 Start-Coffee 重建 web，再重開分頁；不要只更新 client 或刪除 volume。原版掉率與既有存檔均未調整，先前被拒絕且未保存的掉落不能由本次修復自動補發。
+
+## Coffee 1.0 結算與重連恢復（2026-12-03）
+**需求與不變條件：**移植 master `13b4677` 的結算恢復修復至 coffee-1.0，保留本分支 build `7e733d390`、掉落規則、組隊及競技場。待領獎勵須保存完整意圖，未確認前不得開始相依的下一場；同一 run key 重送只交付一次。不改伺服器驗證、資料庫 schema 或掉率。
+**根因與漏測：**原版只保存部分 late.rk，普通獎勵未被等待門檻涵蓋；重開後缺少完整請求，且六小時後會刪除待領資料。大型加密存檔的展開參數也會超過 JS 呼叫上限。舊測試缺少普通 loot 送出前關窗、提交後回覆遺失、隔夜及大型存檔案例。本次回歸納入這些入口，後續修改保存、入場及結算契約時執行；尚未接入 CI。
+**唯一來源與產生鏈：**`reference/main.js` → `scripts/prepare-client.py` 及 `scripts/story-save.js` → `client/build/main-B5fPZH1M.js`、忽略追蹤的 `native-engine.mjs`。`localSoloLootBody/localDeferSoloLoot` 在送出前以相同 key 保存完整不可變意圖，`Xw` 持久化 metadata；`Vx` 分塊 base64，保持原 AES-GCM 格式及讀檔相容。
+| 玩家入口／真正呼叫者 | 權威處理與回覆／投影 | 最小驗收 |
+|---|---|---|
+| 勝利、死亡、放棄 → `kB` → `Ys/Xw` → loot | 原 `standalone.py`、native 交易及 PostgreSQL run 收據；背包套用相同物品 UID | `test-loot-recovery-ui.cjs` 三種 END |
+| 關窗／重登 → `fl` → `Kb/gB` | 恢復完整原 key；again 收據仍顯示獎勵通知，不再發一次 | 同測試 COMMITTED=0、1 |
+| 下一場 → `a1/localSettlementPending` | 等待 claim 或 late.rk 清除，不覆寫未領獎勵 | 同測試等待門檻與恢復後正式入場 |
+| 組隊結算 → `yB` | 不以 undefined 的本場 solo queue 清掉原待領資料 | `test-loot-recovery-rules.mjs` |
+| 大型存檔 → `Vx/Xw` → 瀏覽器 vault | 原格式可讀，保存失敗不得假稱已確認 | `test-vault-encoding.mjs` 及 LARGE_SAVE=1 |
+**本次實測：**基於 coffee-1.0 HEAD `d2e18e2e54b6c7d475428d5ffe4180e686c43da4` 加本次 diff；全新隔離 PostgreSQL 18、真 HTTP／Chrome，沒有讀寫真實玩家。UI 四個案例 PASS：勝利（400000 字元合成存檔及本機時間戳七小時）、死亡、放棄，以及伺服器已提交但封鎖回覆後關窗。均經正式創角／隊長入場、原程式受控擊殺與掉落建構、關窗重開、自動補領、通知、實際背包 UID／屬性、相同收據及下一場 200。七小時為合成時間戳，非實際等待七小時；受控戰鬥不是逐關自然通關。測試初期的路徑／NPC 及提示視窗腳本失敗已修正，不計 PASS。刻意關窗時曾有一筆 plaza WebSocket closing transport 日誌，恢復驗證通過；不宣稱所有連線錯誤處理已修復。
+**最小命令：**`node scripts/test-vault-encoding.mjs`（0、1、256、40000、200000、900000 bytes 與 Buffer 相同且往返 PASS）；`node scripts/test-loot-recovery-rules.mjs`（組隊保留既有 solo 意圖／無待領不新增 PASS）；`node scripts/test-starter-rules.mjs`（9 職×2 性別 PASS）；隔離 web 內 `COFFEE_ISOLATED_TEST=1 python scripts/test-save-authority.py`（4 案例 PASS，4.772 秒）。UI：設定 `COFFEE_ISOLATED_TEST=1`、`COFFEE_UI_URL` 指向隔離服務、必要時設定 `COFFEE_PLAYWRIGHT_MODULE`，執行 `node scripts/test-loot-recovery-ui.cjs`；`COFFEE_LOOT_END` 分別 win/death/abandon，另 win 配 `COFFEE_LOOT_COMMITTED=1`；大型隔夜案用 `COFFEE_LOOT_LARGE_SAVE=1`、`COFFEE_LOOT_AGE_HOURS=7`。測試 hash 與版本記於私人 var 驗收檔。
+**發布、監測與回復：**同步產生器、helper、client 與生成 native；伺服器 Python 未變。保留 .env、資料庫及既有存檔，其他電腦更新完整 coffee-1.0 後執行 Start-Coffee 重建 web，再重開遊戲分頁。觀測 loot HTTP、原 key 收據及背包，不記 token／完整存檔。回復整筆 Git 變更並重新產生／部署；回復會恢復待領缺陷，不刪除玩家資料。沒有完整組隊／競技場實機流程或所有職業自然遊玩的驗收；組隊本次只驗相鄰 queue 保留規則。

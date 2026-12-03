@@ -32,3 +32,24 @@ function localStorySent(submitted,reply) {
   Uu(replace(Jc(),true));
   return JSON.stringify(replace(submitted));
 }
+
+// A completed local trip remains pending until its authoritative receipt arrives.
+function localDeferSoloLoot(operation){
+  const meta=Kt(se.id),previous=meta.late?.rk.key===operation.key?meta.late:null;
+  Ua(se.id,{...meta,late:{at:previous?.at??Date.now(),stage:operation.stage,rk:previous?.rk??{key:operation.key},localLootBody:structuredClone(localSoloLootBody(operation))}});
+}
+function localSettlementPending(){return ih()||!!(se&&Kt(se.id).late?.rk?.key)}
+async function localWaitForSettlement(limit){
+  const deadline=Date.now()+limit;
+  while(localSettlementPending()&&Date.now()<deadline){
+    if(!ih())Kb();
+    else if(!ka?.ended){
+      let timer;
+      try{await Promise.race([Ys(false,true),new Promise(resolve=>{timer=window.setTimeout(resolve,Math.max(0,deadline-Date.now()))})])}
+      finally{window.clearTimeout(timer)}
+      if(!localSettlementPending())return true;
+    }
+    const remaining=deadline-Date.now();if(remaining>0)await new Promise(resolve=>window.setTimeout(resolve,Math.min(Ww,remaining)));
+  }
+  return !localSettlementPending();
+}

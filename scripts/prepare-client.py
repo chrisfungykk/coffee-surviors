@@ -65,6 +65,32 @@ patch_once('function f4(a){var n;const e=document.getElementById("go-server-loot
            'function f4(a){var n;const e=document.getElementById("go-server-loot");if(!e)return;if(a?.localError){e.textContent="戰利品結算未完成（"+a.localError+"）。請保留此錯誤代碼並更新遊戲。";return;}')
 patch_once('async function fl(){if(!se)return;const a=se,e=await et("GET","save");',
            'async function fl(){if(!se)return;if(localSaveRetry){await Ys(!0);if(localSaveRetry)return;}const a=se,e=await et("GET","save");')
+# Preserve ordinary loot through close/reconnect before starting another trip.
+patch_once('const Vx=a=>btoa(String.fromCharCode(...a)),Wx=',
+           'const Vx=a=>{let text="";for(let offset=0;offset<a.length;offset+=32768)text+=String.fromCharCode(...a.subarray(offset,offset+32768));return btoa(text)},Wx=')
+patch_once('async function kB(a){const e=se;if(!e)return null;const t=',
+           'async function kB(a){const e=se;if(!e)return null;localDeferSoloLoot(a);await Xw();if(se!==e)return null;const t=')
+patch_once('try{await Ys();const s=await et("POST","op",{op:"loot"',
+           'try{await Ys();if(se!==e)return null;if(ih())throw new Error("pendingSettlement");await Xw();if(se!==e)return null;const s=await et("POST","op",{op:"loot"')
+solo_body='{op:"loot",key:a.key,kills:a.kills,secs:a.secs,disc:a.disc,...a.dr?{dr:a.dr}:{},...a.pt?{pt:a.pt}:{},...a.mh?{mh:a.mh}:{},...a.gs?{gs:1}:{},...a.sk?{sk:a.sk}:{}}'
+patch_once('const s=await et("POST","op",'+solo_body+')','const s=await et("POST","op",localSoloLootBody(a))')
+source+='\nfunction localSoloLootBody(a){return '+solo_body+'}\n'
+patch_once('async function gB(a,e){try{await Ys();const t=e.rk',
+           'async function gB(a,e){try{await Ys();if(se!==a||ih())return;const t=e.rk')
+patch_once('const t=e.rk,s=await et("POST","op",{op:"loot",key:t.key',
+           'const t=e.rk,s=await et("POST","op",e.localLootBody??{op:"loot",key:t.key')
+patch_once('if(Date.now()-e.at>fB)return rh(e.rk.key);','')
+# A party result without a solo queue must not erase an older solo receipt.
+patch_once('cap:void 0,late:c}),l}', 'cap:void 0,late:c??r.late}),l}')
+patch_once('n&&(n.gear.length||n.cards.length||n.eggs.length)&&!s.again&&Jw',
+           'n&&(n.gear.length||n.cards.length||n.eggs.length)&&(!s.again||!!e.localLootBody)&&Jw')
+patch_once('Array.isArray(e.pending)&&e.pending.length&&Jw(e.pending))}',
+           'Array.isArray(e.pending)&&e.pending.length&&Jw(e.pending)),se===a&&Kt(a.id).late&&Kb()}')
+patch_once('async function a1(a){const e=Date.now()+a;for(;;){if(!ih())return!0;if(Date.now()>=e)return!1;if(ka!=null&&ka.ended||await Ys(!1,!0),!ih())return!0;await new Promise(t=>window.setTimeout(t,Ww))}}',
+           'async function a1(a){return localWaitForSettlement(a)}')
+patch_once('&&a.id!=="dev"&&ih()){const T=document.querySelector',
+           '&&a.id!=="dev"&&localSettlementPending()){const T=document.querySelector')
+
 # The tower is deferred, but eligibility still recognizes an actual second job.
 patch_once('function Pu(a){return!!a.promotion}', 'function Pu(a){return!!a.promotion||(_e(a.job).rank??1)>=2}')
 patch_once('()=>{var pe;X&&qw(-X);for(const de of Object.keys(t.talents))((pe=It[de])==null?void 0:pe.job)===t.job&&delete t.talents[de];delete t.spec,n(),Gh={reset:I},H.ui("ef_blessing",.3),Ja()}',
