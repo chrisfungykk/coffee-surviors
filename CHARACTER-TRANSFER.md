@@ -1,6 +1,6 @@
 # 官網角色搬家：不用寫程式
 **同一台電腦更新專案：**保留原本 `.env` 與資料庫 volume；換下載資料夾時將舊 `.env` 帶過去。更新完整專案後直接執行 Start-Coffee；新版會自動檢查資料庫連線，只有確認密碼不符時才先備份至私人 `var/recovery/`、同步憑證並重啟 web，通過 HTTP／資料庫檢查才顯示遊戲網址。不用另外下載或手動執行 repair-db.py，也不用重匯或刪除 volume。其他連線錯誤或備份失敗會停止啟動，保留原有資料與憑證。
-**第一次使用：**Windows 先確認硬體虛擬化，安裝／更新 WSL 2、Python 3（建議 3.12 或更新版本）及 Docker Desktop，使用 Linux 容器；Mac 安裝 Python 3 與對應晶片的 Docker Desktop，不需要 WSL。Compose 隨 Docker Desktop 提供，Node.js、PostgreSQL 與後端套件由容器安裝。GitHub `coffee-1.0` 分支 ZIP 已包含 `reference/`、`client/`；請完整解壓縮，曾下載舊版者需重新下載。Windows 雙擊 `Start-Coffee.cmd` 啟動遊戲，再雙擊 `Move-Coffee.cmd` 開搬家頁；Mac 使用對應的 `.command`。依使用者指示不進行 Mac 實機測試。完整中文安裝、檢查命令與排錯請開啟根目錄 `咖啡_玩家搬家教學.html`。
+第一次使用請依 [啟動與更新](README.md) 執行 Start-Coffee。遊戲啟動後，Windows 可用 Move-Coffee.cmd 開啟角色搬家，macOS 可用 Move-Coffee.command。搬家頁完成時會顯示 .env 設定的玩家入口。
 **從官網匯出：**先開啟官網，登入自己的帳號並停在角色列表。回到搬家頁顯示書籤列（Windows：Ctrl＋Shift＋B；Mac：⌘＋Shift＋B），把「匯出咖啡 RO 角色」藍色按鈕拖到書籤列。切回官網分頁，按剛加入的書籤。確認瀏覽器完成下載 `coffee-ro-帳號-日期.json`。帳密仍只在官網輸入，不用貼程式碼。
 **匯入本機：**回搬家頁按「選擇檔案」，選剛下載的 JSON。核對角色清單，設定本機帳號及密碼，勾選確認並按「確認匯入角色」。成功後按「開啟本機遊戲」，用剛設定的帳密登入。
 **包含內容：**官網 `/api/save` 回傳的整份存檔，包括角色、穿著裝備與裝備位置、共用物品欄、卡片、精煉、詞綴、寶石、材料、卡普拉點數、已保存的角色進度及其他 document。原本穿著的裝備並非重新隨機產生。信件、排行榜、另存在伺服器的塔歷史及預設組合不在此匯出範圍。
