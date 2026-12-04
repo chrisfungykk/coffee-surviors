@@ -12,7 +12,7 @@ def dotenv_values(data):
 
 
 def player_origin(values):
-    return public_origin(values.get('COFFEE_PUBLIC_URL', 'http://localhost:' + values.get('COFFEE_PORT', '8787')))
+    return public_origin(values.get('COFFEE_PUBLIC_URL', 'http://localhost:' + values.get('COFFEE_PORT', '8788')))
 
 
 def public_origin(value):

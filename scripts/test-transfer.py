@@ -44,6 +44,9 @@ class Transfers(unittest.TestCase):
     def test_02_import_login_and_exact_document_roundtrip(self):
         body=self.intent();status,result=self.call('/import',body);self.assertEqual(status,200,result);self.assertFalse(result['again']);self.assertEqual(dbdoc(body['name']),self.doc)
         req=Request(ui.game_url()+'api/login',data=json.dumps({'name':body['name'],'password':body['password']}).encode(),headers={'Content-Type':'application/json'})
+        with urlopen(req) as r:self.assertEqual(json.load(r),{'mustChangePassword':True})
+        old=body['password'];new=secrets.token_urlsafe(18)
+        req.data=json.dumps({'name':body['name'],'password':old,'newPassword':new}).encode()
         with urlopen(req) as r:login=json.load(r)
         self.assertEqual(login['doc'],self.doc)
         req=Request(ui.game_url()+'api/save',headers={'x-session':login['token']})

@@ -1,4 +1,4 @@
-var/
+/var/*
 .env
 .env.*
 !.env.example
@@ -6,3 +6,4 @@ coffee-ro-*.json
 __pycache__/
 .godot/
 native-engine.mjs
+release/

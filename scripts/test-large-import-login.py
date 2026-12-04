@@ -46,13 +46,17 @@ class LargeImportLogin(unittest.TestCase):
             try:
                 with urlopen(request, timeout=30) as response:
                     value = json.load(response)
-                    if action in ('login', 'save', 'op'):
+                    if action in ('login', 'save', 'op') and not value.get('mustChangePassword'):
                         self.assertEqual(value['trade'], dict(uids=[], bound=[], cards={}, ores={}, kafra=0))
                     return response.status, value
             except HTTPError as error:
                 return error.code, json.load(error)
 
-        status, login = call('login', dict(name=name, password=password))
+        self.assertEqual(call('login',dict(name=name,password=password)),(200,{'mustChangePassword':True}))
+        replacement=secrets.token_urlsafe(20)
+        status, login = call('login', dict(name=name, password=password, newPassword=replacement))
+        self.assertEqual(call('login',dict(name=name,password=password))[0],401)
+        password=replacement
         self.assertEqual(status, 200, login)
         token = login['token']
         status, saved = call('save', token=token)

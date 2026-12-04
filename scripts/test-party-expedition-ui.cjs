@@ -1,7 +1,7 @@
 // Two independent Chrome sessions against a disposable, running deployment.
 const assert = require('node:assert/strict');
 const {randomBytes} = require('node:crypto');
-const {chromium} = require('../var/qa/node_modules/playwright');
+const {chromium} = require(process.env.COFFEE_PLAYWRIGHT_MODULE||'../var/qa/node_modules/playwright');
 
 const url = process.env.COFFEE_UI_URL;
 assert.ok(url && process.env.COFFEE_ISOLATED_TEST === '1', 'Requires a disposable Coffee service');

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
-const {chromium}=require('../var/qa/node_modules/playwright');
+const {chromium}=require(process.env.COFFEE_PLAYWRIGHT_MODULE||'../var/qa/node_modules/playwright');
 const root=path.resolve(__dirname,'..');
 (async()=>{
   const url=process.env.COFFEE_UI_URL;
@@ -20,10 +20,11 @@ const root=path.resolve(__dirname,'..');
   let phase='login';const deadline=setTimeout(()=>{process.exitCode=1;console.error('Story UI timeout phase='+phase);void browser.close()},90000);
   try{
     const page=await browser.newPage({viewport:{width:1280,height:960},locale:'zh-TW'});
+    await page.addLocatorHandler(page.getByRole('button',{name:'現在不要',exact:true}),b=>b.click());
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if(r.url().endsWith('/api/save')&&r.method()==='PUT')fs.writeFileSync(path.join(root,'var/story-'+stage+'-save.json'),r.postData())});
     await page.route('**/build/main-B5fPZH1M.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync(path.join(root,'client/build/main-B5fPZH1M.js'),'utf8')+
-      '\nexport const storyQA={char:()=>js()[0],run:Z4,rewards:R3,settle:Rw,promote:Aw,chosen:Tw,save:Ys,wait:a1,pending:ih,meta:()=>Kt(se.id),doc:Jc,write:Uu,token:()=>se.token,start:Zi,game:()=>W,nearCaptain:()=>{const npc=ce?.npcs.find(n=>n.id==="captain");if(!npc)return false;ce.player.x=npc.x;ce.player.y=npc.y;return true},finish:Pc,closeStory:p8,end:hB,pauseAuto:()=>{Ty=Number.MAX_SAFE_INTEGER}};\n'}));
+      '\nexport const storyQA={char:()=>js()[0],run:Z4,rewards:R3,settle:Rw,promote:Aw,chosen:Tw,save:Ys,wait:a1,pending:ih,meta:()=>Kt(se.id),doc:Jc,write:Uu,token:()=>se.token,start:Zi,game:()=>W,nearCaptain:()=>!!ce,goCaptain:()=>{const npc=ce?.npcs.find(n=>n.id==="captain");if(!npc)throw new Error("captain missing");ce.moveTo(npc.x,npc.y)},finish:Pc,closeStory:p8,end:hB,pauseAuto:()=>{Ty=Number.MAX_SAFE_INTEGER}};\n'}));
     const registered=await page.request.post(new URL('/api/register',url).href,{data:{name,password,doc:fixture}});assert.equal(registered.status(),200);
     await page.goto(url);await page.getByRole('button',{name:'我已有帳號',exact:true}).click();
     await page.locator('#sp-login [name=username]').fill(name);await page.locator('#sp-login [name=password]').fill(password);
@@ -131,7 +132,7 @@ const root=path.resolve(__dirname,'..');
       console.log('STORY_BUTTONS',JSON.stringify(await page.locator('button:visible').allTextContents()));
       await page.getByRole('button',{name:/^(回到廣場|返回角色)$/}).click();
       await page.waitForFunction(()=>storyQA.nearCaptain());
-      await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).click();
+      await page.evaluate(()=>storyQA.goCaptain());
       await page.getByRole('button',{name:/普隆德拉原野/}).click();
       await page.getByRole('button',{name:'出發',exact:true}).click();await page.getByRole('button',{name:'前往野外',exact:true}).click();
       await page.locator('#hud').waitFor({state:'visible'});

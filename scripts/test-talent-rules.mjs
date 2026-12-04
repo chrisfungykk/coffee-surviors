@@ -1,0 +1,48 @@
+import './native-host.mjs';
+import {strict as assert} from 'node:assert';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import vm from 'node:vm';
+import {configureTalents,nativeTower,nativeRunMonsterPool,nativeTransaction} from '../native-engine.mjs';
+import * as shared from '../client/build/soul_linker-JI7_ZzFw.js';
+
+const nodes=shared.d, parent='mage.1.coldbolt_bolts', skill='mage.1.coldbolt_dmg';
+const defaults=nodes[skill].maxRank;
+const rules={[skill]:{maxRank:8,requires:[{id:parent,rank:2}],values:{'per.dmg':0.25}}};
+const character={id:'skill-qa',name:'TalentQA',job:'mage',level:40,jobLevel:40,jobExp:0,exp:0,slot:0,equipped:{},look:{gender:'m',hair:0,hairColor:0,cloth:0}};
+const doc=talents=>({'characters.v1':JSON.stringify([{...character,talents}]),'account.v1':JSON.stringify({inventory:[],cards:{},materials:{},unlocks:[],kafra:0})});
+const validate=(previous,next)=>nativeTransaction(doc(previous),{op:'secondJobsValidate',next:doc(next)});
+const gameAssets=process.env.COFFEE_TEST_ASSETS || fileURLToPath(new URL('../client/assets/',import.meta.url));
+const mapPath=path.join(gameAssets,'maps','endless');
+const meta=JSON.parse(readFileSync(path.join(mapPath,'map.json')));
+const map={...meta,walk:{w:meta.collision.w,h:meta.collision.h,mask:new Uint8Array(readFileSync(path.join(mapPath,meta.collision.file)))},warps:meta.warps??[],fires:[],lights:[],name:'endless',ambient:null};
+function damage(){
+  const game=nativeTower(doc({[parent]:2,[skill]:2}),character.id,141,map);
+  return game.loadout.mods[nodes[skill].mod.skill].dmg;
+}
+const baseline=damage();
+configureTalents(rules);
+assert.equal(nodes[skill].maxRank,8);
+assert.equal(shared.v(nodes[skill],{[parent]:1}),false);
+assert.equal(shared.v(nodes[skill],{[parent]:2}),true);
+assert.equal(shared.w(nodes[skill],'mage',40,{[parent]:2,[skill]:7}),true);
+assert.equal(shared.w(nodes[skill],'mage',40,{[parent]:2,[skill]:8}),false);
+assert.throws(()=>validate({[parent]:1},{[parent]:1,[skill]:1}),/bad/);
+assert.ok(validate({[parent]:2},{[parent]:2,[skill]:1}).ok);
+assert.ok(validate({[skill]:1},{[skill]:1}).ok);
+assert.ok(Math.abs(damage()-0.5)<1e-9);
+configureTalents({});
+assert.equal(nodes[skill].maxRank,defaults);
+assert.equal(damage(),baseline);
+const stages=JSON.parse(readFileSync(new URL('../client/rules.json',import.meta.url))).stages;
+const context=vm.createContext({pt:stages});
+vm.runInContext(readFileSync(new URL('./game-environment.js',import.meta.url),'utf8'),context);
+context.coffeeRunSpawn={stage:'prontera',ids:['zombie']};
+const waves=context.coffeeSpawnScript('prontera').waves;
+assert.ok(waves.every(w=>w.pool.includes('zombie')));
+assert.ok(stages.prontera.waves.every(w=>!w.pool.includes('zombie')));
+assert.ok(!nativeRunMonsterPool('prontera').has('zombie'));
+assert.ok(nativeRunMonsterPool('prontera',['zombie']).has('zombie'));
+console.log('PASS gameplay loadout damage, rank caps, prerequisite ranks, save validation, default restoration and dungeon wave pools.');
+process.exit(0);

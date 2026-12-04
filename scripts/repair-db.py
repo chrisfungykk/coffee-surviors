@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -10,6 +11,7 @@ import time
 import uuid
 from urllib.parse import unquote,urlsplit
 from docker_errors import docker_failure, MESSAGES
+from deployment import dotenv_values
 
 ROOT=Path(__file__).resolve().parents[1]
 PROBE='''import os,sys,psycopg
@@ -36,6 +38,19 @@ except Exception:sys.exit(1)
 
 class RecoveryError(Exception):pass
 class DockerError(RecoveryError):pass
+
+
+ADMIN_ACCESS='''import http.client,json,os,sys
+conn=http.client.HTTPConnection("127.0.0.1",int(os.environ.get("COFFEE_ADMIN_PORT","8789")),timeout=10)
+conn.request("GET","/api/session")
+reply=conn.getresponse()
+if reply.status!=200:sys.exit(1)
+data=json.load(reply)
+if type(data.get("setupRequired")) is not bool or data.get("username") is not None:sys.exit(1)
+conn.request("GET","/api/environment")
+if conn.getresponse().status!=401:sys.exit(1)
+print("ADMIN_ACCESS_OK")
+'''
 
 
 def execute(args,*,data=None,check=True,timeout=60):
@@ -79,8 +94,10 @@ def startup(compose):
     # Build before probing: a fresh installation has no web image yet. Bring up
     # only the database until its persisted credentials have been verified.
     target_config(compose)
+    print('  正在建置此專案的 Docker 映像。',flush=True)
     print('STARTUP_BUILDING_CURRENT_WEB',flush=True)
     execute(compose+['build','web'],timeout=600)
+    print('  映像建置完成，等待 PostgreSQL 就緒。',flush=True)
     print('STARTUP_WAITING_FOR_DATABASE',flush=True)
     execute(compose+['up','-d','--wait','--wait-timeout','90','db'],timeout=120)
     return repair(compose,True,rebuild=False)
@@ -98,6 +115,7 @@ def repair(compose,apply=False,*,rebuild=True):
         or len(mounts)!=1 or mounts[0].get('Type')!='volume' or mounts[0].get('Name')!=expected_volume):
         raise RecoveryError('Existing database volume does not match this project; no password changed.')
     print('PROJECT_AND_EXISTING_VOLUME=VERIFIED',flush=True)
+    print('  正在驗證資料卷與資料庫登入。',flush=True)
     state=probe(compose)
     print('CONFIGURED_DATABASE_AUTH='+('PASS' if state=='ok' else 'PASSWORD_MISMATCH'),flush=True)
     if not apply:
@@ -141,11 +159,13 @@ def repair(compose,apply=False,*,rebuild=True):
             raise RecoveryError('Synchronization failed; original credential was restored. Database rows were not changed.') from None
         print('DATABASE_CREDENTIAL_SYNC=PASS',flush=True)
     try:
+        print('  正在啟動遊戲與管理後台服務。',flush=True)
         execute(compose+['up','-d','--no-deps',*(['--build'] if rebuild else []),'--force-recreate','--timeout','45','web'],timeout=300)
     except DockerError:
         raise
     except Exception:
         raise RecoveryError('Database authentication is valid, but the web rebuild/start failed. Keep .env and the private backup; inspect Start-Coffee output.') from None
+    print('[6/6] 驗證遊戲、管理後台與環境補丁',flush=True)
     for _ in range(20):
         health=execute(compose+['exec','-T','web','python','-c',HEALTH],check=False,timeout=10)
         if health.returncode==0 and 'COFFEE_WEB_HTTP_OK' in health.stdout:break
@@ -158,6 +178,12 @@ def repair(compose,apply=False,*,rebuild=True):
     print('WEB_REBUILT_WITH_CURRENT_CONFIG=PASS',flush=True)
     match=re.search(r'^COFFEE_WEB_HTTP_OK (\d+)$',health.stdout,re.M)
     if match:print('ENVIRONMENT_PATCHES_VERIFIED='+match.group(1),flush=True)
+    web_env=config['services']['web'].get('environment',{})
+    if 'COFFEE_ADMIN_HOST' in web_env or 'COFFEE_ADMIN_TOKEN' in web_env:
+        probe_admin=execute(compose+['exec','-T','web','python','-c',ADMIN_ACCESS],check=False,timeout=35)
+        if probe_admin.returncode or probe_admin.stdout.strip()!='ADMIN_ACCESS_OK':
+            raise RecoveryError('管理後台無法讀取帳號狀態或驗證登入保護。')
+        print('ADMIN_ACCESS_VERIFIED=PASS',flush=True)
     print('WEB_HTTP_AND_DATABASE_HEALTH=PASS',flush=True)
     print('Existing database volume and player records were retained.',flush=True)
     return 0
@@ -179,6 +205,10 @@ def main():
         if args.check_engine:
             execute(['docker','info','--format','{{.ServerVersion}}'],timeout=15)
             return 0
+        if args.startup and not args.file and (ROOT/'.env').is_file():
+            compose+=['--env-file',str(ROOT/'.env')]
+            if 'COFFEE_ADMIN_TOKEN' in dotenv_values((ROOT/'.env').read_bytes()):
+                os.environ.pop('COFFEE_ADMIN_TOKEN',None)
         return startup(compose) if args.startup else repair(compose,args.repair)
     except PermissionError:
         print('RECOVERY_FAILED: project_file_permission: 請確認目前帳戶可讀取專案並可寫入 var/recovery 備份目錄。',file=sys.stderr)

@@ -137,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(e.status,{'ok':False,'code':e.code,'outcome':'unknown' if e.unknown else 'not_started','error':str(e)})
         except ArchiveError as e:return self.send(400,{'ok':False,'error':str(e)})
         except subprocess.TimeoutExpired:return self.send(504,{'ok':False,'code':'import_timeout','outcome':'unknown','error':'匯入結果尚未確認。請保留本頁並重試，工具會確認同一筆操作。'})
-        except (ValueError,TypeError,RecursionError,UnicodeError):return self.send(400,{'ok':False,'error':'存檔格式不正確，請重新選擇官網匯出檔。'})
+        except (ValueError,TypeError,RecursionError,UnicodeError):return self.send(400,{'ok':False,'error':'存檔格式不正確，請重新選擇來源遊戲的匯出檔。'})
         except Exception as error:
             print(f'transfer_error stage=request type={type(error).__name__}',flush=True)
             return self.send(500,{'ok':False,'code':'transfer_internal','error':'搬家工具發生未預期錯誤。請保留此頁，並提供錯誤代碼及工具視窗最後的 transfer_error 訊息；不要提供密碼或完整存檔。'})

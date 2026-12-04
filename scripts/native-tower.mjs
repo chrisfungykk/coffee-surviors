@@ -6,6 +6,8 @@ const root=new URL('../client/assets/',import.meta.url);
 const manifest=JSON.parse(await fs.readFile(new URL('manifest.json',root),'utf8'));
 const sheets={};
 for(const [key,path] of Object.entries(manifest.sprites))sheets[key]=JSON.parse(await fs.readFile(new URL(path,root),'utf8'));
+const effects={strs:{},fxTextures:Object.keys(manifest.fxTextures??{})};
+for(const [key,path] of Object.entries(manifest.str??{}))effects.strs[key]=JSON.parse(await fs.readFile(new URL(path,root),'utf8'));
 const base=new URL('maps/endless/',root),meta=JSON.parse(await fs.readFile(new URL('map.json',base),'utf8'));
 const mask=await fs.readFile(new URL(meta.collision.file,base));
 const map={...meta,walk:{w:meta.collision.w,h:meta.collision.h,mask:new Uint8Array(mask)},warps:meta.warps??[],fires:meta.fires??[],lights:meta.lights??[],name:'endless',ambient:null};
@@ -16,8 +18,10 @@ for await(const line of lines){
   try {
     const b=JSON.parse(line);let reply;
     if(b.op==='start'){
+      engine.configureTalents(b.talents??{});
+      engine.configureDungeonRewards(b.rewardRules??{});
       info=engine.nativeTowerInfo(b.doc,b.char);if(!info.eligible||!finiteInt(b.wave,1,info.max))throw Error('locked');
-      game=engine.nativeTower(b.doc,b.char,b.seed,map,b.wave,sheets);reply={info};
+      game=engine.nativeTower(b.doc,b.char,b.seed,map,b.wave,sheets,effects);reply={info};
     }else if(b.op==='in'){
       if(!game||!finiteInt(b.at,0,moves.length/2)||!Array.isArray(b.runs)||b.runs.length%3||b.runs.length>30000)throw Error('input');
       let offset=b.at*2;

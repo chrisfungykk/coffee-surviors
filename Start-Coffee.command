@@ -29,8 +29,8 @@ if ! docker info >/dev/null 2>&1 && [ -d /Applications/Docker.app ]; then
   open -ga Docker
   for i in {1..90}; do if docker info >/dev/null 2>&1; then break; fi; sleep 2; done
 fi
-python3 -X utf8 scripts/setup-environment.py
 python3 -X utf8 scripts/repair-db.py --check-engine
+python3 -X utf8 scripts/setup-environment.py --upgrade
 python3 -X utf8 scripts/prepare-client.py
 python3 -X utf8 scripts/repair-db.py --startup
 python3 -X utf8 scripts/setup-environment.py --show

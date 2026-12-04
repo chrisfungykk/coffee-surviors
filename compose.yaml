@@ -1,4 +1,4 @@
-name: coffee-survivors
+name: coffee-survivors-10
 services:
   db:
     image: postgres:18
@@ -24,8 +24,8 @@ services:
       COFFEE_ADMIN_HOST: 0.0.0.0
       COFFEE_PUBLIC_URL: ${COFFEE_PUBLIC_URL:?Run Start-Coffee to initialize .env}
     ports:
-      - "${COFFEE_BIND:-0.0.0.0}:${COFFEE_PORT:-8787}:8786"
-      - "${COFFEE_ADMIN_BIND:-127.0.0.1}:${COFFEE_ADMIN_PORT:-8790}:8789"
+      - "${COFFEE_BIND:-0.0.0.0}:${COFFEE_PORT:-8788}:8786"
+      - "${COFFEE_ADMIN_BIND:-127.0.0.1}:${COFFEE_ADMIN_PORT:-8789}:8789"
     volumes:
       - ./client:/app/client:ro
       - ./patches:/app/patches

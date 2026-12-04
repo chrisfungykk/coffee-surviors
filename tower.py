@@ -1,3 +1,4 @@
+from scripts import environment as game_environment
 """Authenticated tower transport backed by the original deterministic engine."""
 import asyncio
 import json
@@ -46,7 +47,8 @@ async def websocket(request,connect,authenticate,Reject):
                         if not any(c['id']==cid for c in chars):raise Reject('missing',403)
                         if type(hello.get('wave')) is not int or not 1<=hello['wave']<=10000:raise Reject('wave')
                         rid=secrets.token_urlsafe(24);seed=secrets.randbelow(2147483646)+1
-                        return account,{'id':rid,'account':account['id'],'character_id':cid,'seed':seed,'wave':hello['wave'],'initial':account['doc'],'packets':[],'status':None},True
+                        settings=game_environment.read(con)['settings']
+                        return account,{'id':rid,'account':account['id'],'character_id':cid,'seed':seed,'wave':hello['wave'],'initial':account['doc'],'talent_rules':settings['talents'],'reward_rules':game_environment.stage_rewards(settings,'endless'),'packets':[],'status':None},True
                     if hello.get('t')=='resume':
                         r=con.execute('SELECT * FROM localro.tower_runs WHERE id=%s AND account=%s',(hello.get('run'),account['id'])).fetchone()
                         if not r:raise Reject('gone',404)
@@ -56,14 +58,14 @@ async def websocket(request,connect,authenticate,Reject):
             if row['status'] is not None:
                 await ws.send_json({'t':'saved','status':row['status']['status']});return ws
             worker=await Worker.start()
-            initial=await worker.call({'op':'start','doc':row['initial'],'char':row['character_id'],'seed':row['seed'],'wave':row['wave']})
+            initial=await worker.call({'op':'start','rewardRules':row['reward_rules'],'talents':row['talent_rules'],'doc':row['initial'],'char':row['character_id'],'seed':row['seed'],'wave':row['wave']})
             info=initial['info']
             if new:
                 def insert():
                     with connect() as con:
-                        con.execute('INSERT INTO localro.tower_runs(id,account,character_id,seed,wave,initial) VALUES(%s,%s,%s,%s,%s,%s)',(row['id'],aid,row['character_id'],row['seed'],row['wave'],Jsonb(row['initial'])))
+                        con.execute('INSERT INTO localro.tower_runs(id,account,character_id,seed,wave,initial,talent_rules,reward_rules) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(row['id'],aid,row['character_id'],row['seed'],row['wave'],Jsonb(row['initial']),Jsonb(row['talent_rules']),Jsonb(row['reward_rules'])))
                 await asyncio.to_thread(insert)
-                await ws.send_json({'t':'started','run':row['id'],'char':info['char'],'seed':row['seed'],'wave':row['wave'],'last':info['max'],'best':info['progress']['best']})
+                await ws.send_json({'t':'started','rewardRules':row['reward_rules'],'talents':row['talent_rules'],'run':row['id'],'char':info['char'],'seed':row['seed'],'wave':row['wave'],'last':info['max'],'best':info['progress']['best']})
             else:
                 for packet in row['packets']:await worker.call(packet|{'op':'in'})
                 state=await worker.call({'op':'state'})

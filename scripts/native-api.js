@@ -1,14 +1,20 @@
 // Runs only in the server-side Node process, using the preserved build's rules.
-export function nativeRunMonsterPool(stageId) {
+export function nativeRunMonsterPool(stageId, extra=[]) {
   const stage=pt[stageId];if(!stage)throw new Error('bad');
-  const pool=new Set([...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id)]);
+  const pool=new Set([...extra,...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id)]);
   // Summon targets are registered by the original skill constructors (Kt/Lg).
   // Iterate the closure so summons that summon other monsters are also covered.
-  for(const mob of pool)for(const action of [...Ec[mob]??[],...QF[mob]??[],...S1[mob]??[]]) {
-    const targets=Dh.get(action.run);
-    for(const target of Array.isArray(targets)?targets:targets?[targets]:[]) {
-      if(!Xe[target])throw new Error('bad');
-      pool.add(target);
+  for(const mob of pool) {
+    const hatch=Xe[mob]?.hatch?.id;
+    if(hatch)pool.add(hatch);
+    // Argiope's skill registers the egg, then summons the hatchling in its timer callback.
+    if(mob==='argiope_egg')pool.add('argiope_spawn');
+    for(const action of [...Ec[mob]??[],...QF[mob]??[],...S1[mob]??[]]) {
+      const targets=Dh.get(action.run);
+      for(const target of Array.isArray(targets)?targets:targets?[targets]:[]) {
+        if(!Xe[target])throw new Error('bad');
+        pool.add(target);
+      }
     }
   }
   return pool;
@@ -25,13 +31,98 @@ export function nativeSecondJobCastleSettlement(doc,id,job) {
   const result=Rw(c,{stage:'prt_castle',win:true,mvps:['high_orc'],time:90,kills:1,level:1,baseExp:0,jobExp:100,loot:[],cards:[],eggs:[]});
   return {doc:Jc(),result};
 }
+export function configureDungeonRewards(settings){coffeeRules={...coffeeRules,rewardRules:settings}}
+let configuredJobs = new Set();
+export function configureTalents(settings) {
+  coffeeApplyTalents(It,settings);
+  configuredJobs = new Set(Object.keys(settings ?? {}).map(id => It[id]?.job).filter(Boolean));
+}
+function validConfiguredAllocation(character, previous) {
+  const next = character.talents ?? {}, before = previous?.talents ?? {};
+  const valid = (node, tree) => s5(node,tree) && GP(node,tree) && !a5(node,tree);
+  for (const [id,rank] of Object.entries(next)) {
+    const node = It[id], oldRank = before[id] ?? 0;
+    if (!node || !ao(character.job).includes(node.job) || !Number.isInteger(rank) || rank < 1) return false;
+    if (rank > node.maxRank && rank > oldRank) return false;
+    if (!valid(node,next) && (rank > oldRank || valid(node,before))) return false;
+  }
+  return !IL(character.job,character.jobLevel,next);
+}
+// Store only encounter counts and discovery in party reports. The server
+// derives the jewel from the recipient's seed when the trip is settled.
+function nativeJewelReport(stage,kills,counts){
+  const bosses={};
+  if(!coffeeJewelStage(stage))return bosses;
+  for(const [mob,n] of Object.entries(kills)){
+    if(!n||!Xe[mob].boss||Xe[mob].t3)continue;
+    const members=coffeeJewelBosses(stage,mob);
+    if(members[0]!==mob)continue;
+    const completed=Math.min(...members.map(id=>kills[id]??0));
+    if(completed)bosses[mob]={count:completed,discs:counts[mob]?.[2]??{}};
+  }
+  return bosses;
+}
+function nativeBossJewels(seed,easy,bosses,discovery,percent){
+  const jewels={};
+  for(const [mob,{count,discs}] of Object.entries(bosses)){
+    const rolls=Math.max(1,Xe[mob].lootRolls??1);
+    for(let kill=1;kill<=count;kill++)for(let r=0;r<rolls;r++){
+      const jewel=coffeeJewelRoll(seed,mob,(kill-1)*rolls+r+1,discs[kill]??discovery,easy,percent);
+      if(jewel)jewels[jewel.key]=(jewels[jewel.key]??0)+1;
+    }
+  }
+  return jewels;
+}
+function creditBossJewels(account,jewels){
+  for(const [key,count] of Object.entries(jewels)){
+    account.jewels??={};
+    account.jewels[key]=(account.jewels[key]??0)+count;
+  }
+}
 export function nativeTransaction(doc, b, run=null) {
   if(b.op==='adminCatalog'){
-    re.manifest={items:b.catalogItems};
+    re.manifest={items:b.catalogItems,cards:b.catalogCards};
+    const sources={};
+    for(const [mob,entries] of Object.entries(qi)){
+      const monster=Xe[mob];if(!monster)continue;
+      const boss=!!monster.boss;
+      const trigger=1-entries.reduce((none,e)=>none*(1-Math.min(1,ry(e.id,e.rate,boss))),1);
+      const pool=entries.filter(e=>!Du(e.id)),total=pool.reduce((sum,e)=>sum+ry(e.id,e.rate,boss),0);
+      for(const entry of pool){
+        const source=(sources[entry.id]??={})[mob]??={chance:0,rolls:Math.max(1,monster.lootRolls??1)};
+        source.chance+=trigger*ry(entry.id,entry.rate,boss)/total;
+      }
+    }
     return {
+      difficultyDefault:MN,partyDifficultyDefault:Number(DT(Object.fromEntries(Fi.map(axis=>[axis.key,axis.max]))).toFixed(3)),
+      jobDefaults:Object.fromEntries([...Wt,...za].map(job=>[job.id,job.rank===2?'轉職時開放':job.tier==='extended'?'須達成解鎖條件':'開放建立'])),
+      stageDefaults:Object.fromEntries(Object.entries(pt).map(([id,s])=>[id,s.story||s.arena?1:s.season?Number(DT(BT(An)).toFixed(3)):MN])),
+      cardSources:Object.fromEntries(Object.entries(dg).map(([mob,id])=>[mob,{id,rate:100*(Xe[mob]?.boss?kl.boss:kl.mob)}])),
+      equipmentSources:sources,qualityWeights:Ue.map(q=>q.weight),relicTier:Oi,
+      monsterQualityFloor:Object.fromEntries(Object.entries(Xe).map(([id,m])=>[id,m.boss==='mvp'?Fr:m.boss==='mini'?iy:0])),
+      qualities:Ue.map(q=>d(q.name)),
+      monsters:Object.fromEntries(Object.entries(Xe).map(([id,m])=>[id,d(m.name)])),
       stages:Object.fromEntries(Object.keys(pt).filter(id=>id!=='endless').map(id=>[id,Th(id)])),
-      items:Object.fromEntries(Object.keys(Ae).map(id=>[id,kt(Number(id))]))
+      items:Object.fromEntries(Object.keys(Ae).map(id=>[id,kt(Number(id))])),
+      cards:Object.fromEntries(Object.keys(Zt).map(id=>[id,jt(Number(id))]))
     };
+  }
+  if(b.op==='adminGiftGear'){
+    const {item,quality,quantity}=b;
+    if(!Ae[item]||!Number.isInteger(quality)||!Ue[quality]||!Number.isInteger(quantity)||quantity<1||quantity>100)throw Error('bad');
+    return {gear:Array.from({length:quantity},()=>({...Lh(item,ig(item,quality)),quality,affixes:Sh(quality,1,item),ilvl:1,tier:1,isNew:true}))};
+  }
+  if(b.op==='trainingTalents'){
+    // Only update the two talent fields in the authoritative character document.
+    const saved=JSON.parse(doc['characters.v1']??'[]'),raw=saved.find(c=>c.id===b.char);
+    if(!raw)throw Error('missing');
+    const current=BI(structuredClone(raw)),ranks=b.talents;
+    const sameRanks=(left,right)=>left&&right&&Object.keys(left).length===Object.keys(right).length&&Object.entries(left).every(([k,v])=>right[k]===v);
+    if(current.job!==b.job || !sameRanks(current.talents,b.before) || (current.spec??null)!==b.beforeSpec)throw Error('staleTalents');
+    if(!ranks||typeof ranks!=='object'||Array.isArray(ranks)||!coffeeLegalBuild(current,ranks,b.spec))throw Error('bad');
+    raw.talents={...ranks};
+    if(b.spec===null)delete raw.spec;else raw.spec=b.spec;
+    return {doc:{...doc,'characters.v1':JSON.stringify(saved)}};
   }
   if(b.op==='normalizeLoad'){
     const input={...doc};
@@ -156,6 +247,11 @@ export function nativeTransaction(doc, b, run=null) {
     for(const c of JSON.parse(b.next['characters.v1']??'[]')) {
       const old=before.get(c.id),definition=_e(c.job);
       if(definition.id!==c.job)fail();
+      if(b.jobRules?.[c.job]===false && c.job!==old?.job && c.job!==old?.promotion)fail();
+      if(c.promotion && b.jobRules?.[c.promotion]===false && c.promotion!==old?.promotion)fail();
+      const configured=ao(c.job).some(job=>configuredJobs.has(job));
+      const changedTalents=!same(c.talents??{},old?.talents??{});
+      if(configured&&changedTalents&&!validConfiguredAllocation(c,old))fail();
       if(!old){if(definition.rank>=2||c.promotion||c.localSecondJob)fail();continue;}
       if(old.starterGiven===true&&c.starterGiven!==true)fail();
       if((old.stagesCleared??[]).some(stage=>pt[stage]?.story&&!(c.stagesCleared??[]).includes(stage)))fail();
@@ -177,7 +273,7 @@ export function nativeTransaction(doc, b, run=null) {
         if(old.spec!==undefined&&c.spec!==old.spec)fail();
         for(const [id,rank] of Object.entries(c.talents??{})) {
           const t=It[id];
-          if(!t||!ao(c.job).includes(t.job)||!Number.isInteger(rank)||rank<1||rank>t.maxRank||(t.job===c.job&&(c.spec===undefined||c.spec!==t.branch)))fail();
+          if(!t||!ao(c.job).includes(t.job)||!Number.isInteger(rank)||rank<1||rank>t.maxRank&&(!configured||rank>(old.talents?.[id]??0))||(t.job===c.job&&(c.spec===undefined||c.spec!==t.branch)))fail();
         }
         const baseTalents=talents=>Object.fromEntries(Object.entries(talents??{}).filter(([id])=>It[id]?.job!==c.job));
         // Captured first-job saves may contain legacy prerequisites that the
@@ -186,7 +282,7 @@ export function nativeTransaction(doc, b, run=null) {
         const dependencies=same(baseTalents(c.talents),baseTalents(old.talents))
           ?RL(Object.fromEntries(Object.entries(c.talents).filter(([id])=>It[id]?.job===c.job)))
           :RL(c.talents);
-        if(IL(c.job,c.jobLevel,c.talents)||!dependencies)fail();
+        if(!configured&&(IL(c.job,c.jobLevel,c.talents)||!dependencies))fail();
       }
     }
     return {ok:true,starterGrantsVersion:1};
@@ -194,7 +290,7 @@ export function nativeTransaction(doc, b, run=null) {
   cg(1);Uu(doc);
   const a=Pt(), chars=js();
   const fail=(code='bad')=>{throw new Error(code)};
-  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max?v:fail();
+  const integer=(v,min,max,code)=>Number.isSafeInteger(v)&&v>=min&&v<=max?v:fail(code);
   const character=id=>chars.find(c=>c.id===id)||fail('missing');
   const item=uid=>a.inventory.find(x=>x.uid===uid)||fail('missing');
   const pay=amount=>{if(!Number.isSafeInteger(amount)||amount<0||a.kafra<amount)fail('missing');a.kafra-=amount;};
@@ -218,6 +314,12 @@ export function nativeTransaction(doc, b, run=null) {
       a.inventory.push(...b.granted.gear);
       for(const id of b.granted.cards)a.cards[id]=(a.cards[id]??0)+1;
       if(b.granted.eggs.length)z_(null,0,b.granted.eggs);
+      if(b.jewelRoll){
+        const {seed,easy,bosses,discovery,mail}=b.jewelRoll;
+        const jewels=nativeBossJewels(seed,easy,bosses,discovery,b.jewelRoll.percent);
+        if(!mail)creditBossJewels(a,jewels);
+        result={jewels};
+      }
       break;
     }
     case 'petAccessory': {
@@ -242,8 +344,8 @@ export function nativeTransaction(doc, b, run=null) {
         const definition=Rf.find(x=>x.id===b.id);if(!definition)fail();const level=p.ups[b.id]??0,cost=iS(definition,level);
         if(level>=yv(b.id)||Lp(p)<cost)fail('missing');p.ups[b.id]=level+1;p.spent+=cost;
       }else if(b.op==='towerSkills'){
-        const loadout=yg(c),pool=xk(Oc(c).id,loadout.learned).map(x=>x.id),fixed=[...new Set(loadout.starts.map(x=>x.skill))];
-        if(!Array.isArray(b.skills)||new Set(b.skills).size!==b.skills.length||b.skills.length+fixed.length>gj(Oc(c).rank)||b.skills.some(x=>!pool.includes(x)||fixed.includes(x)))fail();p.skills=b.skills;
+        const loadout=yg(c),pool=VE(Oc(c).id,loadout.learned).filter(({id})=>{const skill=we[id];return (!skill.needsShield||loadout.shield)&&(!skill.weapons||skill.weapons.includes(loadout.weapon?.wtype??''))}).map(x=>x.id),fixed=[...new Set(loadout.starts.map(x=>x.skill))].filter(id=>we[id]?.create);
+        if(!Array.isArray(b.skills)||new Set(b.skills).size!==b.skills.length||b.skills.length+fixed.length>GE(Oc(c).rank)||b.skills.some(x=>!pool.includes(x)||fixed.includes(x)))fail();p.skills=b.skills;
       }else{pay(Al);p.ups={};p.spent=0;}
       c.endless=p;io(c);result={progress:p};break;
     }
@@ -269,6 +371,13 @@ export function nativeTransaction(doc, b, run=null) {
         for(const c of chars){for(const [slot,uid] of Object.entries(c.equipped))if(uid===x.uid)delete c.equipped[slot];io(c);}
       }
       break;
+    }
+    case 'discard': {
+      const x=item(b.uid);
+      if(x.safe||Zm().has(x.uid))fail('missing');
+      for(const card of x.cards??[])if(card)a.cards[card]=(a.cards[card]??0)+1;
+      a.inventory=a.inventory.filter(y=>y.uid!==x.uid);
+      result={discarded:x.uid};break;
     }
     case 'sell': {
       if(!Array.isArray(b.uids)||!Array.isArray(b.cards)||b.uids.length>500||b.cards.length>500)fail();
@@ -332,6 +441,11 @@ export function nativeTransaction(doc, b, run=null) {
       const cosmetic=JSON.parse(Jc()['cosmetics.v1']??'{"owned":[],"worn":{}}');cosmetic.owned=[...owned];ds.setItem(xa('ro-survivors.cosmetics.v1'),JSON.stringify(cosmetic));
       result={...status(),frags:vi.map(id=>a.materials[id]??0),got};break;
     }
+    case 'runIncense': {
+      const count=a.materials[ku]??0;if(!Number.isSafeInteger(count)||count<0)fail();
+      if(count>0){a.materials[ku]=count-1;if(!a.materials[ku])delete a.materials[ku];}
+      result={used:count>0?1:0,inc:Math.max(0,count-1)};break;
+    }
     case 'incense': {
       const ball=integer(b.ball,0,2),count=integer(b.count??1,1,100),cost=$b.incense[ball]*count,id=vi[ball];
       if((a.materials[id]??0)<cost)fail('missing');a.materials[id]-=cost;if(!a.materials[id])delete a.materials[id];
@@ -340,39 +454,72 @@ export function nativeTransaction(doc, b, run=null) {
     case 'loot': {
       if(!run)fail();const stage=pt[run.stage],c=character(run.character_id);
       const kills=b.kills??{},counts=b.dr??{},granted={gear:[],cards:[],eggs:[]};
-      const pool=nativeRunMonsterPool(run.stage);
-      for(const [mob,count] of Object.entries(kills))if(!pool.has(mob)||!Number.isSafeInteger(count)||count<0)fail();
+      const monsters=nativeRunMonsterPool(run.stage,run.extra_monsters);
+      for(const [mob,count] of Object.entries(kills))if(!monsters.has(mob)||!Number.isSafeInteger(count)||count<0)fail('loot.monster');
+      if(typeof counts!=='object'||Array.isArray(counts))fail('loot.drops');
       if(stage.arena){
-        if(Object.keys(counts).length)fail();
+        if(Object.keys(counts).length)fail('loot.drops');
         result={granted};break;
       }
       const overrides=run.dropRates??{};
-      const custom=Object.keys(overrides).map(Number);
-      const natural=custom.length?new Set(Object.values(qi).flat().filter(entry=>!Du(entry.id)).map(entry=>entry.id)):null;
-      const extra=custom.filter(id=>!natural.has(id));
+      const cardOverrides=run.cardRates??{},equipmentRates=run.equipmentRates??{};
+      const splitRates=settings=>{
+        const kill=new Map(),settlement=new Map();
+        for(const [id,rule] of Object.entries(settings)){
+          const rate=typeof rule==='number'?rule:rule.rate;
+          if(rate>0)(rule.scope==='kill'?kill:settlement).set(Number(id),rate);
+        }
+        return {kill,settlement};
+      };
+      const {kill:perKill,settlement:perRun}=splitRates(overrides);
+      const cardRates=splitRates(cardOverrides);
+      const natural=perKill.size?new Set(Object.values(qi).flat().filter(entry=>!Du(entry.id)).map(entry=>entry.id)):new Set();
+      const extra=[...perKill.keys()].filter(id=>!natural.has(id));
+      const nativeCards=new Set(Object.values(dg));
+      const extraCards=[...cardRates.kill.keys()].filter(id=>!nativeCards.has(id));
+      const awardCards=(id,count)=>{
+        if(!count)return;
+        if(!run.groupPool)a.cards[id]=(a.cards[id]??0)+count;
+        for(let i=0;i<count;i++)granted.cards.push(id);
+      };
+      const successes=(rate,count)=>{
+        if(!rate||!count)return 0;
+        if(rate===100)return count;
+        let total=0;
+        for(let i=0;i<count;i++)if(Math.random()*100<rate)total++;
+        return total;
+      };
+      const award=(id,boss,keep=true,qualityOverride,source)=>{
+        const tier=xn(run.stage),quality=qualityOverride??BE(boss==='mvp'?Fr:boss==='mini'?iy:0,!!run.request.easy,run.request.t3??0,tier>=Oi);
+        const gear={...Lh(id,ig(id,quality)),quality,affixes:Sh(quality,tier,id,c.job),ilvl:Ch(run.stage),tier,isNew:true};
+        if(!keep||source!==undefined&&Object.hasOwn(equipmentRates[id]?.[source]??{},quality))return;
+        if(!run.groupPool)a.inventory.push(gear);
+        granted.gear.push(gear);
+      };
       for(const [mob,values] of Object.entries(counts)){
-        if(!Xe[mob]||!Array.isArray(values)||values.length!==2)fail();
+        if(!monsters.has(mob)||!Array.isArray(values)||![2,3].includes(values.length))fail('loot.drops');
         const k=kills[mob]??0;
-        const n=integer(values[0],0,k*Math.max(1,Xe[mob].lootRolls??1)),ncard=integer(values[1],0,k);
+        if(values.length===3){
+          const discs=values[2];
+          if(!run.cap?.jewelSeed||!coffeeJewelStage(run.stage)||!Xe[mob].boss||!discs||typeof discs!=='object'||Array.isArray(discs))fail('loot.drops');
+          for(const [index,disc] of Object.entries(discs)){
+            if(!/^[1-9]\d*$/.test(index)||Number(index)>k)fail('loot.drops');
+            integer(disc,0,Math.round(vP*1000),'loot.drops');
+          }
+        }
+        const n=integer(values[0],0,k*Math.max(1,Xe[mob].lootRolls??1),'loot.drops'),ncard=integer(values[1],0,k,'loot.card');
         const boss=!!Xe[mob].boss;
         const pool=(qi[mob]??[]).filter(x=>!Du(x.id));
-        const adjusted=[...new Set([...pool.map(entry=>entry.id).filter(id=>Object.hasOwn(overrides,id)),...extra])];
-        const award=id=>{
-          const quality=BE(Xe[mob].boss==='mvp'?Fr:Xe[mob].boss==='mini'?iy:0,!!run.request.easy,run.request.t3??0,xn(run.stage)>=Oi);
-          const tier=xn(run.stage),gear={...Lh(id,ig(id,quality)),quality,affixes:Sh(quality,tier,id,c.job),ilvl:Ch(run.stage),tier,isNew:true};
-          if(!run.groupPool)a.inventory.push(gear);
-          granted.gear.push(gear);
-        };
         for(let i=0;i<n;i++){
-          if(!pool.length)fail();
+          if(!pool.length)fail('loot.drops');
           const weights=pool.map(x=>ry(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
           while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
           const id=pool[index].id;
-          if(!Object.hasOwn(overrides,id))award(id);
-          for(const candidate of adjusted)if(Math.random()*100<overrides[candidate])award(candidate);
+          // Complete the original roll so settings cannot change subsequent native rolls.
+          award(id,Xe[mob].boss,!Object.hasOwn(overrides,id),undefined,mob);
         }
-        const card=dg[mob];if(ncard&&!card)fail();
-        if(ncard){if(!run.groupPool)a.cards[card]=(a.cards[card]??0)+ncard;for(let i=0;i<ncard;i++)granted.cards.push(card);}
+        const card=dg[mob];if(ncard&&!card)fail('loot.card');
+        if(ncard&&!Object.hasOwn(cardOverrides,card))awardCards(card,ncard);
       }
       const owned=Bc().pets;
       for(const [id,killsOfMob] of Object.entries(kills)){
@@ -390,7 +537,51 @@ export function nativeTransaction(doc, b, run=null) {
           for(let i=0;i<count;i++)granted.balls.push(ball);
         }
       }
-      result={granted};break;
+      if(perKill.size){
+        for(const [mob,k] of Object.entries(kills)){
+          const pool=(qi[mob]??[]).filter(entry=>!Du(entry.id));
+          if(!pool.length||!k)continue;
+          const adjusted=new Set([...pool.map(entry=>entry.id).filter(id=>perKill.has(id)),...extra]);
+          for(const id of adjusted){
+            const rate=perKill.get(id);
+            const count=successes(rate,k);
+            for(let i=0;i<count;i++)award(id,Xe[mob].boss,true,overrides[id]?.quality,mob);
+          }
+        }
+      }
+      if(cardRates.kill.size){
+        for(const [mob,k] of Object.entries(kills)){
+          const source=dg[mob];
+          if(!source||!k)continue;
+          if(cardRates.kill.has(source))awardCards(source,successes(cardRates.kill.get(source),k));
+          for(const id of extraCards)awardCards(id,successes(cardRates.kill.get(id),k));
+        }
+      }
+      if(run.rollSettlement!==false&&Object.values(kills).some(n=>n>0)){
+        for(const [id,rate] of perRun)if(successes(rate,1))award(id,undefined,true,overrides[id]?.quality,'@run');
+        for(const [id,rate] of cardRates.settlement)awardCards(id,successes(rate,1));
+      }
+      for(const [item,sources] of Object.entries(equipmentRates)){
+        for(const [source,grades] of Object.entries(sources)){
+          const opportunities=source==='@run' ? Number(run.rollSettlement!==false&&Object.values(kills).some(n=>n>0)) : kills[source]??0;
+          if(!opportunities)continue;
+          for(const [grade,rate] of Object.entries(grades)){
+            const count=successes(rate,opportunities);
+            for(let n=0;n<count;n++)award(Number(item),Xe[source]?.boss,true,Number(grade));
+          }
+        }
+      }
+      result={granted};
+      if(run.cap?.jewelSeed&&coffeeJewelStage(run.stage)){
+        const bosses=nativeJewelReport(run.stage,kills,counts);
+        const discovery=Math.round(1000*Math.min(vP,Math.max(0,Number.isFinite(b.disc)?b.disc:0)));
+        if(run.groupPool)result.jewelReport={bosses,discovery};
+        else{
+          const jewels=nativeBossJewels(run.cap.jewelSeed,!!run.request.easy,bosses,discovery,run.cap.jewelRate);
+          if(Object.keys(jewels).length){creditBossJewels(a,jewels);granted.jewels=jewels}
+        }
+      }
+      break;
     }
     default:fail('unsupported');
   }

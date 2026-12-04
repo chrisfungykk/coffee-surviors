@@ -16,18 +16,21 @@ globalThis.location={href:'http://localhost/',hostname:'localhost',search:'',ori
 Object.defineProperty(globalThis,'navigator',{value:{userAgent:'node',platform:'Linux',hardwareConcurrency:2},configurable:true});
 try {
   const chunks=[];for await(const c of process.stdin)chunks.push(c);
-  const {doc,body,run}=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  const {doc,body,run,talents}=JSON.parse(Buffer.concat(chunks).toString('utf8'));
   if(body.op==='adminCatalog'){
     globalThis.navigator.language='zh-TW';
     const {readFile}=await import('node:fs/promises');
-    body.catalogItems=JSON.parse(await readFile(new URL('../client/assets/manifest.json',import.meta.url),'utf8')).items;
+    const {items,cards}=JSON.parse(await readFile(new URL('../client/assets/manifest.json',import.meta.url),'utf8'));
+    body.catalogItems=items;
+    body.catalogCards=cards;
   }
   const m=await import('../native-engine.mjs');
+  if(talents)m.configureTalents(talents);
   const result=m.nativeTransaction(doc,body,run);
   // On Linux a pipe write is asynchronous; exiting early truncates large saves.
   await new Promise((resolve,reject)=>process.stdout.write(JSON.stringify(result),error=>error?reject(error):resolve()));
   process.exit(0);
 }catch(e){
-  process.stderr.write(['bad','missing','unsupported'].includes(e.message)?e.message:'native');
+  process.stderr.write(['bad','missing','staleTalents','unsupported','loot.monster','loot.drops','loot.card'].includes(e.message)?e.message:'native');
   process.exit(1);
 }

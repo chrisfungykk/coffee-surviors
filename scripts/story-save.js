@@ -55,17 +55,37 @@ function localStorySent(submitted,reply) {
 }
 
 let localSaveProblem=null;
-async function localConfirmCharacter(account,id){
+async function localConfirmCharacter(account,id,name){
   const confirmed=()=>{
     if(se!==account)return false;
     const sent=Kt(account.id).sent;
-    return !!sent&&JSON.parse(JSON.parse(sent)['characters.v1']??'[]').some(c=>c.id===id);
+    return !!sent&&JSON.parse(JSON.parse(sent)['characters.v1']??'[]').some(c=>c.id===id&&(name===undefined||c.name===name));
   };
   if(confirmed())return true;
   // An earlier write may already be in flight without the newly created slot.
   if(xd)await xd;
   if(se===account&&!confirmed())await Ys();
   return confirmed();
+}
+async function localJoinCity(city,character){
+  const account=se;
+  while(ce===city&&se===account){
+    if(!account||Mt()||await localConfirmCharacter(account,character.id,character.name)){
+      if(ce===city&&se===account)city.goOnline(character.name,Yf(character),WA(character));
+      return;
+    }
+    await new Promise(resolve=>window.setTimeout(resolve,3000));
+  }
+}
+let localLootRetry=null;
+function localLootRejection(error,key){
+  const field=error.body?.field;
+  const pending=error.code==='bad';
+  const known=['clock','kills','bad','run','session','intent','authority'];
+  const code=pending&&['loot.seconds','loot.monster','loot.drops','loot.card'].includes(field)?field:known.includes(error.code)?error.code:'rejected';
+  if(pending)localLootRetry={key,after:Date.now()+30000};
+  console.warn('coffee-loot-rejected',{code,pending});
+  return {code,pending};
 }
 function localDeferSoloLoot(operation){
   const meta=Kt(se.id);
@@ -86,6 +106,13 @@ function localStorePending(account,meta){
 }
 function localSettlementProblem(){
   return se&&localSaveProblem?.account===se&&localSaveProblem.run===Kt(se.id).claim?localSaveProblem:null;
+}
+function localSaveDetail(){
+  const problem=localSettlementProblem();
+  if(!problem)return '';
+  const field=/^[a-zA-Z0-9.]{1,48}$/.test(problem.field??'')?' · '+problem.field:'';
+  const reference=/^[0-9a-f]{10}$/.test(problem.reference??'')?' #'+problem.reference:'';
+  return ' (HTTP '+problem.status+field+reference+')';
 }
 async function localWaitForSettlement(limit){
   const deadline=Date.now()+limit;
@@ -109,12 +136,10 @@ async function localWaitForSettlement(limit){
 }
 function localChooseSaveAction(){
   return new Promise(resolve=>{
-    const problem=localSettlementProblem();
-    const field=typeof problem?.field==='string'&&/^[a-zA-Z0-9.]{1,48}$/.test(problem.field)?' · '+problem.field:'';
-    const detail=problem?' (HTTP '+problem.status+field+')':'';
+    const detail=localSaveDetail();
     qe(d("Guardar partida"),"<p>"+d("No se ha podido guardar el botín de tu partida anterior. Si empiezas otra antes, se perdería.")+detail+"</p>",[
       {label:d("Volver a la plaza"),run:()=>resolve(false)},
-      {label:d("Reintentar"),primary:true,run:()=>{Ty=0;resolve(true)}}
+      {label:d("Reintentar"),primary:true,run:()=>{Ty=0;localLootRetry=null;resolve(true)}}
     ]);
     od().then(()=>resolve(false));
   });
