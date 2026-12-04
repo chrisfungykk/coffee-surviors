@@ -12,7 +12,7 @@
 **開發者使用 Git 取得專案：**
 
 ```powershell
-git clone --branch coffee-1.0 --single-branch https://github.com/hauserJr/coffee-surviors.git
+git clone --branch master --single-branch https://github.com/hauserJr/coffee-surviors.git
 ```
 
 Clone 後，在專案資料夾內雙擊 `installer\Coffee-1.0-Setup.exe`，選擇剛才 clone 的專案資料夾。安裝器透過 Git LFS 取得；若 EXE 只有幾百個位元組，請在專案資料夾執行 `git lfs pull`，或使用上面的直接下載連結。
