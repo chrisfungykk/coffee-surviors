@@ -1,5 +1,7 @@
 """Prepare the self-hosted player client and matching server rules."""
 from pathlib import Path
+from contextlib import suppress
+import hashlib
 import re
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -161,4 +163,24 @@ html=html.replace('</body>','<aside id="coffee-bulletin" aria-live="polite" hidd
 write_if_changed(client/'index.html',html)
 write_if_changed(client/'status.json','{"state":"ok"}')
 write_if_changed(client/'sw.js',"self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));")
+# Old releases shipped a second prototype under public/. Remove only known
+# release files whose contents still match. Custom files and links are kept.
+empty_candidates=set()
+retired=(ROOT/'scripts/obsolete-files.sha256').read_text('utf8').splitlines()
+for line in retired:
+    expected,mode,name=line.split(' ',2)
+    path=ROOT/name
+    if not path.is_file() or path.resolve()!=path or ROOT not in path.parents:continue
+    data=path.read_bytes()
+    if mode=='T':data=data.replace(b'\r\n',b'\n')
+    if hashlib.sha256(data).hexdigest()!=expected:continue
+    try:path.unlink()
+    except PermissionError:
+        print('Could not remove obsolete file:',name)
+        continue
+    for parent in path.parents:
+        if parent in (ROOT,ROOT/'scripts'):break
+        empty_candidates.add(parent)
+for folder in sorted(empty_candidates,key=lambda p:len(p.parts),reverse=True):
+    with suppress(OSError):folder.rmdir()
 print('Prepared Coffee 1.0 game client and server rules')
