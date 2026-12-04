@@ -30,6 +30,10 @@ def check_archive(package, embedded):
                 'client/build/coffee-rewards.mjs', 'client/training.css', 'scripts/damage-training.js',
                 'scripts/admin.py', 'scripts/prepare-client.py', 'reference/main.js', 'client/rules.json',
                 'patches/0001_environment.py', 'Start-Coffee.cmd', 'Start-Coffee.ps1', 'Move-Coffee.cmd']
+    skill = '.agents/skills/coffee-game-designer/'
+    required.extend(skill + name for name in (
+        'SKILL.md', 'agents/openai.yaml', 'references/core-rules.md',
+        'references/sea-cave.md', 'references/job-design.md'))
     for name in required:
         assert name in package.namelist(), name
     for name in package.namelist():

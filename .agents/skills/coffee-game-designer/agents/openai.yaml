@@ -1,0 +1,4 @@
+interface:
+  display_name: "Coffee 遊戲設計顧問"
+  short_description: "從玩家的一句構想出發，依現有玩法設計地圖、怪物、首領與新職業"
+  default_prompt: "請用 $coffee-game-designer 幫我設計一張海洞地圖。"

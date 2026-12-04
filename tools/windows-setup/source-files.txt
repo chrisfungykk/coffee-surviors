@@ -1,3 +1,8 @@
+.agents/skills/coffee-game-designer/SKILL.md
+.agents/skills/coffee-game-designer/agents/openai.yaml
+.agents/skills/coffee-game-designer/references/core-rules.md
+.agents/skills/coffee-game-designer/references/job-design.md
+.agents/skills/coffee-game-designer/references/sea-cave.md
 .dockerignore
 .env.example
 .gitattributes
