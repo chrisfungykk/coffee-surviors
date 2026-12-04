@@ -15,19 +15,21 @@ internal static class CoffeeSetup
     {
         return File.Exists(Path.Combine(folder, "Start-Coffee.cmd")) &&
                File.Exists(Path.Combine(folder, "standalone-schema.sql")) &&
-               File.Exists(Path.Combine(folder, "reference", "main.js"));
+               File.Exists(Path.Combine(folder, "reference", "main.js")) &&
+               (File.Exists(Path.Combine(folder, "tools", "windows-setup", "Setup.cs")) ||
+                (File.Exists(Path.Combine(folder, "client", "build", "main-B5fPZH1M.js")) &&
+                 !File.Exists(Path.Combine(folder, "server.py"))));
     }
+
+    private const string InstallerPath = "release/Coffee-1.0-Setup.exe";
 
     private static string SuggestFolder()
     {
-        string path = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-        for (DirectoryInfo d = new DirectoryInfo(path); d != null; d = d.Parent)
-        {
-            if (d.Name.Equals(FolderName, StringComparison.OrdinalIgnoreCase) && IsGame(d.FullName))
-                return d.FullName;
-            string candidate = Path.Combine(d.FullName, FolderName);
-            if (IsGame(candidate)) return candidate;
-        }
+        var directory = new DirectoryInfo(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location));
+        if (IsGame(directory.FullName)) return directory.FullName;
+        if (directory.Name.Equals("release", StringComparison.OrdinalIgnoreCase) &&
+            directory.Parent != null && IsGame(directory.Parent.FullName))
+            return directory.Parent.FullName;
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), FolderName);
     }
 
@@ -54,6 +56,7 @@ internal static class CoffeeSetup
             throw new IOException("請選擇空資料夾，或含有 Start-Coffee.cmd 的既有遊戲目錄。");
         string stage = Destination(root, ".coffee-install-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(stage);
+        var staged = new List<string>();
         var committed = new List<string>();
         bool keepBackup = false;
         try
@@ -68,6 +71,7 @@ internal static class CoffeeSetup
                     string file = Destination(root, rel);
                     if (string.Equals(rel, ".env", StringComparison.OrdinalIgnoreCase) ||
                         rel.StartsWith("var/", StringComparison.OrdinalIgnoreCase) ||
+                        rel.StartsWith("release/", StringComparison.OrdinalIgnoreCase) ||
                         rel.StartsWith(".git/", StringComparison.OrdinalIgnoreCase))
                         throw new InvalidDataException("套件含有使用者資料：" + rel);
                     CheckDirectory(Path.GetDirectoryName(file));
@@ -78,12 +82,24 @@ internal static class CoffeeSetup
                     Directory.CreateDirectory(Path.GetDirectoryName(temp));
                     using (var output = File.Create(temp))
                     using (var input = entry.Open()) input.CopyTo(output);
+                    staged.Add(rel);
                 }
-                foreach (var entry in zip.Entries)
+
+                string source = Assembly.GetExecutingAssembly().Location;
+                string installer = Destination(root, InstallerPath);
+                CheckDirectory(Path.GetDirectoryName(installer));
+                if (!source.Equals(installer, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (entry.Name.Length == 0) continue;
-                    string rel = entry.FullName, temp = Destination(stage, "new/" + rel);
-                    if (!File.Exists(temp)) continue;
+                    if (File.Exists(installer) && (File.GetAttributes(installer) & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("安裝檔指向其他位置：" + installer);
+                    string temp = Destination(stage, "new/" + InstallerPath);
+                    Directory.CreateDirectory(Path.GetDirectoryName(temp));
+                    File.Copy(source, temp);
+                    staged.Add(InstallerPath);
+                }
+                foreach (string rel in staged)
+                {
+                    string temp = Destination(stage, "new/" + rel);
                     string file = Destination(root, rel);
                     Directory.CreateDirectory(Path.GetDirectoryName(file));
                     if (File.Exists(file))

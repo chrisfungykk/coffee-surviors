@@ -574,7 +574,7 @@ def main():
         from functools import lru_cache
         @lru_cache(maxsize=1)
         def catalog():return native({}, {'op':'adminCatalog'})
-        runner=web.AppRunner(admin.application(connect,RULES,catalog),access_log=None)
+        runner=web.AppRunner(admin.application(connect,RULES,catalog,password_hash),access_log=None)
         await runner.setup()
         try:
             await web.TCPSite(runner,os.environ.get('COFFEE_ADMIN_HOST','127.0.0.1'),int(os.environ.get('COFFEE_ADMIN_PORT','8789'))).start()

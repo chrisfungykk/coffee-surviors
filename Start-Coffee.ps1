@@ -24,7 +24,7 @@ function Find-CoffeePython {
 function Resume-AfterRestart {
     $entry = Join-Path $PSScriptRoot 'Start-Coffee.ps1'
     if (!(Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce')) {New-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Force | Out-Null}
-    New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'CoffeeROSetup' -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $entry + '"') -PropertyType String -Force | Out-Null
+    New-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -Name 'CoffeeROSetup-10' -Value ('powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $entry + '"') -PropertyType String -Force | Out-Null
     Write-Host 'Restart Windows to complete setup. Coffee RO will resume after sign-in.'
     exit 3010
 }

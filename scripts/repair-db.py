@@ -40,17 +40,16 @@ class RecoveryError(Exception):pass
 class DockerError(RecoveryError):pass
 
 
-ADMIN_LOGIN='''import http.client,json,os,sys
-conn=http.client.HTTPConnection("127.0.0.1",int(os.environ.get("COFFEE_ADMIN_PORT","8789")),timeout=25)
-try:
-    conn.request("GET","/api/environment",headers={"Authorization":"Bearer "+sys.stdin.read()})
-    reply=conn.getresponse()
-    if reply.status!=200:
-        print("HTTP",reply.status);sys.exit(1)
-    data=json.load(reply)
-    if not all(isinstance(data.get(key),dict) and data[key] for key in ("settings","stages","items")):sys.exit(1)
-    print("ADMIN_LOGIN_OK")
-finally:conn.close()
+ADMIN_ACCESS='''import http.client,json,os,sys
+conn=http.client.HTTPConnection("127.0.0.1",int(os.environ.get("COFFEE_ADMIN_PORT","8789")),timeout=10)
+conn.request("GET","/api/session")
+reply=conn.getresponse()
+if reply.status!=200:sys.exit(1)
+data=json.load(reply)
+if type(data.get("setupRequired")) is not bool or data.get("username") is not None:sys.exit(1)
+conn.request("GET","/api/environment")
+if conn.getresponse().status!=401:sys.exit(1)
+print("ADMIN_ACCESS_OK")
 '''
 
 
@@ -175,13 +174,11 @@ def repair(compose,apply=False,*,rebuild=True):
     match=re.search(r'^COFFEE_WEB_HTTP_OK (\d+)$',health.stdout,re.M)
     if match:print('ENVIRONMENT_PATCHES_VERIFIED='+match.group(1),flush=True)
     web_env=config['services']['web'].get('environment',{})
-    if 'COFFEE_ADMIN_TOKEN' in web_env:
-        login=execute(compose+['exec','-T','web','python','-c',ADMIN_LOGIN],data=web_env['COFFEE_ADMIN_TOKEN'],check=False,timeout=35)
-        if login.returncode or login.stdout.strip()!='ADMIN_LOGIN_OK':
-            if login.stdout.strip()=='HTTP 401':
-                raise RecoveryError('目前後台拒絕這個專案的管理金鑰。設定檔：'+str(ROOT/'.env'))
-            raise RecoveryError('後台無法完成登入或載入副本與裝備資料。設定檔：'+str(ROOT/'.env'))
-        print('ADMIN_LOGIN_VERIFIED=PASS',flush=True)
+    if 'COFFEE_ADMIN_HOST' in web_env or 'COFFEE_ADMIN_TOKEN' in web_env:
+        probe_admin=execute(compose+['exec','-T','web','python','-c',ADMIN_ACCESS],check=False,timeout=35)
+        if probe_admin.returncode or probe_admin.stdout.strip()!='ADMIN_ACCESS_OK':
+            raise RecoveryError('管理後台無法讀取帳號狀態或驗證登入保護。')
+        print('ADMIN_ACCESS_VERIFIED=PASS',flush=True)
     print('WEB_HTTP_AND_DATABASE_HEALTH=PASS',flush=True)
     print('Existing database volume and player records were retained.',flush=True)
     return 0

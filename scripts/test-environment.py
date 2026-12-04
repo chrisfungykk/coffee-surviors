@@ -191,11 +191,54 @@ class Environment(unittest.TestCase):
                 self.assertEqual(app.dispatch('GET','environment',{},'')['settings']['marquee'],'weekend')
             finally:
                 with app.connect() as con:con.execute('DELETE FROM localro.environment_patches WHERE filename=%s',(name,))
+    def test_operator_account_lifecycle(self):
+        username='op'+secrets.token_hex(6)
+        password=secrets.token_urlsafe(16)
+        async def run():
+            with patch.dict(os.environ,COFFEE_ADMIN_TOKEN=''):
+                webapp=admin.application(app.connect,app.RULES,lambda:{},app.password_hash)
+            async def request(method,path,body=None,cookie=None,extra=None):
+                headers={'Host':'127.0.0.1:8789','Content-Type':'application/json',**(extra or {})}
+                if cookie:headers['Cookie']=admin.COOKIE+'='+cookie
+                req=make_mocked_request(method,'/api/'+path,headers=headers,app=webapp)
+                req.json=AsyncMock(return_value=body or {})
+                match=await webapp.router.resolve(req);req._match_info=match
+                return await match.handler(req)
+            credentials={'username':username,'password':password}
+            initial=await request('GET','session')
+            self.assertTrue(json.loads(initial.body)['setupRequired'])
+            self.assertEqual((await request('GET','environment')).status,401)
+            self.assertEqual((await request('POST','setup',credentials,extra={'Host':'example.test'})).status,403)
+            self.assertEqual((await request('POST','setup',credentials,extra={'Origin':'http://other.test'})).status,403)
+            self.assertEqual((await request('POST','setup',{**credentials,'password':'123'})).status,400)
+            created=await request('POST','setup',credentials)
+            self.assertEqual(created.status,200)
+            cookie=created.cookies[admin.COOKIE]
+            self.assertTrue(cookie['httponly']);self.assertEqual(cookie['samesite'],'Strict')
+            self.assertEqual((await request('POST','setup',credentials)).status,409)
+            self.assertEqual((await request('GET','environment',cookie=cookie.value)).status,200)
+            self.assertEqual((await request('POST','logout',cookie=cookie.value)).status,200)
+            self.assertEqual((await request('GET','environment',cookie=cookie.value)).status,401)
+            self.assertEqual((await request('POST','login',{**credentials,'password':'incorrect'})).status,401)
+            login=await request('POST','login',credentials)
+            self.assertEqual(login.status,200)
+            key=login.cookies[admin.COOKIE].value
+            state=json.loads((await request('GET','session',cookie=key)).body)
+            self.assertEqual(state,{'username':username,'setupRequired':False})
+            with app.connect() as con:
+                row=con.execute('SELECT password_hash FROM localro.operator_account WHERE id=1').fetchone()
+                self.assertNotEqual(row['password_hash'],password)
+                con.execute("UPDATE localro.operator_sessions SET expires=now()-interval '1 second' WHERE digest=%s",(admin.digest(key),))
+            self.assertEqual((await request('GET','environment',cookie=key)).status,401)
+        try:asyncio.run(run())
+        finally:
+            with app.connect() as con:con.execute('DELETE FROM localro.operator_account WHERE username=%s',(username,))
+
     def test_operator_http(self):
         async def run():
             token=secrets.token_hex(32)
             with patch.dict(os.environ,COFFEE_ADMIN_TOKEN=token):
-                webapp=admin.application(app.connect,app.RULES,lambda:app.native({},{'op':'adminCatalog'}))
+                webapp=admin.application(app.connect,app.RULES,lambda:app.native({},{'op':'adminCatalog'}),app.password_hash)
             async def request(key):
                 req=make_mocked_request('GET','/api/environment',headers={'Authorization':'Bearer '+key},app=webapp)
                 match=await webapp.router.resolve(req);req._match_info=match
@@ -207,8 +250,8 @@ class Environment(unittest.TestCase):
             self.assertEqual(json.loads(response.body)['cards']['4001'],'波利卡片')
             self.assertEqual(set(json.loads(response.body)['cards']),set(app.RULES['cardIds']))
             with patch.dict(os.environ,COFFEE_ADMIN_TOKEN=''):
-                webapp=admin.application(app.connect,app.RULES,lambda:{})
-            self.assertEqual((await request(token)).status,503)
+                webapp=admin.application(app.connect,app.RULES,lambda:{},app.password_hash)
+            self.assertEqual((await request(token)).status,401)
         asyncio.run(run())
 
 if __name__=='__main__':unittest.main()

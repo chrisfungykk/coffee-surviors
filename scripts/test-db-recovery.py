@@ -136,7 +136,7 @@ print('STARTUP_ACCOUNT_SAVE_RECONNECT=PASS')
 
     def enable_current_build(self):
         config=json.loads(self.file.read_text('utf8'))
-        config['services']['web']['environment']['COFFEE_ADMIN_TOKEN']=secrets.token_hex(32)
+        config['services']['web']['environment']['COFFEE_ADMIN_HOST']='0.0.0.0'
         self.image=self.project+'-web:qa'
         config['services']['web'].update(image=self.image,build={'context':str(ROOT)})
         self.file.write_text(json.dumps(config),'utf8')
@@ -145,7 +145,7 @@ print('STARTUP_ACCOUNT_SAVE_RECONNECT=PASS')
         self.enable_current_build()
         output=io.StringIO()
         with contextlib.redirect_stdout(output):self.assertEqual(tool.startup(self.compose),0)
-        self.assertIn('ADMIN_LOGIN_VERIFIED=PASS',output.getvalue())
+        self.assertIn('ADMIN_ACCESS_VERIFIED=PASS',output.getvalue())
         self.assertNotIn(self.old,output.getvalue())
         self.assertEqual(self.inspect_volume(),self.volume)
         self.assertEqual(self.sql('SELECT count(*) FROM localro.accounts'),'0')

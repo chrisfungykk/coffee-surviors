@@ -1,15 +1,33 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const field=(id,name)=>$(id).elements.namedItem(name);
-let token='',env,page=0,account=null,tab='balance',intent=null;
-const status=(message,error=false)=>{ $('status').textContent=message;$('status').classList.toggle('error',error) };
+let env,page=0,account=null,intent=null,setupMode=false,activePage='';
+const pages={
+  difficulty:['遊戲設定','副本難度'], equipment:['遊戲設定','裝備掉落'], cards:['遊戲設定','卡片掉落'],
+  refine:['遊戲設定','精煉成功率'], broadcast:['伺服器營運','跑馬燈'], players:['伺服器營運','玩家與派發'], patches:['伺服器營運','環境補丁']
+};
+function status(message,error=false){
+  const area=$('console').hidden?$('auth-status'):$('status');
+  area.textContent=message;area.classList.toggle('error',error);
+}
+function showAccess(setup){
+  setupMode=setup;activePage='';env=null;account=null;intent=null;
+  menu(false);$('loading').hidden=true;$('console').hidden=true;$('access').hidden=false;
+  $('login').reset();$('confirm-row').hidden=!setup;field('login','confirmation').disabled=!setup;field('login','confirmation').required=setup;
+  field('login','password').autocomplete=setup?'new-password':'current-password';
+  field('login','password').minLength=setup?8:1;
+  $('access-title').textContent=setup?'建立管理員帳號':'管理員登入';
+  $('access-submit').textContent=setup?'建立帳號並登入':'登入';
+  $('access-note').textContent=setup?'第一次使用，請設定帳號與至少 8 個字的密碼。':'使用這台伺服器的管理員帳號登入。';
+  $('auth-status').textContent='';$('status').textContent='';
+  document.title=$('access-title').textContent+'｜Coffee RO';
+}
 async function api(path,body){
-  const response=await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',headers:{
-    Authorization:'Bearer '+token,...body?{'Content-Type':'application/json'}:{}
-  },body:body?JSON.stringify(body):undefined});
-  if(response.status===401){token='';$('console').hidden=true;$('login').hidden=false;$('logout').hidden=true}
+  const response=await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',
+    headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  if(response.status===401&&!$('console').hidden)showAccess(false);
   const data=await response.json();
-  if(!response.ok)throw Error(data.error||'請求失敗');
+  if(!response.ok){const error=new Error(data.error||'請求失敗');error.status=response.status;throw error}
   return data;
 }
 function submit(id,work){
@@ -43,8 +61,25 @@ function drop(id){
   field(id,'rate').value=rule?.rate??rule??'';
   field(id,'scope').value=rule?.scope??'run';
 }
+function emptyRow(body,text,columns){
+  const cell=body.insertRow().insertCell();cell.colSpan=columns;cell.className='empty';cell.textContent=text;
+}
+function renderLists(){
+  const caps=$('caps-list');caps.replaceChildren();
+  row(caps,['全部副本',env.settings.difficulty==null?'遊戲預設':env.settings.difficulty+' 倍']);
+  for(const [stage,value] of Object.entries(env.settings.stages))row(caps,[env.stages[stage]||stage,value+' 倍']);
+  for(const id of ['drops','cardRates']){
+    const list=$(id+'-list'),catalog=id==='drops'?env.items:env.cards;list.replaceChildren();
+    for(const [item,rule] of Object.entries(env.settings[id])){
+      const name=item+' · '+(catalog[item]||item);
+      const edit=button(name,()=>{field(id,'item').value=name;drop(id);field(id,'rate').focus()});
+      row(list,[edit,rule?.scope==='kill'?'每隻來源怪物':'每場結算',(rule?.rate??rule)+'%']);
+    }
+    if(!list.rows.length)emptyRow(list,'目前全部使用遊戲預設掉落率',3);
+  }
+}
 function render(){
-  cap();drop('drops');drop('cardRates');field('announce','message').value=env.settings.marquee;
+  renderLists();cap();drop('drops');drop('cardRates');field('announce','message').value=env.settings.marquee;
   const grid=document.querySelector('.rates');grid.replaceChildren();
   env.refineDefault.forEach((rate,i)=>{
     const l=document.createElement('label');l.textContent='+'+(i+1)+' (%)';
@@ -71,25 +106,50 @@ async function files(){
     const data=await api('patch?filename='+encodeURIComponent(f.filename));$('source').hidden=false;$('source').textContent=data.content
   }),labels[f.state],f.installedAt||'—']);
 }
-async function select(name){
-  tab=name;
-  for(const el of document.querySelectorAll('section'))el.hidden=el.id!==name;
-  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===name)));
-  if(name==='players')await roster();if(name==='patches')await files();
+function menu(open){
+  $('console').classList.toggle('menu-open',open);$('shade').hidden=!open;$('open-menu').setAttribute('aria-expanded',String(open));
+  if(open)document.querySelector('nav a[aria-current=page]')?.focus();
+}
+$('open-menu').onclick=()=>menu(true);
+$('shade').onclick=()=>{menu(false);$('open-menu').focus()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('console').classList.contains('menu-open'))$('shade').click()});
+async function showConsole(username){
+  env=await api('environment');
+  activePage=location.pathname.split('/')[2]||'difficulty';
+  if(!Object.hasOwn(pages,activePage))activePage='difficulty';
+  const path='/console/'+activePage;
+  if(location.pathname!==path)history.replaceState(null,'',path);
+  const [group,title]=pages[activePage];
+  $('operator').textContent=username;$('group').textContent=group;$('page-title').textContent=title;document.title=title+'｜Coffee RO';
+  document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==activePage);
+  document.querySelectorAll('nav a').forEach(a=>{if(a.pathname===path)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const stages=field('difficulty','stage');stages.replaceChildren(new Option('全部副本',''));
+  Object.entries(env.stages).forEach(([id,name])=>stages.add(new Option(name+' · '+id,id)));
+  for(const catalog of ['items','cards'])$(catalog).replaceChildren(...Object.entries(env[catalog]).map(([id,name])=>new Option(name,id+' · '+name)));
+  render();$('access').hidden=true;$('loading').hidden=true;$('console').hidden=false;status('');
+  if(activePage==='players')await roster();
+  if(activePage==='patches')await files();
+}
+async function boot(){
+  try{
+    const session=await api('session');
+    if(session.username)await showConsole(session.username);else showAccess(session.setupRequired);
+  }catch(e){
+    if(!$('console').hidden){status(e.message,true);return}
+    $('loading').hidden=false;$('loading').firstChild.textContent='無法載入管理後台。';$('retry').hidden=false;
+  }
 }
 submit('login',async()=>{
-  const input=field('login','token');
-  const pasted=input.value.trim();
-  const assignment=/^(?:export\s+)?COFFEE_ADMIN_TOKEN\s*=\s*(.*)$/.exec(pasted);
-  token=assignment?assignment[1].trim().replace(/^(["'])(.*)\1$/,'$2'):pasted;
-  env=await api('environment');input.value='';
-  const s=field('difficulty','stage');s.replaceChildren(new Option('全部副本',''));
-  Object.entries(env.stages).forEach(([id,name])=>s.add(new Option(name+' · '+id,id)));
-  for(const catalog of ['items','cards'])$(catalog).replaceChildren(...Object.entries(env[catalog]).map(([id,name])=>new Option(name,id+' · '+name)));
-  $('console').hidden=false;$('login').hidden=true;$('logout').hidden=false;render();await select('balance');status('');
+  const username=field('login','username').value.trim(),password=field('login','password').value;
+  if(setupMode&&password!==field('login','confirmation').value)throw Error('兩次輸入的密碼不同。');
+  try{
+    const result=await api(setupMode?'setup':'login',{username,password});
+    $('login').reset();await showConsole(result.username);
+  }catch(e){if(e.status===409)await boot();throw e}
 });
-$('logout').onclick=()=>location.reload();
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>select(b.dataset.tab).catch(e=>status(e.message,true)));
+$('logout').onclick=async()=>{try{await api('logout',{});location.replace('/')}catch(e){status(e.message,true)}};
+$('retry').onclick=boot;
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 field('difficulty','stage').onchange=cap;
 const numeric=input=>input.value===''?null:Number(input.value);
 submit('difficulty',()=>{const k=field('difficulty','stage').value,v=numeric(field('difficulty','cap'));return save(k?{stages:{[k]:v}}:{difficulty:v})});
@@ -125,4 +185,6 @@ submit('upload',async()=>{
   const input=field('upload','file'),f=input.files[0];if(f.size>65536)throw Error('檔案超過 64 KiB');
   await api('patches',{filename:f.name,content:await f.text()});input.value='';await files();env=await api('environment');render();status('補丁已安裝');
 });
-setInterval(()=>{if(token&&tab==='players'&&!document.hidden)roster().catch(e=>status(e.message,true))},20000);
+setInterval(()=>{if(env&&activePage==='players'&&!document.hidden)roster().catch(e=>status(e.message,true))},20000);
+
+boot();

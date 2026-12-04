@@ -59,7 +59,7 @@ class Deployment(unittest.TestCase):
             self.assertTrue(path.read_bytes().startswith(old))
             upgraded = path.read_bytes().replace(b'http://localhost:9123', b'https://game.example.org')
             path.write_bytes(upgraded)
-            self.assertEqual(setup.prepare(root)['COFFEE_ADMIN_TOKEN'], local['COFFEE_ADMIN_TOKEN'])
+            self.assertNotIn('COFFEE_ADMIN_TOKEN', setup.prepare(root))
             self.assertEqual(path.read_bytes(), upgraded)
 
     def test_public_and_local_origin(self):

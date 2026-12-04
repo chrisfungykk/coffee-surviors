@@ -75,9 +75,8 @@ def update_file(path,project=None):
     additions = {k:v for k,v in defaults.items() if k not in values}
     if project and 'COMPOSE_PROJECT_NAME' not in values:
         additions['COMPOSE_PROJECT_NAME']=project
-    for key in ('COFFEE_DB_PASSWORD', 'COFFEE_ADMIN_TOKEN'):
-        if key not in values:
-            additions[key] = secrets.token_hex(32)
+    if 'COFFEE_DB_PASSWORD' not in values:
+        additions['COFFEE_DB_PASSWORD'] = secrets.token_hex(32)
     merged = {**values, **additions}
     ports = [int(merged[key]) for key in ('COFFEE_PORT', 'COFFEE_ADMIN_PORT')]
     if not all(1 <= p <= 65535 for p in ports) or len(set(ports)) != 2:
@@ -85,8 +84,6 @@ def update_file(path,project=None):
     ipaddress.IPv4Address(merged['COFFEE_BIND'])
     if not ipaddress.IPv4Address(merged['COFFEE_ADMIN_BIND']).is_loopback:
         raise ValueError('COFFEE_ADMIN_BIND 需要本機回送位址')
-    if len(merged['COFFEE_ADMIN_TOKEN']) < 32:
-        raise ValueError('COFFEE_ADMIN_TOKEN must have at least 32 characters')
     if additions:
         with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
             tmp = Path(out.name)
@@ -122,7 +119,7 @@ def show(values):
         if not ip.startswith('127.'):
             print(f"區網入口　http://{ip}:{values['COFFEE_PORT']}/")
     print(f"管理後台　http://{values['COFFEE_ADMIN_BIND']}:{values['COFFEE_ADMIN_PORT']}/")
-    print(f'管理金鑰檔案　{ROOT / ".env"}（COFFEE_ADMIN_TOKEN）')
+    print('首次開啟管理後台時，請建立管理員帳號與密碼。')
 
 
 if __name__ == '__main__':

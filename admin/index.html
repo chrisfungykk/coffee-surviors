@@ -1,19 +1,71 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Coffee RO｜伺服器管理</title><link rel="stylesheet" href="/assets/admin.css"><script defer src="/assets/admin.js"></script></head>
-<body><header><div><span>Coffee RO</span><h1>伺服器管理</h1></div><button id="logout" hidden>登出</button></header>
-<main><form id="login"><h2>管理員登入</h2><label>管理金鑰<input name="token" type="password" autocomplete="current-password" required></label><p>從啟動此服務的專案 .env 複製 COFFEE_ADMIN_TOKEN。可貼上金鑰或整行設定。</p><button>登入</button></form>
-<p role="status" id="status" aria-live="polite"></p>
-<div id="console" hidden><nav aria-label="管理功能"><button data-tab="balance">副本與掉落</button><button data-tab="broadcast">跑馬燈</button><button data-tab="players">玩家與派發</button><button data-tab="patches">環境補丁</button></nav>
-<section id="balance"><h2>難度上限</h2><p>設定敵人數量、生命、傷害等難度滑桿的上限，於下次進場生效。個別副本設定優先。</p>
-<form id="difficulty"><label>適用副本<select name="stage"></select></label><label>最高倍率<input name="cap" type="number" min="1" max="20" step=".01" placeholder="使用預設"></label><button>儲存上限</button></form>
-<h2>裝備與卡片掉落率</h2><p>每場結算適用於有擊殺、可取得一般戰利品的副本。每項獨立計算，100% 必掉一件，組隊時進入共同分配。選「每隻來源怪物」可改為每擊殺一隻就抽一次。留空恢復原規則。</p>
-<form id="drops"><label>裝備名稱或編號<input name="item" list="items" required></label><label>判定時機<select name="scope"><option value="run">每場結算</option><option value="kill">每隻來源怪物</option></select></label><label>機率 %<input name="rate" type="number" min="0" max="100" step="any" placeholder="原始掉落表"></label><button>儲存裝備掉落率</button></form>
-<form id="cardRates"><label>卡片名稱或編號<input name="item" list="cards" required></label><label>判定時機<select name="scope"><option value="run">每場結算</option><option value="kill">每隻來源怪物</option></select></label><label>機率 %<input name="rate" type="number" min="0" max="100" step="any" placeholder="原始掉落表"></label><button>儲存卡片掉落率</button></form>
-<h2>精煉成功率</h2><form id="refine"><div class="rates"></div><button>儲存精煉率</button></form></section>
-<section id="broadcast" hidden><h2>遊戲跑馬燈</h2><form id="announce"><label>公告文字<textarea name="message" maxlength="240" rows="3"></textarea></label><p>儲存後，線上玩家於 20 秒內收到。清空文字即可下架。</p><button>儲存公告</button></form></section>
-<section id="players" hidden><h2>玩家</h2><p id="counts"></p><form id="search"><label>搜尋帳號<input name="q"></label><button>查詢</button></form><table><thead><tr><th>玩家 ID</th><th>帳號</th><th>連線</th><th>贈禮</th></tr></thead><tbody id="roster"></tbody></table><div class="pager"><button id="prev">上一頁</button><button id="next">下一頁</button></div>
-<form id="gift" hidden><h3 id="recipient"></h3><label>派發內容<select name="kind"><option value="gear">裝備</option><option value="dark_snake_lord">寵物 · 墨蛇君</option></select></label><label>裝備名稱或編號<input name="item" list="items" required></label><label>數量<input name="quantity" type="number" min="1" max="100" value="1" required></label><button>送到遊戲信箱</button></form></section>
-<section id="patches" hidden><h2>補丁資料夾 <code>patches/</code></h2><form id="upload"><label>新增 Python 環境補丁<input name="file" type="file" accept=".py" required></label><button>上傳並套用</button></form><p>依檔名順序安裝，每個版本只執行一次。使用新檔名更新。</p>
-<details><summary>補丁格式範例 · 0002_weekend.py</summary><pre>PATCH = {"stages": {"prontera": 3}, "refine": {"7": 80}}</pre></details>
-<table><thead><tr><th>檔案</th><th>狀態</th><th>安裝時間</th></tr></thead><tbody id="files"></tbody></table><pre id="source" hidden></pre></section>
-<datalist id="items"></datalist><datalist id="cards"></datalist></div></main></body></html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Coffee RO｜伺服器管理</title>
+  <link rel="stylesheet" href="/assets/admin.css?v=accounts2"><script defer src="/assets/admin.js?v=accounts2"></script>
+</head>
+<body>
+<div id="loading" class="loading" role="status">正在連線到管理後台… <button hidden id="retry" type="button">重新連線</button></div>
+<main id="access" class="access" hidden>
+  <div class="access-content"><div class="wordmark">Coffee RO</div>
+    <div class="access-form"><p class="product">伺服器管理</p><h1 id="access-title">管理員登入</h1>
+      <p id="access-note" class="muted"></p>
+      <form id="login"><label>帳號<input name="username" autocomplete="username" required maxlength="32" spellcheck="false"></label>
+        <label>密碼<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>
+        <label id="confirm-row" hidden>確認密碼<input name="confirmation" type="password" autocomplete="new-password" maxlength="128" disabled></label>
+        <p id="auth-status" role="alert" class="error"></p><button id="access-submit" type="submit">登入</button>
+      </form>
+    </div>
+  </div><div class="access-art" aria-hidden="true"></div>
+</main>
+<div id="console" class="shell" hidden>
+  <div class="mobile-bar"><button id="open-menu" aria-controls="sidebar" aria-expanded="false" type="button">☰　選單</button><span>Coffee RO</span></div>
+  <button id="shade" type="button" aria-label="關閉選單" hidden></button>
+  <aside id="sidebar"><div class="brand"><div class="wordmark">Coffee RO</div><p>伺服器管理</p></div>
+    <nav aria-label="管理功能">
+      <div class="nav-group">遊戲設定</div>
+      <a href="/console/difficulty">副本難度</a><a href="/console/equipment">裝備掉落</a><a href="/console/cards">卡片掉落</a><a href="/console/refine">精煉成功率</a>
+      <div class="nav-group">伺服器營運</div>
+      <a href="/console/broadcast">跑馬燈</a><a href="/console/players">玩家與派發</a><a href="/console/patches">環境補丁</a>
+    </nav>
+    <footer><div><small>管理員</small><strong id="operator"></strong></div><button type="button" id="logout">登出</button></footer>
+  </aside>
+  <main id="workspace"><header class="page-heading"><p id="group"></p><h1 id="page-title"></h1></header>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section data-page="difficulty" hidden>
+      <h2>難度上限</h2><p class="help">設定敵人數量、生命與傷害等倍率的上限。個別副本優先，玩家下次進場時套用。</p>
+      <form id="difficulty" class="settings-form"><label>適用副本<select name="stage"></select></label><label>最高倍率<input name="cap" type="number" min="1" max="20" step=".01" placeholder="使用預設"></label><button>儲存上限</button></form>
+      <h2 class="list-title">目前的上限</h2><table><thead><tr><th>適用副本</th><th>最高倍率</th></tr></thead><tbody id="caps-list"></tbody></table>
+    </section>
+    <section data-page="equipment" hidden>
+      <h2>調整裝備掉落率</h2><p class="help">有擊殺的一般副本可按每場結算，或每擊殺一隻來源怪物各抽一次。100% 必掉，組隊時進入共同分配。留空可恢復遊戲預設。</p>
+      <form id="drops" class="settings-form drop-form"><label>裝備名稱或編號<input name="item" list="items" required placeholder="搜尋名稱或編號"></label>
+        <label>判定時機<select name="scope"><option value="run">每場結算</option><option value="kill">每隻來源怪物</option></select></label>
+        <label>機率（%）<input name="rate" type="number" min="0" max="100" step="any" placeholder="遊戲預設"></label><button>儲存掉落率</button></form>
+      <h2 class="list-title">已自訂的裝備</h2><div class="table-wrap"><table><thead><tr><th>裝備</th><th>判定時機</th><th>掉落率</th></tr></thead><tbody id="drops-list"></tbody></table></div>
+    </section>
+<section data-page="cards" hidden>
+      <h2>調整卡片掉落率</h2><p class="help">有擊殺的一般副本可按每場結算，或每擊殺一隻來源怪物各抽一次。100% 必掉，組隊時進入共同分配。留空可恢復遊戲預設。</p>
+      <form id="cardRates" class="settings-form drop-form"><label>卡片名稱或編號<input name="item" list="cards" required placeholder="搜尋名稱或編號"></label>
+        <label>判定時機<select name="scope"><option value="run">每場結算</option><option value="kill">每隻來源怪物</option></select></label>
+        <label>機率（%）<input name="rate" type="number" min="0" max="100" step="any" placeholder="遊戲預設"></label><button>儲存掉落率</button></form>
+      <h2 class="list-title">已自訂的卡片</h2><div class="table-wrap"><table><thead><tr><th>卡片</th><th>判定時機</th><th>掉落率</th></tr></thead><tbody id="cardRates-list"></tbody></table></div>
+    </section>
+    <section data-page="refine" hidden><h2>各階段成功率</h2><p class="help">每個階段可獨立設定 0 至 100%。留空的階段使用欄位顯示的預設機率。</p><form id="refine"><div class="rates"></div><button>儲存精煉率</button></form></section>
+    <section data-page="broadcast" hidden><h2>遊戲公告</h2><p class="help">線上玩家會在儲存後 20 秒內看到公告。清空文字並儲存即可下架。</p><form id="announce"><label>跑馬燈文字<textarea name="message" maxlength="240" rows="4"></textarea></label><button>儲存公告</button></form></section>
+    <section data-page="players" hidden><h2>玩家名單</h2><p id="counts" class="help"></p><form id="search" class="search"><label>搜尋帳號<input name="q" type="search"></label><button>查詢</button></form>
+      <div class="table-wrap"><table><thead><tr><th>玩家 ID</th><th>帳號</th><th>連線</th><th>贈禮</th></tr></thead><tbody id="roster"></tbody></table></div>
+      <div class="pager"><button id="prev">上一頁</button><button id="next">下一頁</button></div>
+      <form id="gift" hidden><h2 id="recipient"></h2><div class="settings-form"><label>派發內容<select name="kind"><option value="gear">裝備</option><option value="dark_snake_lord">寵物 · 墨蛇君</option></select></label><label>裝備名稱或編號<input name="item" list="items" required></label><label>數量<input name="quantity" type="number" min="1" max="100" value="1" required></label><button>送到遊戲信箱</button></div></form>
+    </section>
+    <section data-page="patches" hidden><h2>上傳補丁</h2><p class="help">上傳後依檔名順序套用，每個版本執行一次。更新時請使用新的版本號。</p>
+      <form id="upload" class="settings-form"><label>Python 補丁<input type="file" name="file" accept=".py" required></label><button>上傳並套用</button></form>
+      <details><summary>補丁格式範例</summary><pre>0002_weekend.py
+PATCH = {"stages": {"prontera": 3}, "refine": {"7": 73}}</pre></details>
+      <h2 class="list-title">補丁資料夾 <code>patches/</code></h2><div class="table-wrap"><table><thead><tr><th>檔案</th><th>狀態</th><th>安裝時間</th></tr></thead><tbody id="files"></tbody></table></div><pre id="source" hidden></pre>
+    </section>
+  </main>
+  <datalist id="items"></datalist><datalist id="cards"></datalist>
+</div>
+</body></html>

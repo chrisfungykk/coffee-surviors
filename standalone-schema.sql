@@ -91,3 +91,14 @@ CREATE TABLE IF NOT EXISTS localro.services (
  value jsonb NOT NULL,
  PRIMARY KEY(account,key)
 );
+
+CREATE TABLE IF NOT EXISTS localro.operator_account (
+ id smallint PRIMARY KEY CHECK (id=1),
+ username text NOT NULL,
+ password_hash text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS localro.operator_sessions (
+ digest text PRIMARY KEY,
+ account smallint NOT NULL REFERENCES localro.operator_account(id) ON DELETE CASCADE,
+ expires timestamptz NOT NULL
+);

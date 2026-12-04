@@ -1,63 +1,179 @@
-"""Operator HTTP listener, published only on the host loopback interface."""
+"""Operator console and account setup on the separate administration listener."""
 import asyncio
+from collections import deque
+import hashlib
 import hmac
+import ipaddress
 import os
 from pathlib import Path
+import re
+import secrets
+import time
+
 from aiohttp import web
 from scripts import environment as env
 
-ASSETS=Path(__file__).resolve().parents[1]/'admin'
+ASSETS = Path(__file__).resolve().parents[1] / 'admin'
+COOKIE = 'coffee10_operator'
+SESSION_SECONDS = 12 * 60 * 60
+NO_STORE = {'Cache-Control': 'no-store'}
 
-def application(connect,rules,catalog):
-    token=os.environ.get('COFFEE_ADMIN_TOKEN','')
-    routes=web.RouteTableDef()
 
+def reply(data, status=200):
+    return web.json_response(data, status=status, headers=NO_STORE)
+
+
+def failure(message, status):
+    return reply({'error': message}, status)
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def current_user(con, key):
+    if not key:
+        return None
+    row = con.execute('''SELECT a.username FROM localro.operator_sessions s
+        JOIN localro.operator_account a ON a.id=s.account
+        WHERE s.digest=%s AND s.expires>now()''', (digest(key),)).fetchone()
+    return row['username'] if row else None
+
+
+def new_session(con, username, secure):
+    key = secrets.token_urlsafe(32)
+    con.execute('DELETE FROM localro.operator_sessions WHERE expires<=now()')
+    con.execute('''INSERT INTO localro.operator_sessions(digest,account,expires)
+                   VALUES (%s,1,now() + %s * interval '1 second')''', (digest(key), SESSION_SECONDS))
+    response = reply({'username': username})
+    response.set_cookie(COOKIE, key, path='/api', httponly=True, samesite='Strict',
+                        secure=secure, max_age=SESSION_SECONDS)
+    return response
+
+
+def account_access(con, action, body, key, secure, hash_password):
+    if action == 'session':
+        user = current_user(con, key)
+        exists = con.execute('SELECT id FROM localro.operator_account WHERE id=1').fetchone()
+        return reply({'setupRequired': exists is None, 'username': user})
+    if action == 'logout':
+        if key:
+            con.execute('DELETE FROM localro.operator_sessions WHERE digest=%s', (digest(key),))
+        result = reply({'ok': True})
+        result.del_cookie(COOKIE, path='/api')
+        return result
+    name = body.get('username')
+    password = body.get('password')
+    if not isinstance(name, str) or not isinstance(password, str):
+        return failure('請輸入管理員帳號與密碼。', 400)
+    name = name.strip()
+    if action == 'setup':
+        if not re.fullmatch(r'[\w.-]{3,32}', name) or not 8 <= len(password) <= 128:
+            return failure('帳號需為 3 至 32 個字，可用文字、數字、底線、句點或連字號。密碼需為 8 至 128 個字。', 400)
+        created = con.execute('''INSERT INTO localro.operator_account(id,username,password_hash)
+            VALUES(1,%s,%s) ON CONFLICT(id) DO NOTHING RETURNING username''',
+            (name, hash_password(password))).fetchone()
+        if not created:
+            return failure('管理員已建立，請使用原帳號登入。', 409)
+    else:
+        if len(name) > 32 or len(password) > 128:
+            return failure('帳號或密碼不正確。', 401)
+        operator = con.execute('SELECT username,password_hash FROM localro.operator_account WHERE id=1').fetchone()
+        if not operator:
+            return failure('請先建立管理員。', 409)
+        saved = operator['password_hash']
+        valid = hmac.compare_digest(saved, hash_password(password, saved.split(':', 1)[0]))
+        if not valid or name != operator['username']:
+            return failure('帳號或密碼不正確。', 401)
+    return new_session(con, name, secure)
+
+
+def loopback_host(host):
+    if host == 'localhost':
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def application(connect, rules, catalog, hash_password):
+    token = os.environ.get('COFFEE_ADMIN_TOKEN', '')
+    attempts = deque()
+    routes = web.RouteTableDef()
+
+    @routes.get('/console/{page:difficulty|equipment|cards|refine|broadcast|players|patches}')
     @routes.get('/')
     async def index(request):
-        return web.FileResponse(ASSETS/'index.html',headers={'Cache-Control':'no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'"})
+        return web.FileResponse(ASSETS/'index.html', headers={
+            **NO_STORE, 'X-Frame-Options': 'DENY', 'Content-Security-Policy':
+            "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
 
-    @routes.route('*','/api/{action}')
+    @routes.get('/scene.jpg')
+    async def scene(request):
+        return web.FileResponse(ASSETS.parent/'client/assets/stages/prontera.jpg')
+
+    @routes.route('*', '/api/{action}')
     async def api(request):
-        expected='Bearer '+token
-        supplied=request.headers.get('Authorization','')
-        if len(token)<32:
-            return web.json_response({'error':'後台尚未載入管理金鑰，請從 1.0 專案重新執行 Start-Coffee。'},status=503)
-        if not hmac.compare_digest(expected.encode(),supplied.encode()):
-            return web.json_response({'error':'管理金鑰與目前執行的後台不符。請使用啟動此服務的專案 .env 中的 COFFEE_ADMIN_TOKEN。'},status=401)
-        origin=request.headers.get('Origin')
-        if origin and origin!=f'{request.scheme}://{request.host}':
-            raise web.HTTPForbidden()
-        action=request.match_info['action']
+        action = request.match_info['action']
+        origin = request.headers.get('Origin')
+        if origin and origin != f'{request.scheme}://{request.host}':
+            return failure('來源不符。', 403)
+        if request.method == 'POST' and request.content_type != 'application/json':
+            return failure('需要 JSON 請求。', 415)
+        if action in ('session', 'login', 'logout', 'setup'):
+            if request.method != ('GET' if action == 'session' else 'POST'):
+                return failure('不支援此操作。', 405)
+        if action == 'setup':
+            if not loopback_host(request.url.host) or any(
+                h in request.headers for h in ('Forwarded','X-Forwarded-For','X-Forwarded-Host')):
+                return failure('請從主機的 localhost 後台建立第一個管理員帳號。', 403)
+        if action in ('setup','login'):
+            now = time.monotonic()
+            while attempts and attempts[0] <= now - 60:
+                attempts.popleft()
+            if len(attempts) >= 12:
+                return failure('嘗試次數過多，請稍後再試。', 429)
+            attempts.append(now)
+        supplied = request.headers.get('Authorization', '')
+        legacy = len(token) >= 32 and hmac.compare_digest(('Bearer '+token).encode(), supplied.encode())
+        key = request.cookies.get(COOKIE)
         try:
-            body=await request.json() if request.method=='POST' else {}
-            if not isinstance(body,dict): raise env.Invalid('需要 JSON 物件')
+            body = await request.json() if request.method == 'POST' else {}
+            if not isinstance(body, dict):
+                return failure('需要 JSON 物件。', 400)
             def execute():
                 with connect() as con:
+                    if action in ('session','login','logout','setup'):
+                        return account_access(con, action, body, key, request.secure, hash_password)
+                    if not legacy and not current_user(con, key):
+                        return failure('請登入管理後台。', 401)
                     if request.method=='GET':
                         if action=='environment':
-                            return {**env.read(con),**catalog(),'refineDefault':env.REFINE}
+                            return reply({**env.read(con),**catalog(),'refineDefault':env.REFINE})
                         if action=='players':
                             page=int(request.query.get('page',0))
                             if not 0<=page<=100000:raise env.Invalid('頁碼無效')
-                            return env.players(con,request.query.get('q','')[:80],page)
-                        if action=='patches':return {'folder':'patches/','files':env.patches(con)}
+                            return reply(env.players(con,request.query.get('q','')[:80],page))
+                        if action=='patches':return reply({'folder':'patches/','files':env.patches(con)})
                         if action=='patch':
                             name=request.query.get('filename','')
                             if name not in {p['filename'] for p in env.patches(con) if p['state']!='missing'}:raise web.HTTPNotFound()
-                            return {'content':(env.PATCHES/name).read_text('utf-8-sig')}
+                            return reply({'content':(env.PATCHES/name).read_text('utf-8-sig')})
                     if request.method=='POST':
                         if action=='environment':
                             if type(body.get('revision')) is not int:raise env.Invalid('請重新載入設定版本')
-                            return env.update(con,body.get('changes'),rules,body['revision'])
-                        if action=='gifts':return env.gift(con,body,rules)
+                            return reply(env.update(con,body.get('changes'),rules,body['revision']))
+                        if action=='gifts':return reply(env.gift(con,body,rules))
                         if action=='patches':
                             if not isinstance(body.get('content'),str):raise env.Invalid('缺少補丁內容')
-                            return {'folder':'patches/','files':env.install_patches(con,rules,(body.get('filename'),body['content'].encode('utf8')))}
+                            return reply({'folder':'patches/','files':env.install_patches(con,rules,(body.get('filename'),body['content'].encode('utf8')))})
                     raise web.HTTPNotFound()
-            return web.json_response(await asyncio.to_thread(execute),headers={'Cache-Control':'no-store'})
+            return await asyncio.to_thread(execute)
         except (ValueError,UnicodeError) as exc:
-            return web.json_response({'error':str(exc)},status=400)
-    app=web.Application(client_max_size=256*1024)
+            return failure(str(exc),400)
+
+    app = web.Application(client_max_size=256*1024)
     app.add_routes(routes)
     app.router.add_static('/assets',ASSETS,show_index=False)
     return app
