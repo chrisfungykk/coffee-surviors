@@ -1,11 +1,11 @@
 # 咖啡版 RO 1.0
 **版本：**`coffee-1.0` 是含管理後台、裝備／卡片掉率、精煉、公告、派裝與寵物贈禮，以及最新遊戲修正的完整 1.0 分支。
-**Windows 下載：**[一鍵安裝／更新 EXE](https://github.com/hauserJr/coffee-surviors/releases/latest/download/Coffee-1.0-Setup.exe)；[完整 ZIP](https://github.com/hauserJr/coffee-surviors/releases/latest/download/Coffee-1.0.zip)。發布頁標示對應提交與 SHA-256，兩個檔案從同一提交產生。
+**Windows 完整專案：** [下載 1.0 原始碼及啟動器](https://github.com/hauserJr/coffee-surviors/archive/refs/heads/coffee-1.0.zip)。
 **取得原始碼：**`git clone --branch coffee-1.0 --single-branch https://github.com/hauserJr/coffee-surviors.git`。此分支直接包含後台與啟動器，不需要從 master 另外複製檔案。
 
 ## 啟動與更新
 
-Windows 可雙擊 `Coffee-1.0-Setup.exe` 安裝或更新。安裝程式會顯示目標資料夾，已有架設時選原本含 `Start-Coffee.cmd` 的專案根目錄。確認後會保留原有 `.env` 和自訂補丁、更新遊戲，並啟動同一個 `Start-Coffee.cmd`。使用完整 ZIP 的方式如下。
+Windows 首次使用請解壓完整專案，雙擊專案裡的 `var/release/Coffee-1.0-Setup.exe`。視窗會顯示依賴檢查與安裝進度，再由同目錄專案的 `Start-Coffee.cmd` 建置並啟動遊戲與管理後台。更新時先同步 `coffee-1.0` 分支的原始碼，再雙擊同一顆 EXE。
 
 解壓縮完整專案。Windows 雙擊 `Start-Coffee.cmd`，macOS 雙擊 `Start-Coffee.command`。同一個入口會檢查 Python、Docker 和現有資料庫，缺少相依軟體時啟動安裝，重建遊戲，套用資料庫結構及環境補丁。首次安裝需要可下載套件的網路。系統要求同意安裝或重新開機時依提示操作。
 

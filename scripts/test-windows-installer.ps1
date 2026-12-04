@@ -1,4 +1,4 @@
-# Exercise the distributed CMD entry point with disposable dependency executables.
+﻿# Exercise the distributed CMD entry point with disposable dependency executables.
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $temp=Join-Path ([IO.Path]::GetTempPath()) ('coffee-installer-test-'+[guid]::NewGuid().ToString('N'))
@@ -10,16 +10,17 @@ try {
     Copy-Item -LiteralPath (Join-Path $root 'Start-Coffee.cmd'),(Join-Path $root 'Start-Coffee.ps1') -Destination $project
     # Windows may repopulate these special folders when starting PowerShell.
     # Set them inside the child, before running the production bootstrap logic.
-    $fixture=Join-Path $project 'Start-Coffee.ps1'
+    $testScripts=Join-Path $project 'scripts'
+    New-Item -Type Directory -Path $testScripts | Out-Null
+    $fixture=Join-Path $testScripts 'windows-environment.ps1'
+    Copy-Item -LiteralPath (Join-Path $root 'scripts/windows-environment.ps1') -Destination $fixture
     $source=[IO.File]::ReadAllText($fixture)
-    $marker='param([switch]$Transfer)'
-    if (!$source.StartsWith($marker)) {throw 'Launcher parameter declaration changed'}
     $machine=@'
 $env:ProgramFiles=Join-Path $env:COFFEE_TEST_MACHINE 'programs'
 $env:LOCALAPPDATA=Join-Path $env:COFFEE_TEST_MACHINE 'local'
 $env:USERPROFILE=Join-Path $env:COFFEE_TEST_MACHINE 'profile'
 '@
-    [IO.File]::WriteAllText($fixture,$source.Insert($marker.Length,[Environment]::NewLine+$machine+[Environment]::NewLine))
+    [IO.File]::WriteAllText($fixture,($machine+[Environment]::NewLine+$source),(New-Object Text.UTF8Encoding($true)))
     $env:COFFEE_TEST_MACHINE=$temp
     $code=@'
 using System;
@@ -65,6 +66,15 @@ class Stub {
         if ($LASTEXITCODE) {throw "Existing install failed ($LASTEXITCODE)"}
         $calls=Get-Content -LiteralPath $env:COFFEE_TEST_LOG -Raw
         if ($calls -match 'winget install' -or $calls -notmatch 'repair-db\.py --startup') {throw "Unexpected upgrade flow: $calls"}
+        $releaseDir = Join-Path $project 'var/release'
+        New-Item -Type Directory -Path $releaseDir | Out-Null
+        Copy-Item -LiteralPath (Join-Path $root 'var/release/Coffee-1.0-Setup.exe') -Destination $releaseDir
+        New-Item -Type File -Path (Join-Path $project 'standalone-schema.sql') | Out-Null
+        [IO.File]::WriteAllText($env:COFFEE_TEST_LOG,'')
+        & $cmd /d /c 'var\release\Coffee-1.0-Setup.exe <nul'
+        if ($LASTEXITCODE) {throw "Project EXE failed ($LASTEXITCODE)"}
+        $calls=Get-Content -LiteralPath $env:COFFEE_TEST_LOG -Raw
+        if ($calls -match 'winget install' -or ([regex]::Matches($calls,'--check-engine')).Count -ne 1 -or $calls -notmatch '(?s)--check-engine.*--upgrade.*prepare-client\.py.*--startup.*--show') {throw "Unexpected EXE flow: $calls"}
     } finally {Pop-Location}
     Write-Output 'PASS double-click CMD path: absent Python and Docker installed in order, second start reuses them and upgrades'
 } finally {

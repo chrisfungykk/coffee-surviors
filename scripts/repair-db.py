@@ -94,8 +94,10 @@ def startup(compose):
     # Build before probing: a fresh installation has no web image yet. Bring up
     # only the database until its persisted credentials have been verified.
     target_config(compose)
+    print('  正在建置此專案的 Docker 映像。',flush=True)
     print('STARTUP_BUILDING_CURRENT_WEB',flush=True)
     execute(compose+['build','web'],timeout=600)
+    print('  映像建置完成，等待 PostgreSQL 就緒。',flush=True)
     print('STARTUP_WAITING_FOR_DATABASE',flush=True)
     execute(compose+['up','-d','--wait','--wait-timeout','90','db'],timeout=120)
     return repair(compose,True,rebuild=False)
@@ -113,6 +115,7 @@ def repair(compose,apply=False,*,rebuild=True):
         or len(mounts)!=1 or mounts[0].get('Type')!='volume' or mounts[0].get('Name')!=expected_volume):
         raise RecoveryError('Existing database volume does not match this project; no password changed.')
     print('PROJECT_AND_EXISTING_VOLUME=VERIFIED',flush=True)
+    print('  正在驗證資料卷與資料庫登入。',flush=True)
     state=probe(compose)
     print('CONFIGURED_DATABASE_AUTH='+('PASS' if state=='ok' else 'PASSWORD_MISMATCH'),flush=True)
     if not apply:
@@ -156,11 +159,13 @@ def repair(compose,apply=False,*,rebuild=True):
             raise RecoveryError('Synchronization failed; original credential was restored. Database rows were not changed.') from None
         print('DATABASE_CREDENTIAL_SYNC=PASS',flush=True)
     try:
+        print('  正在啟動遊戲與管理後台服務。',flush=True)
         execute(compose+['up','-d','--no-deps',*(['--build'] if rebuild else []),'--force-recreate','--timeout','45','web'],timeout=300)
     except DockerError:
         raise
     except Exception:
         raise RecoveryError('Database authentication is valid, but the web rebuild/start failed. Keep .env and the private backup; inspect Start-Coffee output.') from None
+    print('[6/6] 驗證遊戲、管理後台與環境補丁',flush=True)
     for _ in range(20):
         health=execute(compose+['exec','-T','web','python','-c',HEALTH],check=False,timeout=10)
         if health.returncode==0 and 'COFFEE_WEB_HTTP_OK' in health.stdout:break

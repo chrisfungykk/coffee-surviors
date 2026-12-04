@@ -1,4 +1,4 @@
-var/
+/var/*
 .env
 .env.*
 !.env.example
@@ -7,3 +7,6 @@ __pycache__/
 .godot/
 native-engine.mjs
 release/
+!/var/release/
+/var/release/*
+!/var/release/Coffee-1.0-Setup.exe

@@ -4,12 +4,14 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import shutil
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 INDEX = 'tools/windows-setup/source-files.txt'
+LAUNCHER = 'var/release/Coffee-1.0-Setup.exe'
 
 
 def make_archive(path):
@@ -23,7 +25,7 @@ def make_archive(path):
         rel = Path(name)
         if rel.is_absolute() or '..' in rel.parts or not rel.parts:
             raise ValueError(f'Invalid source path: {name}')
-        if rel.parts[0] in {'var', 'release', '.git'} or (
+        if (rel.parts[0] == 'var' and name != LAUNCHER) or rel.parts[0] in {'release', '.git'} or (
             rel.name == '.env' or rel.name.startswith('.env.') and rel.name != '.env.example'
         ):
             raise ValueError(f'Private file listed as source: {name}')
@@ -42,27 +44,41 @@ def make_archive(path):
         archive.writestr(INDEX, '\n'.join(name for name, _ in files) + '\n')
 
 
-def build(output):
-    output.mkdir(parents=True, exist_ok=True)
+def compile_launcher():
     tools = Path(os.environ['WINDIR']) / 'Microsoft.NET'
     compiler = next((tools / folder / 'v4.0.30319' / 'csc.exe' for folder in ('Framework64', 'Framework')
                      if (tools / folder / 'v4.0.30319' / 'csc.exe').is_file()), None)
     if compiler is None:
-        raise SystemExit('The .NET Framework C# compiler is required to build this installer.')
+        raise SystemExit('The .NET Framework C# compiler is required to rebuild the launcher.')
+    launcher = ROOT / LAUNCHER
+    launcher.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=launcher.parent) as folder:
+        binary = Path(folder) / launcher.name
+        subprocess.run([str(compiler), '/nologo', '/target:exe', '/optimize+', '/codepage:65001',
+                        '/out:' + str(binary), str(ROOT / 'tools/windows-setup/Setup.cs')], check=True)
+        binary.replace(launcher)
+    print(launcher)
+
+
+def build(output):
+    output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as folder:
-        zip_path = Path(folder) / 'Coffee-1.0.zip'
-        exe_path = Path(folder) / 'Coffee-1.0-Setup.exe'
-        make_archive(zip_path)
-        subprocess.run([str(compiler), '/nologo', '/target:winexe', '/optimize+', '/codepage:65001',
-                        '/reference:System.IO.Compression.dll', '/reference:System.Windows.Forms.dll',
-                        '/resource:' + str(zip_path) + ',coffee.zip', '/out:' + str(exe_path),
-                        str(ROOT / 'tools/windows-setup/Setup.cs')], check=True)
-        for path in (zip_path, exe_path):
+        archive = Path(folder) / 'Coffee-1.0.zip'
+        make_archive(archive)
+        binary = Path(folder) / Path(LAUNCHER).name
+        with ZipFile(archive) as package, package.open(LAUNCHER) as source, binary.open('wb') as dest:
+            shutil.copyfileobj(source, dest)
+        for path in (archive, binary):
             path.replace(output / path.name)
             print(output / path.name)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--launcher-only', action='store_true', help='Recompile the tracked project launcher')
     parser.add_argument('output', nargs='?', type=Path, default=ROOT / 'release')
-    build(parser.parse_args().output.resolve())
+    args = parser.parse_args()
+    if args.launcher_only:
+        compile_launcher()
+    else:
+        build(args.output.resolve())

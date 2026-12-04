@@ -9527,6 +9527,7 @@ scripts/test-transfer.py
 scripts/test-vault-encoding.mjs
 scripts/test-windows-installer.ps1
 scripts/transfer-ui.py
+scripts/windows-environment.ps1
 standalone-schema.sql
 standalone.py
 tools/character-transfer/app.js
@@ -9537,4 +9538,5 @@ tools/windows-setup/Setup.cs
 tools/windows-setup/build-release.py
 tower.py
 transfer_archive.py
+var/release/Coffee-1.0-Setup.exe
 咖啡_玩家搬家教學.html

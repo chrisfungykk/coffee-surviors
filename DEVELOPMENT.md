@@ -8,17 +8,14 @@
 | 裝備／卡片掉落與精煉 | `party_loot.roll→native-api:loot` 與 refine 讀取同一環境設定；收據／背包同一交易 | run/kill 判定、普通／組隊及重送不重發；塔／挑戰維持本身獎勵 | environment 9項、party-expedition、loot HTTP回歸 |
 | 後台派裝／寵物→玩家信箱 | `environment.gift` 的唯一 request_id→localro.gifts→mailbox→既有 op 收據與帳號版本 | 他帳號不得領取；同一派送及領取重送不重發；既有寵物親密與配件保留 | environment、backend-integration 並發案例、實際 admin UI |
 | 舊資料庫啟動升級 | `Start-Coffee→setup-environment --upgrade→repair-db --startup→standalone-schema.sql` | 保留既有 .env、Compose project、資料卷及帳號/收據；新表/欄位可重入；管理後台只發布到 loopback | test-deployment、backend-integration 的獨立舊 schema DB、乾淨 clone 啟動 |
-| 發布與安裝 | coffee-1.0 的 Git HEAD→git archive→EXE內嵌ZIP→--extract | 分支、ZIP、EXE同一來源；含 admin/scripts/patches；不含私人資料或舊 public 原型 | test-release-package、fresh-clone 驗收 |
+| 發布與啟動 | coffee-1.0 → git archive → 完整專案 ZIP | ZIP 內附已提交的小型 EXE，建置使用專案當下原始碼 | test-release-package、fresh-clone 驗收 |
 **原型與暫存清理：**`scripts/obsolete-files.sha256` 指定既有舊原型；`prepare-client.py` 只移除內容雜湊仍吻合且不是連結的檔案，保留自訂檔。舊 `public/`、原型 server/game/db/schema 與過期產生器不再混入來源 ZIP。安裝測試、打包暫存與重複發布工作區在驗證後移除；`.env`、私有存檔、實際資料庫、遷移／搬家備份及自訂補丁保留。
 **已取得的證據：**完整來源的 environment 9項、deployment 5項、後台真實 HTTP／並發派送及舊 schema 升級3項、組隊結算1項、Node pipe4項、搬家診斷11項、保存權威4項、一般掉落3項與劇情8項通過。實際管理 UI 驗登入、難度、裝備／卡片設定、公告、派發、領取與補丁內容；原版塔實際瀏覽器138個檢查碼接受，活動香關窗恢復通過。20項遊戲回歸初次只有難度拒絕狀態碼沿用舊400而失敗：正式後台契約是409/difficultyLimit，已改為精確驗該碼，其餘非法輸入仍400；此不是放寬接受非法難度。最終 clone 與包體結果由私人 `var` 證據記錄，不把未執行列為PASS。
-**發布順序與回復：**提交與推送完整來源，從 GitHub 乾淨 clone 驗真正啟動入口及兩個 HTTP 服務，再由同一 HEAD 重建 EXE/ZIP、驗空目錄及更新保留、上傳與核對 SHA-256。舊缺後台包撤回公開下載；失敗不發新成功聲明。資料庫僅增量表／欄位，不刪玩家資料；回復使用對應舊提交與既有資料卷，不能為版本切換重建玩家。管理 .env 金鑰不得寫入普通日誌或 Git。
+**發布：**啟動器來源變更時，先執行 `python tools/windows-setup/build-release.py --launcher-only`，將產生的 EXE 與原始碼放在同一提交。從該提交執行 `python tools/windows-setup/build-release.py` 建立發布包。
 **漏測修正：**之前只確認發布副本的 Git 狀態，未比對正式 1.0 主目錄與安裝器；只測解壓也無法發現缺後台。新增包體必要檔檢查（已在舊EXE重現缺 admin/index.html），並以乾淨 clone 實際啟動驗收補入口。此發布檢查尚未接 GitHub CI，仍由發布代理依本手冊執行。
 
 ## Windows 安裝／更新發布（2026-12-04）
-**來源與產生物：**`tools/windows-setup/Setup.cs` 是既有安裝器來源；`build-release.py` 對目前已提交 HEAD 執行 `git archive`，將同一 ZIP 作為 `coffee.zip` 內嵌資源編譯成 EXE。`var/release/` 是產生物目錄，Git 忽略此處；EXE 超過一般 Git 單檔限制，需上傳 GitHub Releases。README 提供下載入口。標籤應指向建置的 HEAD，ZIP 註記、核心來源及 SHA-256 都要一致。
-**玩家流程：**雙擊 → 選擇空目錄或既有遊戲根目錄 → 暫存解壓 → 檔案替換／失敗回復 → `Start-Coffee.cmd`。保留 `.env`、`var/`、`.git/` 及既有補丁；套件不得攜帶私人資料。`--extract <隔離目錄>` 只解壓、不啟動遊戲，供驗收使用。
-**最小驗證：**`scripts/test-release-package.py --exe <exe> --zip <zip>` 檢查 ZIP 與內嵌來源提交、檔案校驗及私人路徑，再以真正 EXE 於隔離空目錄安裝、修改程式後重入更新，核對來源復原及 `.env`／var／自訂補丁保持不變。這不代表已在新電腦實際安裝 Docker／WSL，也不以解壓成功當遊戲流程成功；遊戲驗收沿用前節。
-**前次漏項：**推送原始碼時未將 `var/release` 視為獨立發布產物，也未納入安裝器來源；舊 EXE 內嵌較早提交。補進打包來源後從目前分支 HEAD 重建，避免上傳與修正版本不同的安裝包。發布附檔須與源碼推送分別核對；本段規則未接 CI，自動檢查仍須由發布者執行。
+**啟動與驗證：**專案內的 `var/release/Coffee-1.0-Setup.exe` 顯示進度並檢查 Python、WSL、Docker，環境就緒後呼叫專案的 `Start-Coffee.cmd` 建置目前版本。使用 `scripts/test-release-package.py --exe <exe> --zip <zip>` 驗證發布檔、路徑選擇、步驟輸出、失敗終止與既有檔案保留。
 
 ## 1.0 遊戲流程驗證與本輪修正（2026-12-03）
 **版本與權威：**本輪以 `coffee-1.0` 基準 `3476d4cd374ac6f7799952712fb8167947302c63` 加工作目錄差異驗證。原版規則來源是 `reference/main.js` 及 `client/build/soul_linker-JI7_ZzFw.js`；`scripts/prepare-client.py` 產生 `client/build/main-B5fPZH1M.js` 和忽略的 `native-engine.mjs`。PostgreSQL `localro.accounts.doc` 是持久權威，前端及原生引擎中的背包是投影。本節的真實符號屬於 1.0；後文舊紀錄中的壓縮符號及 build 路徑不得直接用來修改此版本。

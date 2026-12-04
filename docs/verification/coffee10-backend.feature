@@ -9,5 +9,5 @@ Feature: 完整1.0後台與同版安裝
     Then 玩家看見公告且禮物只領取一次並可保存重登
   Scenario: 發布包與私人資料保留
     Given EXE與ZIP來自相同分支提交
-    When 安裝並更新隔離目錄
-    Then 包含後台且保留原設定與存檔並拒絕不相關目錄
+    When 從隔離專案執行 EXE 並使用 Start-Coffee.cmd 建置目前原始碼
+    Then 顯示啟動進度、保留原設定與存檔，找不到專案時顯示錯誤
