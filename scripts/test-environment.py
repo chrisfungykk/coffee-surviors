@@ -44,6 +44,45 @@ class Environment(unittest.TestCase):
         key=uuid.uuid4().hex
         self.call('run',dict(stage=stage,char=self.cid,key=key,mult=mult))
         return key
+    def test_geffen_jewel_rate_snapshot(self):
+        stage='goblin_throne'
+        with app.connect() as con:previous=env.read(con)['settings']['rewardRules'].get(stage)
+        try:
+            self.configure(rewardRules={stage:{'boss.emerald':{'normalRate':0}}})
+            stopped=self.trip(stage=stage)
+            self.configure(rewardRules={stage:{'boss.emerald':{'normalRate':100}}})
+            guaranteed=self.trip(stage=stage)
+            for key,total in [(stopped,0),(guaranteed,3)]:
+                result=self.call('op',dict(op='loot',key=key,kills={'goblin_king_t':1},secs=0,dr={}))
+                self.assertEqual(sum(result['granted'].get('jewels',{}).values()),total)
+        finally:self.configure(rewardRules={stage:previous})
+
+    def test_stage_monster_snapshot_and_native_drops(self):
+        self.configure(stageMonsters={'prontera':['zombie']})
+        try:
+            key=self.trip()
+            self.configure(stageMonsters={'prontera':None})
+            body=dict(op='loot',key=key,secs=1,kills={'zombie':2},dr={'zombie':[2,1]})
+            result=self.call('op',body)['granted']
+            self.assertEqual(result['cards'],[4038])
+            self.assertEqual(len(result['gear']),2)
+            self.assertTrue(all(item['itemId'] in {2212,2608} for item in result['gear']))
+            self.assertEqual(self.call('op',body)['granted'],result)
+            with self.assertRaises(app.Reject) as rejection:self.call('op',body|{'key':self.trip()})
+            self.assertEqual(rejection.exception.body.get('field'),'loot.monster')
+        finally:self.configure(stageMonsters={'prontera':None})
+
+    def test_talent_setting_validation(self):
+        node='mage.1.energy_coat';parent='mage.1.coldbolt_dmg'
+        self.configure(talents={node:dict(requires=[dict(id=parent,rank=2)],points=1,maxRank=8,values={'stat.damageReduction':0.27})})
+        try:
+            rule=self.call('environment',{},'GET')['settings']['talents'][node]
+            self.assertEqual(rule['requires'],[dict(id=parent,rank=2)])
+            for invalid in ({'maxRank':0},{'values':{'unused':1}},{'requires':[dict(id=node,rank=1)]}):
+                with self.assertRaises(env.Invalid):self.configure(talents={node:invalid})
+            with self.assertRaises(env.Invalid):self.configure(talents={parent:{'maxRank':1}})
+        finally:self.configure(talents={node:None})
+
     def test_difficulty_and_loot(self):
         self.configure(difficulty=2,stages={'prontera':3})
         self.trip(3)

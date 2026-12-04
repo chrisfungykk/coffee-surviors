@@ -18,6 +18,8 @@ for await(const line of lines){
   try {
     const b=JSON.parse(line);let reply;
     if(b.op==='start'){
+      engine.configureTalents(b.talents??{});
+      engine.configureDungeonRewards(b.rewardRules??{});
       info=engine.nativeTowerInfo(b.doc,b.char);if(!info.eligible||!finiteInt(b.wave,1,info.max))throw Error('locked');
       game=engine.nativeTower(b.doc,b.char,b.seed,map,b.wave,sheets,effects);reply={info};
     }else if(b.op==='in'){

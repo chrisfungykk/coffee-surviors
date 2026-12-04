@@ -82,4 +82,21 @@ class LootContracts(unittest.TestCase):
         status,other=self.call('register',dict(name='lootqa'+secrets.token_hex(4),password=secrets.token_hex(16),doc={}))
         self.assertEqual(status,200);self.assertEqual(self.call('op',body,other['token'])[0],403)
 
+    def test_04_geffen_boss_jewels_in_account_and_replay(self):
+        stages=[('geffen',['gef_argiope','kobold_axe','kobold_hammer','kobold_mace','kobold_leader'],3),
+                ('goblin_camp',['goblin_leader','goblin_king'],2),('goblin_throne',['goblin_king_t'],3)]
+        for stage,bosses,count in stages:
+            with self.subTest(stage=stage):
+                before=json.loads(self.snapshot()['doc']['account.v1']).get('jewels',{})
+                body=dict(op='loot',key=self.start(stage),secs=0,kills=dict.fromkeys(bosses,1),dr={})
+                status,reply=self.call('op',body,self.token)
+                self.assertEqual(status,200,reply)
+                granted=reply['granted']['jewels'];self.assertEqual(sum(granted.values()),count)
+                expected=dict(before)
+                for key,n in granted.items():expected[key]=expected.get(key,0)+n
+                self.assertEqual(json.loads(reply['doc']['account.v1'])['jewels'],expected)
+                status,replay=self.call('op',body,self.token)
+                self.assertEqual(status,200);self.assertTrue(replay['again'])
+                self.assertEqual(replay['doc'],reply['doc']);self.assertEqual(replay['granted'],reply['granted'])
+
 if __name__=='__main__':unittest.main(verbosity=2)

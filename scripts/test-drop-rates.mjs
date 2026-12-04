@@ -40,5 +40,23 @@ for(const [random,expected] of [[0.24999,1],[0.25,0]]){
   assert.equal(granted.cards.length,expected);
   assert.equal(granted.gear.length,expected);
 }
+for(let quality=0;quality<6;quality++){
+  for(const scope of ['run','kill']){
+    const granted=settle({kills:{poring:3},dr:{}},{dropRates:{1202:{rate:100,scope,quality}}},seeded());
+    assert.equal(granted.gear.length,scope==='run'?1:3);
+    assert.ok(granted.gear.every(i=>i.itemId===1202&&i.quality===quality));
+    const gift=nativeTransaction({}, {op:'adminGiftGear',item:1202,quantity:2,quality}).gear;
+    assert.ok(gift.every(i=>i.quality===quality&&i.cards.length===granted.gear[0].cards.length));
+  }
+}
+const isolated=settle({kills:{poring:3,fabre:2},dr:{}},{
+  equipmentRates:{2254:{poring:{1:100,3:0},fabre:{2:100},'@run':{5:100}}}
+},()=>.5);
+assert.deepEqual(isolated.gear.map(i=>i.quality).sort(),[1,1,1,2,2,5]);
+const blocked=settle({kills:{poring:2},dr:{}},{dropRates:{2254:{scope:'kill',rate:100,quality:1}},equipmentRates:{2254:{poring:{1:0,4:100}}}},()=>.5);
+assert.deepEqual(blocked.gear.map(i=>i.quality),[4,4]);
+assert.equal(settle({kills:{fabre:2},dr:{}},{equipmentRates:{2254:{poring:{3:100}}}},()=>.5).gear.length,0);
+console.log('PASS per-source quality overrides, disabled sources, non-native sources and settlement rewards');
+console.log('PASS all six equipment qualities in gifts and per-run / per-kill drops');
 console.log('PASS native loot isolation and independent 25% gear/card rolls with no native drops');
 process.exit(0);

@@ -8,18 +8,18 @@
 | 裝備／卡片掉落與精煉 | `party_loot.roll→native-api:loot` 與 refine 讀取同一環境設定；收據／背包同一交易 | run/kill 判定、普通／組隊及重送不重發；塔／挑戰維持本身獎勵 | environment 9項、party-expedition、loot HTTP回歸 |
 | 後台派裝／寵物→玩家信箱 | `environment.gift` 的唯一 request_id→localro.gifts→mailbox→既有 op 收據與帳號版本 | 他帳號不得領取；同一派送及領取重送不重發；既有寵物親密與配件保留 | environment、backend-integration 並發案例、實際 admin UI |
 | 舊資料庫啟動升級 | `Start-Coffee→setup-environment --upgrade→repair-db --startup→standalone-schema.sql` | 保留既有 .env、Compose project、資料卷及帳號/收據；新表/欄位可重入；管理後台只發布到 loopback | test-deployment、backend-integration 的獨立舊 schema DB、乾淨 clone 啟動 |
-| 發布與啟動 | coffee-1.0 → git archive → 完整專案 ZIP | ZIP 內附已提交的小型 EXE，建置使用專案當下原始碼 | test-release-package、fresh-clone 驗收 |
+| 發布與啟動 | 由 coffee-1.0 提交產生 ZIP，將 ZIP 內嵌至 EXE | 選擇目錄、安裝專案、啟動服務 | test-release-package、test-windows-installer |
 **原型與暫存清理：**`scripts/obsolete-files.sha256` 指定既有舊原型；`prepare-client.py` 只移除內容雜湊仍吻合且不是連結的檔案，保留自訂檔。舊 `public/`、原型 server/game/db/schema 與過期產生器不再混入來源 ZIP。安裝測試、打包暫存與重複發布工作區在驗證後移除；`.env`、私有存檔、實際資料庫、遷移／搬家備份及自訂補丁保留。
 **已取得的證據：**完整來源的 environment 9項、deployment 5項、後台真實 HTTP／並發派送及舊 schema 升級3項、組隊結算1項、Node pipe4項、搬家診斷11項、保存權威4項、一般掉落3項與劇情8項通過。實際管理 UI 驗登入、難度、裝備／卡片設定、公告、派發、領取與補丁內容；原版塔實際瀏覽器138個檢查碼接受，活動香關窗恢復通過。20項遊戲回歸初次只有難度拒絕狀態碼沿用舊400而失敗：正式後台契約是409/difficultyLimit，已改為精確驗該碼，其餘非法輸入仍400；此不是放寬接受非法難度。最終 clone 與包體結果由私人 `var` 證據記錄，不把未執行列為PASS。
-**發布：**啟動器來源變更時，先執行 `python tools/windows-setup/build-release.py --launcher-only`，將產生的 EXE 與原始碼放在同一提交。從該提交執行 `python tools/windows-setup/build-release.py` 建立發布包。
+**發布**　從要發布的提交執行 `python tools/windows-setup/build-release.py`。驗證後將 EXE 放入 `installer/Coffee-1.0-Setup.exe`，用 Git LFS 提交至同一分支。發布時先傳 LFS 物件，再推送分支，核對遠端下載檔的 SHA-256。
 **漏測修正：**之前只確認發布副本的 Git 狀態，未比對正式 1.0 主目錄與安裝器；只測解壓也無法發現缺後台。新增包體必要檔檢查（已在舊EXE重現缺 admin/index.html），並以乾淨 clone 實際啟動驗收補入口。此發布檢查尚未接 GitHub CI，仍由發布代理依本手冊執行。
 
 ## Windows 安裝／更新發布（2026-12-04）
-**啟動與驗證：**專案內的 `var/release/Coffee-1.0-Setup.exe` 顯示進度並檢查 Python、WSL、Docker，環境就緒後呼叫專案的 `Start-Coffee.cmd` 建置目前版本。使用 `scripts/test-release-package.py --exe <exe> --zip <zip>` 驗證發布檔、路徑選擇、步驟輸出、失敗終止與既有檔案保留。
+**驗證**　執行 `python scripts/test-release-package.py --exe release/Coffee-1.0-Setup.exe --zip release/Coffee-1.0.zip`，再執行 `scripts/test-windows-installer.ps1`。
 
 ## 1.0 遊戲流程驗證與本輪修正（2026-12-03）
 **版本與權威：**本輪以 `coffee-1.0` 基準 `3476d4cd374ac6f7799952712fb8167947302c63` 加工作目錄差異驗證。原版規則來源是 `reference/main.js` 及 `client/build/soul_linker-JI7_ZzFw.js`；`scripts/prepare-client.py` 產生 `client/build/main-B5fPZH1M.js` 和忽略的 `native-engine.mjs`。PostgreSQL `localro.accounts.doc` 是持久權威，前端及原生引擎中的背包是投影。本節的真實符號屬於 1.0；後文舊紀錄中的壓縮符號及 build 路徑不得直接用來修改此版本。
-**玩家驗證文件：**[STE 100 遊戲驗證項目列表](docs/verification/STE100-遊戲驗證項目列表.html) 與同目錄 `gameplay-verification-items.json`。只列遊戲相關內容；核取方塊僅追蹤閱讀，不代表測試通過。每項區分規則、模擬、API、實際畫面及未驗部分。
+**驗證項目**　見 `docs/verification/gameplay-verification-items.json`。
 | 玩家入口與真正呼叫者 | 權威、回覆及持久化 | 不變條件與必要案例 | 實測來源 |
 |---|---|---|---|
 | 塔技能配置 → op/towerSkills | `native-api.js:nativeTransaction` 的 `VE` 合法技能池、`GE` 容量 → 既有 op 收據交易 → account.doc | 遵守武器、盾牌、固定技能、去重與容量；未知技能拒絕，重送不重扣 | `test-gameplay-api.py:test_07`、`test-gameplay-actions.mjs` |
@@ -121,10 +121,8 @@
 - 2026-12-02：新增只讀登入診斷工具，供匯入成功但登入 bad 的環境定位階段；未修改登入、匯入、轉職或資料庫 schema。
 - 2026-12-02：依補充需求加入 Windows x86_64／AMD64／ARM64 與 Mac Intel／Apple silicon 的辨識、安裝檔對照，以及 32 位元不適用說明；Windows Arm 依 Docker 官方目前標示 Early Access，未宣稱已做 ARM 實機驗收。新增 WSL 下載替代命令、0x8007019e／0x80370102、虛擬化與 Virtual Machine Platform、Docker 要求 WSL 更新及架構不相容排錯，引用 Microsoft／Docker 官方頁。重新產生 HTML 後，Chrome 檢查 32 步編號、架構表、平台切換、390px 無頁面溢出及無 JS 例外皆 PASS；桌面及手機截圖已檢視。未執行系統安裝或改動開機設定；本次僅再改教學與本紀錄，客戶端封裝來源沿用下列已測 Git 子樹。
 - 2026-12-02：修復 GitHub ZIP 啟動時缺少 `reference/main.js`：`.gitignore` 原本排除正式產生鏈必需的 `reference/` 與 `client/`，本機已有素材導致舊驗收漏掉乾淨下載情境。納入固定 build 9742f92f6 的來源、公開客戶端與素材，保留 `.env`、`var/` 及可重建的 `native-engine.mjs` 忽略規則；`.gitattributes` 對兩個素材目錄保留原始 bytes。教學產生器與搬家手冊同步改為下載最新版完整 ZIP。從暫存樹 `ed2fa841e5a2c3d7754e175ed1b8516a7ce6ed7c` 以 `git archive --format=zip` 匯出並解壓縮至私人 `var/github-package-eucrweq2`，Windows／Python 3.14／Node 隔離檢查耗時 50.87 秒：`python -X utf8 scripts/prepare-client.py`、`node --check native-engine.mjs`、`node --check client/build/main-BhDiOjbR.js` 及 `node scripts/test-second-job-rules.mjs` 全部 PASS（14 職城堡結算、1,050 圖示、84 技能、42 專精）；9,385 個資產清單項目完整、非產生資產 hash 一致、Dockerfile 本機 COPY 來源完整，封裝不含 `.env`、`var/` 或預先產生的 native engine；私人檔名與常見憑證格式檢查未發現需排除的檔案。測後僅補本段結果。以後變更忽略規則或發布下載版時觸發此檢查；尚未接入 CI。不以檔案準備成功宣稱全新電腦 Docker／登入／遊戲完整驗收，Mac 實機仍未驗。
-- 2026-12-02：補齊玩家教學的虛擬化、WSL 2 安裝／更新與重開機、Python、Docker Desktop／Compose、Linux 引擎檢查、瀏覽器與完整套件需求；同步 `scripts/build-player-guide.py`、離線 HTML 與 `CHARACTER-TRANSFER.md`。原先僅列 Docker 下載，未完整追查 Windows `py -3`、WSL 及被 Git 忽略的客戶端來源；後續修改啟動依賴時須核對教學環境步驟。步驟勾選儲存 key 改為 v3，避免新增步驟套用舊勾選。Windows 沙箱的 `py` 別名不可執行，改用已安裝的 `C:/Users/hauser/AppData/Local/Python/pythoncore-3.14-64/python.exe -X utf8 scripts/build-player-guide.py` 產生成功；本次為 32 步。Node stdin 呼叫既有 `var/qa/node_modules/playwright` 的 Chrome 文件檢查通過：32 個連續唯一編號、導覽錨點、Windows／Mac 內容切換、勾選重載保存、390px 無水平溢出、無頁面例外；1280px／390px 畫面已檢視，截圖位於私人 `var/guide-env-desktop.png`、`var/guide-env-mobile.png`。`git diff --check` 通過。僅驗文件產生、結構與頁面呈現，不代表已在全新電腦安裝；不執行 WSL／Docker／Python 安裝或遊戲啟動，Mac 實機仍未驗。
 - 2026-12-02：依使用者回饋，教學階段 A 縮成「安裝對應 Docker」「開啟角色搬家工具」兩步；匯出改為先開官網登入，再回搬家頁拖曳書籤、切回官網匯出。同步調整實際工具文字與手冊；截圖只呈現按鈕／預覽區，避免顯示舊順序的說明文字。
 - 2026-12-02：使用者明確指示「mac 不用測試，有就好」，Mac 實機測試退出必要驗收範圍；保留未實測事實與已完成的 Bash 語法檢查，不將其記為 Mac 遊戲啟動 PASS。
-- 2026-12-02：新增獨立 `咖啡_玩家搬家教學.html`，採 ASD-STE100 程序組織原則，含 28 個中文步驟、Windows／Mac 對應官方 Docker／Python 安裝入口、預期結果及排錯。`scripts/build-player-guide.py` 從已擷取的 `docs/player-guide/images/transfer-tool.png` 產生單檔離線文件；不依賴外部圖片、字型或 script。28 步、anchors、內嵌圖片、連結／檔案路徑及 JS 語法已檢查。Windows 畫面工具因無法確定當前網址而停止，未繞過；完整逐步截圖與最終響應式視覺檢查待補。現有三個圖片視角皆來自同一張真實工具截圖，不宣稱三次實拍。Mac `.command` 新增且通過 Bash 語法檢查，沒有 Mac 實機測試結果。未執行安裝程式重裝 Docker／Python。
 - 2026-12-02：新增 `Move-Coffee.cmd`、`scripts/transfer-ui.py` 及 `tools/character-transfer/`，提供官網匯出書籤、本機檔案預覽與新帳號匯入；使用手冊為 `CHARACTER-TRANSFER.md`。
 - 2026-12-02：保存可玩基線與待驗收事項；依使用者指示暫停塔，開始二轉接通。矩陣是執行規範，尚未接入 CI。
 - 2026-12-02：接通原版 14 個二轉職業、專精、技能池與原子重置；保留遷移前資料。共同規範來源為本對話的 AGENTS.md，未修改共用規範，因此無安裝副本同步變更。

@@ -97,12 +97,53 @@ source+='\n'+(ROOT/'scripts/incense-entry.js').read_text('utf8')
 patch_once('r.then(()=>ce===i&&i.goOnline(e.name,Yf(e),WA(e)))',
            'r.then(()=>ce===i&&localJoinCity(i,e))')
 source+='\n'+(ROOT/'scripts/game-environment.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/boss-jewels.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/import-password.js').read_text('utf8')
+patch_once('}yf({token:t.token,id:t.id,name:t.name}),Yi=', '}if(t.mustChangePassword)t=await coffeeChangeImportedPassword(e);yf({token:t.token,id:t.id,name:t.name}),Yi=')
+# Keep gear and card count reports compatible. The personal jewel seed travels
+# with the drop limits, which the client already persists across a resumed run.
+patch_once('card:e.card,boss:{...e.boss}', 'card:e.card,boss:{...e.boss},jewelSeed:e.jewelSeed,jewelRate:e.jewelRate')
+paid_kill='this.killsBy.set(e.def.id,(this.killsBy.get(e.def.id)??0)+1),this.player.dead||this.charExp.kill('
+assert source.count(paid_kill)==2
+source=source.replace(paid_kill,paid_kill.replace(',this.player.dead',',coffeeBossJewelPickup(this,e),this.player.dead'))
+patch_once('for(const v of e.pickups)v.kind!=="ball"&&', 'for(const v of e.pickups)!v.jewel&&v.kind!=="ball"&&')
+patch_once('r.kind==="egg")?[{kind:r.kind,x:r.x', 'r.kind==="egg"||r.jewel)?[{kind:r.kind,...r.jewel?{jewel:r.jewel}:{},x:r.x')
+patch_once('for(const i of e.pickups)this.dropPickup(i.kind,i.x,i.y,0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src);','for(const i of e.pickups){this.dropPickup(i.kind,i.x,i.y,i.jewel?2:0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src);if(i.jewel)this.pickups.at(-1).jewel=i.jewel}')
+patch_once('if(i&&c!==null&&!r&&this.itemTier()>=L5)', 'if(i&&c!==null&&!this.dropCap?.jewelSeed&&!r&&this.itemTier()>=L5)')
+patch_once('function BC(a){const e=a.gear.map', 'function BC(a){const e=coffeeJewelIcons(a.jewels)+a.gear.map')
+patch_once('for(const i of o.gear)t.push(', 'for(const [key,count] of Object.entries(o.jewels??{})){const j=na(key);if(j)t.push(`<li>${e(Yn(j))} ×${count}</li>`)}for(const i of o.gear)t.push(')
+patch_once('!((o=this.view)!=null&&o.drops.length))return;', '!((o=this.view)!=null&&o.drops.length)&&!this.view?.personalJewels&&!Object.keys(e.granted.jewels??{}).length)return;')
+patch_once('this.box.innerHTML=this.quiet?\'<div class="gl-mine"></div>\'', 'this.box.innerHTML=this.quiet||e.personalJewels?\'<div class="gl-mine"></div>\'')
+source+='\n'+(ROOT/'scripts/damage-training.js').read_text('utf8')
+# The practice-room economy samples the shipped normal/elite kill drops without
+# rendering enemies, playing effects, or writing character experience.
+resource_start='const k=this.coop&&!e.elite?1/this.coop.partyScale().count:1,M=e.def.exp*e.gemMult*k,'
+resource_end=',ge()<(e.elite?m7:p7)'
+assert source.count(resource_start)==1, 'training normal/elite resource rules changed'
+start=source.index(resource_start)
+roll=source[start:source.index(resource_end,start)]
+assert roll.endswith('this.dropPickup("chest",e.x,e.y+6,0))'), 'training chest rules changed'
+roll = roll.replace('if(C>0&&','C>0&&').replace('ge()', 'random()')
+source+='\nfunction coffeeSampleMobResources(e,random){'+roll+';}\n'
+patch_once('s=Mt()?za:Wt;let n=s[0].id','s=Mt()?za:Wt;let n=(s.find(job=>coffeeJobGate(job)===undefined)??s[0]).id')
+patch_once('_=O.rank===2?void 0:ox(O.id)','_=coffeeJobGate(O)')
+patch_once('DM=(a,e)=>e?d(', 'DM=(a,e)=>e===false?a+" 目前已鎖定":e?d(')
+patch_once('const R=s.filter(z=>z.rank===2||ox(z.id)===void 0);n=', 'const R=s.filter(z=>coffeeJobGate(z)===undefined);if(!R.length){Ve("cc-error").textContent="目前沒有開放的職業";return}n=')
+patch_once('const q=async()=>{if(T)return;const D=Mb(b.value);','const q=async()=>{if(T)return;if(coffeeJobGate(_e(n))!==undefined){Ve("cc-error").textContent="此職業目前已鎖定";return}const D=Mb(b.value);')
+patch_once('function wA(a,e){const t=sr(a.id);','function wA(a,e){const t=coffeePromotionOptions(a.id);if(!t.length)return new Promise(resolve=>qe("轉職尚未開放","目前沒有可選的二轉職業。重新開放後可以再挑戰。",[{label:"回主城",run:()=>{resolve(null);if(Ht)os(Ht.id)}}]));')
+patch_once('const y=await this.choosePromotion(h.look.gender);t.promotion=y.id','const y=await this.choosePromotion(h.look.gender);if(!y)return;t.promotion=y.id')
+patch_once('(await wA(_e(t.job),t.look.gender)).id:null,r=o.length?', '(await wA(_e(t.job),t.look.gender))?.id:null;if(e==="prt_castle"&&!t.promotion&&sr(t.job).length&&!i)return;const r=o.length?')
+patch_once('async function aW(a,e){const t=st(a),s=pt[e];','async function aW(a,e){const t=st(a),s=pt[e];if(coffeeCastleLocked(e,t))return;')
+patch_once('va("stg-close").onclick=()=>ve("stages")','coffeeTrainingEntry(a),va("stg-close").onclick=()=>ve("stages")')
+patch_once('m=ce||W?Be.fpsCap','m=ce||W||coffeeTraining?Be.fpsCap')
+patch_once('!(o||this.endless)){if(this.story)', '!(o||this.endless||this.stageId===coffeeTrainingId)){if(this.story)')
+patch_once('else p.burnDps=0,p.burnAcc=0;if(p.attackCd-=e', 'else p.burnDps=0,p.burnAcc=0;if(p.coffeeDummy){if(p.state==="hurt"&&p.stateTime>220)p.setState("move");p.updateView(t,this.time);continue}if(p.attackCd-=e')
 patch_once('function Hg(a,e,t){','function Hg(a,e,t){coffeeSelectStage(e);')
 patch_once('if((q=pt[e])!=null&&q.story||(j=pt[e])!=null&&j.arena){const B=', 'const coffeeFixed=!!(pt[e]?.story||pt[e]?.arena);if(coffeeFixed&&coffeeLimit(e)==null){const B=')
 patch_once('n=!!((D=pt[e])!=null&&D.season),o=', 'n=!!((D=pt[e])!=null&&D.season)&&coffeeLimit(e)==null,o=')
 patch_once('<div class="diff">${y}<div class="diff-sliders">', '<div class="diff">${coffeeFixed?"":y}<div class="diff-sliders">')
 patch_once('${c}${h}${C}</div>', '${c}${h}${coffeeFixed?"":C}</div>')
-patch_once('var $,C,L;const c=s==="endless";','var $,C,L;coffeeSelectStage(s);if(!i&&!a.dev){try{await coffeeRefresh()}catch{}}t=Sn(t,!n);if(e?.difficulty)e={...e,difficulty:Sn(e.difficulty,!n)};const c=s==="endless";')
+patch_once('var $,C,L;const c=s==="endless";','var $,C,L;coffeeSelectStage(s);if(!i&&!a.dev){try{await coffeeRefresh()}catch{}}if(coffeeCastleLocked(s,a)){if(!ce)await os(a.id);return}t=Sn(t,!n);if(e?.difficulty)e={...e,difficulty:Sn(e.difficulty,!n)};const c=s==="endless";')
 patch_once('RT=(a,e)=>e?a.soloMax:a.max','RT=(a,e)=>coffeeAxis(a,e)')
 patch_once('(t=BT(t)),yh=!1','(t=Sn(BT(t),!n)),yh=!1')
 patch_once('if(!e&&(($=pt[s])!=null&&$.season)', 'if(pt[s]?.story||pt[s]?.arena){t=coffeeFixedDifficulty(t);if(e?.difficulty)e={...e,difficulty:coffeeFixedDifficulty(e.difficulty)}}if(!e&&coffeeLimit(s)==null&&(($=pt[s])!=null&&$.season)')
@@ -140,7 +181,7 @@ source+='\nfunction localSoloLootBody(a){return '+solo_body+'}\n'
 patch_once('async function kB(a){const e=se;if(!e)return null;const t=', 'async function kB(a){const e=se;if(!e)return null;localDeferSoloLoot(a);await Xw();if(se!==e)return null;const t=')
 patch_once('const s=await et("POST","op",localSoloLootBody(a));','await Xw();if(se!==e)return null;const s=await et("POST","op",localSoloLootBody(a));')
 patch_once('if(Date.now()-e.at>fB)return rh(e.rk.key);','')
-patch_once('n&&(n.gear.length||n.cards.length||n.eggs.length)&&!s.again&&Jw', 'n&&(n.gear.length||n.cards.length||n.eggs.length)&&(!s.again||!!e.localLootBody)&&Jw')
+patch_once('n&&(n.gear.length||n.cards.length||n.eggs.length)&&!s.again&&Jw', 'n&&(n.gear.length||n.cards.length||n.eggs.length||Object.keys(n.jewels??{}).length)&&(!s.again||!!e.localLootBody)&&Jw')
 patch_once('const t=e.rk,s=await et("POST","op",{op:"loot",key:t.key', 'const t=e.rk,s=await et("POST","op",e.localLootBody??{op:"loot",key:t.key')
 patch_once('if(a?.localError){e.textContent=', 'if(a?.localSavePending){e.textContent=d("Guardando la partida anterior…")+localSaveDetail();return}if(a?.localError){e.textContent=')
 patch_once('const t=se;await Ys();try{const s=await et("POST","op",a);',
@@ -165,8 +206,51 @@ assert source.count(reply)==1
 source=source.replace(reply,'if(localOperationKey&&(o.ok||o.status<500))sessionStorage.removeItem(localOperationKey);'+reply)
 patch_once(prefix,prefix+'const localRequestAccount=se;if(e==="run"&&pt[t?.stage]?.story)t={...t,storyProtocol:1};')
 patch_once('if(!o.ok)throw new Rt(o.status,i);return i}',
-           'if(!o.ok)throw new Rt(o.status,i);if(e==="run")localCaptureStoryOffer(localRequestAccount,t,i);return i}')
+           'if(!o.ok)throw new Rt(o.status,i);if(e==="run"){coffeeRunSpawn={stage:t.stage,ids:i.extraMonsters??[],rewards:i.rewardRules};localCaptureStoryOffer(localRequestAccount,t,i)}return i}')
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
+# Use the shipped character panel tree renderer for both the game and the operator preview.
+shared=(ROOT/'reference/shared.js').read_text('utf8')
+for old,new in [
+    ('>=t.row*JT','>=(t.coffeePoints??t.row*JT)'),('>=o.row*JT','>=(o.coffeePoints??o.row*JT)'),
+    ('>=(((o=Js[a])==null?void 0:o.maxRank)??0)','>=(t.coffeeNeeds?.[a]??((o=Js[a])==null?void 0:o.maxRank)??0)')]:
+    assert shared.count(old)==1,old
+    shared=shared.replace(old,new)
+for old,new in [
+    ('s.mod(o,a.vals.length)','s.mod(o,coffeeDeityRanks(e.id,a.vals.length))'),
+    ('return a&&a.item===e?a.vals.length:0','return a&&a.item===e?coffeeDeityRanks(e,a.vals.length):0'),
+    ('deityTexts(e,a){return dM(e).map(o=>ga(o.text(a)))}','deityTexts(e,a){return dM(e).map(o=>ga(o.text(coffeeDeityRanks(e.id,a))))}')]:
+    assert shared.count(old)==1,old
+    shared=shared.replace(old,new)
+shared='import {deityRanks as coffeeDeityRanks} from"./coffee-rewards.mjs";\n'+shared
+shared_path=client/'build/soul_linker-JI7_ZzFw.js'
+if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
+    shared_path.write_bytes(shared.encode('utf8'))
+patch_once('if(e&&u.run&&(u.runStage??a)===a)return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null};', 'if(e&&u.run&&(u.runStage??a)===a){coffeeRunSpawn={stage:a,ids:u.coffeeExtra??[],rewards:u.coffeeRewards};return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}}')
+patch_once('run:p.run,runStage:a,cap:b??void 0','run:p.run,runStage:a,coffeeExtra:p.extraMonsters??[],coffeeRewards:p.rewardRules,cap:b??void 0')
+patch_once('function ZV(a){return eW(pt[a])}', 'function ZV(a){return eW(coffeeSpawnScript(a))}')
+patch_once('Qt=q.net,u=q.started}a=u.char', 'Qt=q.net,u=q.started}coffeeTowerRules(u.talents??h?.talents??{},u.rewardRules??h?.rewardRules??{});a=u.char')
+patch_once('async function os(a){', 'async function os(a){coffeeLeaveTower();')
+patch_once('this.script=pt[i]', 'this.script=coffeeSpawnScript(i)')
+patch_once('.filter(O=>Xe[O]&&!Xe[O].boss),this.waveRef=', '.filter(O=>Xe[O]&&(!Xe[O].boss||this.script.coffeeExtra?.includes(O))),this.waveRef=')
+patch_once('n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<i.maxRank)', 'n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<(e.coffeeNeeds?.[i.id]??i.maxRank))')
+patch_once('n:e.row*xi,branch:', 'n:e.coffeePoints??e.row*xi,branch:')
+patch_once('max:i.maxRank})}</span>', 'max:e.coffeeNeeds?.[i.id]??i.maxRank})}</span>')
+patch_once('(a.talents[E.id]??0)>=E.maxRank?', '(a.talents[E.id]??0)>=(M.coffeeNeeds?.[E.id]??E.maxRank)?')
+tree=source[source.index('function FA('):source.index('const Iu=',source.index('function FA('))]
+imports='k as yc,gP as e5,n as Ik,m as HP,r as t5,d as It,P as xi,q as a5,u as s5,v as GP,j as _e,t as d,w as ob,bZ as AE'
+preview='import {'+imports+'} from "/build/soul_linker-JI7_ZzFw.js";\n'+tree
+preview+='\nexport function draw(job,branch,icons){re.icons=icons;return FA({job,talents:{}},branch,true,job)}\nconst re={};'
+write_if_changed(ROOT/'admin/tree-renderer.mjs',preview)
+patch_once('this.app=e,this.loadout=n,this.classDef=t,this.events=o,this.stageId=i',
+           'this.coffeeRewards=i===coffeeTrainingId?coffeeStartRewards("prontera",Rs,coffeeTraining.rewardSettings):coffeeStartRewards(i,Rs,coffeeRewardSettings(i)),this.app=e,this.loadout=n,this.classDef=t,this.events=o,this.stageId=i')
+patch_once('n.element=this.elementFor(e,n)','coffeeTuneWeapon(n,this.coffeeRewards["skill."+e]),n.element=this.elementFor(e,n)')
+patch_once('g&&Sj(t,g,f)}const s=this.buffValue','const rule=this.coffeeRewards["skill."+m];g&&Sj(t,g,f*(rule?.passivePower??1));if(rule?.bonusDamage)t.damageMult+=rule.bonusDamage*f}const s=this.buffValue')
+patch_once('const t=o=>this.focused.has(o.id)?W8:1;let s=ge()*e.reduce','const t=o=>(this.focused.has(o.id)?W8:1)*(this.coffeeRewards["skill."+o.id]?.weight??1);let s=ge()*e.reduce')
+patch_once('return Math.round((30+25*t+1.5*t*t)*(1-this.stats.chestDiscount))','const p=this.coffeeRewards["chest.price"];return Math.round(((p?.base??30)+(p?.step??25)*t+(p?.quadratic??1.5)*t*t)*(1-this.stats.chestDiscount))')
+patch_once('e.id==="potion")this.healPlayer(50)','e.id==="potion")this.healPlayer(this.coffeeRewards["chest.potion"]?.heal??50)')
+source='import {startRewards as coffeeStartRewards,tuneWeapon as coffeeTuneWeapon} from"./coffee-rewards.mjs";\n'+source
+source='import {applyTalents as coffeeApplyTalents} from"./coffee-talents.mjs";\n'+source
+patch_once('async function LV(){','async function LV(){try{await coffeeRefresh()}catch{}')
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')
 end=source.index(';export{',start)
@@ -181,6 +265,7 @@ html=(ROOT/'reference/index.html').read_text('utf8')
 html=re.sub(r'<link[^>]*href="https://fonts\.[^"]*"[^>]*>','',html)
 html=html.replace('<title>','<meta name="local-build" content="7e733d390"><title>')
 html=html.replace('</head>','<style>#coffee-bulletin{position:fixed;inset:0 0 auto;height:26px;overflow:hidden;pointer-events:none;background:#172636ed;color:white;font:15px/26px system-ui;z-index:2147483000}#coffee-bulletin span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin span{animation:none;padding-left:1em}}</style></head>')
+html=html.replace('</head>','<link rel="stylesheet" href="./training.css"></head>')
 html=html.replace('</body>','<aside id="coffee-bulletin" aria-live="polite" hidden><span></span></aside></body>')
 write_if_changed(client/'index.html',html)
 write_if_changed(client/'status.json','{"state":"ok"}')

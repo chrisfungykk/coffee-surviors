@@ -1,0 +1,9 @@
+html,body {position:static;width:100%;height:auto;min-height:0;margin:0;overflow:visible;background:#f7f4ec;touch-action:auto}
+#cp-trees {padding:10px;box-sizing:border-box;--ro-line:#d9d2c5;--ro-panel-2:#eee9de;--ro-title:#405c47}
+#cp-trees .tree-col {background:#fffdf8}
+#cp-trees .tree-head {background:#405c47;text-shadow:none}
+#cp-trees .tree-tabs {background:#ede8dd}
+#cp-trees .tree-tab.active {background:#405c47;color:white;text-shadow:none}
+.tree-board .talent {cursor:pointer}
+.tree-board .talent:focus-visible {outline:3px solid #99542c;outline-offset:3px}
+@media(max-width:430px){#cp-trees{padding:4px}}

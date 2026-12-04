@@ -6,8 +6,21 @@ const jobs={swordsman:'劍士',mage:'魔法師',archer:'弓箭手',acolyte:'服�
 function note(text,type=''){$('status').textContent=text;$('status').className=type;}
 async function api(path,body){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json','X-Transfer-Key':key},body:JSON.stringify(body)});const data=await r.json();if(!r.ok||!data.ok){const error=Error((data.error||'尚未確認匯入結果，請保留此頁並重試。')+(data.code?'\n錯誤代碼：'+data.code:''));error.unknown=data.outcome?data.outcome==='unknown':r.status>=500;throw error;}return data;}
 $('check-runtime').addEventListener('click',async()=>{if(busy)return;busy=true;$('check-runtime').disabled=true;note('正在檢查 Docker 引擎與本機遊戲……');try{const result=await api('/check',{});note(result.message,'success');}catch(error){note(error.message,'error');}finally{busy=false;$('check-runtime').disabled=false;}});
-fetch('/export-official.js').then(r=>{if(!r.ok)throw Error();return r.text()}).then(source=>{$('export-bookmark').href='javascript:'+encodeURIComponent(source)}).catch(()=>note('無法載入官網匯出按鈕，請重新啟動搬家工具。','error'));
-$('export-bookmark').addEventListener('click',e=>{e.preventDefault();$('bookmark-note').textContent='請把藍色按鈕拖到瀏覽器上方的書籤列，再到官網按該書籤。';});
+let exportSource='';
+function setExportSource(){
+ const input=$('source-url'),link=$('source-game'),bookmark=$('export-bookmark');
+ bookmark.removeAttribute('href');link.removeAttribute('href');input.setCustomValidity('');
+ try{
+  const url=new URL(input.value);
+  if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();
+  url.hash='';url.search='';if(!url.pathname.endsWith('/'))url.pathname+='/';
+  link.href=url.href;
+  if(exportSource)bookmark.href='javascript:'+encodeURIComponent(exportSource.replace('"__COFFEE_SOURCE_URL__"',()=>JSON.stringify(url.href)));
+ }catch{input.setCustomValidity('請輸入完整的 HTTP 或 HTTPS 遊戲網址。')}
+}
+$('source-url').addEventListener('input',setExportSource);setExportSource();
+fetch('/export-official.js').then(r=>{if(!r.ok)throw Error();return r.text()}).then(source=>{exportSource=source;setExportSource()}).catch(()=>note('無法載入匯出按鈕。','error'));
+$('export-bookmark').addEventListener('click',e=>{e.preventDefault();$('source-url').reportValidity();$('bookmark-note').textContent='請拖到書籤列，再回到指定來源的遊戲分頁執行。'});
 for(const id of ['name','password'])$(id).addEventListener('input',()=>{wid=null;});
 $('archive').addEventListener('change',async()=>{
  const generation=++previewGeneration;
@@ -24,7 +37,7 @@ $('archive').addEventListener('change',async()=>{
 $('import-form').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!archive)return;if($('password').value!==$('confirm').value){note('兩次輸入的密碼不同。','error');return;}
  busy=true;$('import-button').disabled=true;$('check-runtime').disabled=true;for(const id of ['archive','name','password','confirm','consent'])$(id).disabled=true;wid??=crypto.randomUUID();note('正在檢查本機遊戲、保存備份並匯入，請稍候。');
- try{const result=await api('/import',{archive,name:$('name').value,password:$('password').value,wid});$('done').hidden=false;$('result').textContent=`帳號 ${result.name}，共 ${result.characters} 隻角色。請使用剛設定的本機密碼登入。`;$('password').value='';$('confirm').value='';note(result.again?'這次匯入先前已完成，未再次修改帳號。':'匯入成功，原始存檔備份已保留。','success');archive=null;
+ try{const result=await api('/import',{archive,name:$('name').value,password:$('password').value,wid});$('done').hidden=false;$('result').textContent=`帳號 ${result.name}，共 ${result.characters} 隻角色。首次登入時請使用臨時密碼，再設定自己的密碼。`;$('password').value='';$('confirm').value='';note(result.again?'這次匯入先前已完成，未再次修改帳號。':'匯入成功，原始存檔備份已保留。','success');archive=null;
  }catch(error){note(error.message+(error.unknown!==false?'\n若剛才曾斷線，請在此頁重試；工具會確認同一筆匯入，不會重複覆蓋。':''),'error');}
  finally{busy=false;$('check-runtime').disabled=false;for(const id of ['archive','name','password','confirm','consent'])$(id).disabled=false;$('import-button').disabled=!archive;}
 });

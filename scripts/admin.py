@@ -98,16 +98,38 @@ def loopback_host(host):
 
 
 def application(connect, rules, catalog, hash_password):
+    from transfer_archive import MAX_BYTES, parse_archive, import_account
     token = os.environ.get('COFFEE_ADMIN_TOKEN', '')
     attempts = deque()
     routes = web.RouteTableDef()
 
-    @routes.get('/console/{page:difficulty|equipment|cards|refine|broadcast|players|patches}')
+    @routes.get('/console/{page:difficulty|equipment|cards|refine|skills|rewards|broadcast|players|patches}')
     @routes.get('/')
     async def index(request):
         return web.FileResponse(ASSETS/'index.html', headers={
             **NO_STORE, 'X-Frame-Options': 'DENY', 'Content-Security-Policy':
-            "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"})
+            "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; frame-src 'self'; base-uri 'none'; form-action 'self'"})
+
+    @routes.get('/tree')
+    async def tree(request):
+        return web.FileResponse(ASSETS/'tree.html',headers={**NO_STORE,'Content-Security-Policy':
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'self'; object-src 'none'"})
+
+    @routes.get('/build/{file}')
+    async def game_ui(request):
+        name=request.match_info['file']
+        if name not in {'soul_linker-JI7_ZzFw.js','coffee-talents.mjs','coffee-rewards.mjs','main-hOcO6pzu.css'}:raise web.HTTPNotFound()
+        return web.FileResponse(ASSETS.parent/'client/build'/name,headers=NO_STORE)
+
+    @routes.get('/art/{group:items|cards|icons|stages}/{name}')
+    async def art(request):
+        name=request.match_info['name']
+        if not re.fullmatch(r'[a-zA-Z0-9_-]+\.(png|jpg|webp)',name):raise web.HTTPNotFound()
+        return web.FileResponse(ASSETS.parent/'client/assets'/request.match_info['group']/name)
+
+    @routes.get('/art/minimap/endless.png')
+    async def arena_map(request):
+        return web.FileResponse(ASSETS.parent/'client/assets/maps/endless/minimap.png')
 
     @routes.get('/scene.jpg')
     async def scene(request):
@@ -139,6 +161,12 @@ def application(connect, rules, catalog, hash_password):
         legacy = len(token) >= 32 and hmac.compare_digest(('Bearer '+token).encode(), supplied.encode())
         key = request.cookies.get(COOKIE)
         try:
+            if action in ('import-preview','import-player') and request.method=='POST':
+                if not legacy:
+                    with connect() as con:
+                        if not current_user(con,key):return failure('請登入管理後台。',401)
+                if request.content_length is None or request.content_length>256*1024:
+                    request=request.clone(client_max_size=MAX_BYTES+65536)
             body = await request.json() if request.method == 'POST' else {}
             if not isinstance(body, dict):
                 return failure('需要 JSON 物件。', 400)
@@ -161,6 +189,10 @@ def application(connect, rules, catalog, hash_password):
                             if name not in {p['filename'] for p in env.patches(con) if p['state']!='missing'}:raise web.HTTPNotFound()
                             return reply({'content':(env.PATCHES/name).read_text('utf-8-sig')})
                     if request.method=='POST':
+                        if action in ('import-preview','import-player'):
+                            archive,summary=parse_archive(body.get('archive'))
+                            if action=='import-preview':return reply(summary)
+                            return reply(import_account(con,body,archive,summary,hash_password))
                         if action=='environment':
                             if type(body.get('revision')) is not int:raise env.Invalid('請重新載入設定版本')
                             return reply(env.update(con,body.get('changes'),rules,body['revision']))

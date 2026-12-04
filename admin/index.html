@@ -2,13 +2,15 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Coffee RO｜伺服器管理</title>
-  <link rel="stylesheet" href="/assets/admin.css?v=accounts2"><script defer src="/assets/admin.js?v=accounts2"></script>
+  <title>Coffee 1.0｜伺服器管理</title>
+  <link rel="stylesheet" href="/assets/admin.css?v=console3">
+  <link rel="stylesheet" href="/assets/equipment-editor.css?v=1">
+  <script defer src="/assets/equipment-rates.js?v=2"></script><script defer src="/assets/catalog.js?v=5"></script><script defer src="/assets/skills.js?v=3"></script><script defer src="/assets/rewards.js?v=3"></script><script defer src="/assets/admin.js?v=console3"></script><script defer src="/assets/player-import.js"></script>
 </head>
 <body>
 <div id="loading" class="loading" role="status">正在連線到管理後台… <button hidden id="retry" type="button">重新連線</button></div>
 <main id="access" class="access" hidden>
-  <div class="access-content"><div class="wordmark">Coffee RO</div>
+  <div class="access-content"><div class="wordmark"><i class="brand-cup" aria-hidden="true"></i>Coffee 1.0</div>
     <div class="access-form"><p class="product">伺服器管理</p><h1 id="access-title">管理員登入</h1>
       <p id="access-note" class="muted"></p>
       <form id="login"><label>帳號<input name="username" autocomplete="username" required maxlength="32" spellcheck="false"></label>
@@ -20,52 +22,50 @@
   </div><div class="access-art" aria-hidden="true"></div>
 </main>
 <div id="console" class="shell" hidden>
-  <div class="mobile-bar"><button id="open-menu" aria-controls="sidebar" aria-expanded="false" type="button">☰　選單</button><span>Coffee RO</span></div>
+  <div class="mobile-bar"><button id="open-menu" aria-controls="sidebar" aria-expanded="false" type="button">☰　選單</button><span class="wordmark">Coffee 1.0</span></div>
   <button id="shade" type="button" aria-label="關閉選單" hidden></button>
-  <aside id="sidebar"><div class="brand"><div class="wordmark">Coffee RO</div><p>伺服器管理</p></div>
+  <aside id="sidebar"><div class="brand"><div class="wordmark"><i class="brand-cup" aria-hidden="true"></i>Coffee 1.0</div><p>伺服器管理</p></div>
     <nav aria-label="管理功能">
       <div class="nav-group">遊戲設定</div>
-      <a href="/console/difficulty">副本難度</a><a href="/console/equipment">裝備掉落</a><a href="/console/cards">卡片掉落</a><a href="/console/refine">精煉成功率</a>
+      <a href="/console/difficulty"><img alt="" width="20" height="20" src="/art/icons/sj_bookofdimension.png">副本難度</a><a href="/console/equipment"><img alt="" width="20" height="20" src="/art/items/1101_art.png">裝備掉落</a><a href="/console/cards"><img alt="" width="20" height="20" src="/art/cards/4001.png">卡片掉落</a><a href="/console/refine"><img alt="" width="20" height="20" src="/art/items/985_art.png">精煉成功率</a><a href="/console/skills"><img alt="" width="20" height="20" src="/art/icons/sa_advancedbook.png">職業技能樹</a><a href="/console/rewards"><img alt="" width="20" height="20" src="/art/icons/gd_guild_storage.png">副本獎勵</a>
       <div class="nav-group">伺服器營運</div>
-      <a href="/console/broadcast">跑馬燈</a><a href="/console/players">玩家與派發</a><a href="/console/patches">環境補丁</a>
+      <a href="/console/broadcast"><img alt="" width="20" height="20" src="/art/icons/ba_pangvoice.png">跑馬燈</a><a href="/console/players"><img alt="" width="20" height="20" src="/art/icons/gd_gloryguild.png">玩家與派發</a><a href="/console/patches"><img alt="" width="20" height="20" src="/art/icons/bs_making_scrolls.png">環境補丁</a>
     </nav>
     <footer><div><small>管理員</small><strong id="operator"></strong></div><button type="button" id="logout">登出</button></footer>
   </aside>
-  <main id="workspace"><header class="page-heading"><p id="group"></p><h1 id="page-title"></h1></header>
+  <main id="workspace"><header class="page-heading"><div><p id="group"></p><h1 id="page-title"></h1></div><img id="page-icon" alt="" width="54" height="54"></header>
     <p id="status" role="status" aria-live="polite"></p>
-    <section data-page="difficulty" hidden>
-      <h2>難度上限</h2><p class="help">設定敵人數量、生命與傷害等倍率的上限。個別副本優先，玩家下次進場時套用。</p>
-      <form id="difficulty" class="settings-form"><label>適用副本<select name="stage"></select></label><label>最高倍率<input name="cap" type="number" min="1" max="20" step=".01" placeholder="使用預設"></label><button>儲存上限</button></form>
-      <h2 class="list-title">目前的上限</h2><table><thead><tr><th>適用副本</th><th>最高倍率</th></tr></thead><tbody id="caps-list"></tbody></table>
-    </section>
-    <section data-page="equipment" hidden>
-      <h2>調整裝備掉落率</h2><p class="help">有擊殺的一般副本可按每場結算，或每擊殺一隻來源怪物各抽一次。100% 必掉，組隊時進入共同分配。留空可恢復遊戲預設。</p>
-      <form id="drops" class="settings-form drop-form"><label>裝備名稱或編號<input name="item" list="items" required placeholder="搜尋名稱或編號"></label>
-        <label>判定時機<select name="scope"><option value="run">每場結算</option><option value="kill">每隻來源怪物</option></select></label>
-        <label>機率（%）<input name="rate" type="number" min="0" max="100" step="any" placeholder="遊戲預設"></label><button>儲存掉落率</button></form>
-      <h2 class="list-title">已自訂的裝備</h2><div class="table-wrap"><table><thead><tr><th>裝備</th><th>判定時機</th><th>掉落率</th></tr></thead><tbody id="drops-list"></tbody></table></div>
-    </section>
-<section data-page="cards" hidden>
-      <h2>調整卡片掉落率</h2><p class="help">有擊殺的一般副本可按每場結算，或每擊殺一隻來源怪物各抽一次。100% 必掉，組隊時進入共同分配。留空可恢復遊戲預設。</p>
-      <form id="cardRates" class="settings-form drop-form"><label>卡片名稱或編號<input name="item" list="cards" required placeholder="搜尋名稱或編號"></label>
-        <label>判定時機<select name="scope"><option value="run">每場結算</option><option value="kill">每隻來源怪物</option></select></label>
-        <label>機率（%）<input name="rate" type="number" min="0" max="100" step="any" placeholder="遊戲預設"></label><button>儲存掉落率</button></form>
-      <h2 class="list-title">已自訂的卡片</h2><div class="table-wrap"><table><thead><tr><th>卡片</th><th>判定時機</th><th>掉落率</th></tr></thead><tbody id="cardRates-list"></tbody></table></div>
-    </section>
-    <section data-page="refine" hidden><h2>各階段成功率</h2><p class="help">每個階段可獨立設定 0 至 100%。留空的階段使用欄位顯示的預設機率。</p><form id="refine"><div class="rates"></div><button>儲存精煉率</button></form></section>
-    <section data-page="broadcast" hidden><h2>遊戲公告</h2><p class="help">線上玩家會在儲存後 20 秒內看到公告。清空文字並儲存即可下架。</p><form id="announce"><label>跑馬燈文字<textarea name="message" maxlength="240" rows="4"></textarea></label><button>儲存公告</button></form></section>
-    <section data-page="players" hidden><h2>玩家名單</h2><p id="counts" class="help"></p><form id="search" class="search"><label>搜尋帳號<input name="q" type="search"></label><button>查詢</button></form>
+    <section data-page="difficulty" hidden><p class="help">選擇地圖，調整難度上限與加入副本的怪物。設定於下次進場生效。</p><div id="stage-gallery"></div></section>
+    <section data-page="equipment" hidden><p class="help">每件裝備列出六種品級的基礎機率。點選裝備可查看各怪物的掉落表、新增來源或停用掉落。</p><div id="equipment-gallery"></div></section>
+    <section data-page="cards" hidden><p class="help">點選卡片設定掉落率與判定時機。</p><div id="card-gallery"></div></section>
+    <section data-page="refine" hidden><p class="help">點選精煉階段修改成功率。</p><div id="refine-gallery"></div></section>
+    <section data-page="rewards" hidden><p class="help">選擇副本與獎勵類型。專屬副本設定會優先套用，從下次進場生效。</p><div id="reward-filters" class="gallery-tools"></div><div id="reward-gallery"></div></section>
+    <section data-page="skills" hidden><div id="skill-jobs"></div><div id="skill-tiers"></div><div id="skill-board"></div></section>
+    <section data-page="broadcast" hidden><div class="panel compose"><h2>遊戲公告</h2><p class="help">線上玩家會在儲存後 20 秒內看到公告。清空文字並儲存即可下架。</p><form id="announce"><label><span class="field-head">跑馬燈文字 <small id="message-count"></small></span><textarea name="message" maxlength="240" rows="4"></textarea></label><p class="help">遊戲預設關閉跑馬燈，恢復後按「儲存公告」套用。</p><div class="form-actions"><button type="submit">儲存公告</button><button type="button" id="reset-announce" class="secondary">恢復預設值</button></div></form></div><div class="broadcast-preview"><h2>遊戲內預覽</h2><div class="preview-scene"><p id="message-preview"></p></div></div></section>
+    <section data-page="players" hidden><div class="panel player-directory"><div class="roster-heading"><h2>玩家名單</h2><p id="counts"></p></div><form id="search" class="search"><label>搜尋帳號<input name="q" type="search"></label><button>查詢</button></form>
       <div class="table-wrap"><table><thead><tr><th>玩家 ID</th><th>帳號</th><th>連線</th><th>贈禮</th></tr></thead><tbody id="roster"></tbody></table></div>
-      <div class="pager"><button id="prev">上一頁</button><button id="next">下一頁</button></div>
-      <form id="gift" hidden><h2 id="recipient"></h2><div class="settings-form"><label>派發內容<select name="kind"><option value="gear">裝備</option><option value="dark_snake_lord">寵物 · 墨蛇君</option></select></label><label>裝備名稱或編號<input name="item" list="items" required></label><label>數量<input name="quantity" type="number" min="1" max="100" value="1" required></label><button>送到遊戲信箱</button></div></form>
+      <div class="pager"><button id="prev">上一頁</button><button id="next">下一頁</button></div></div>
+      <details id="player-import"><summary>匯入玩家存檔</summary>
+        <form id="import-player-form"><p class="help">選擇來源伺服器的 JSON 存檔。玩家首次登入時會更換臨時密碼。</p>
+          <label>角色存檔（JSON）<input name="archive" type="file" accept=".json,application/json" required></label>
+          <p id="import-player-summary" role="status" class="help"></p>
+          <fieldset disabled><label>新帳號<input name="player" autocomplete="off" minlength="3" maxlength="16" required></label>
+            <label>臨時密碼<input name="temporary" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <button type="submit">建立帳號並匯入</button></fieldset>
+        </form></details>
+      <section id="gift" hidden><h2 id="recipient"></h2><div id="gift-gallery"></div></section>
     </section>
-    <section data-page="patches" hidden><h2>上傳補丁</h2><p class="help">上傳後依檔名順序套用，每個版本執行一次。更新時請使用新的版本號。</p>
+    <section data-page="patches" hidden><div class="panel patch-upload"><h2>上傳補丁</h2><p class="help">上傳後依檔名順序套用，每個版本執行一次。更新時請使用新的版本號。</p>
       <form id="upload" class="settings-form"><label>Python 補丁<input type="file" name="file" accept=".py" required></label><button>上傳並套用</button></form>
       <details><summary>補丁格式範例</summary><pre>0002_weekend.py
-PATCH = {"stages": {"prontera": 3}, "refine": {"7": 73}}</pre></details>
-      <h2 class="list-title">補丁資料夾 <code>patches/</code></h2><div class="table-wrap"><table><thead><tr><th>檔案</th><th>狀態</th><th>安裝時間</th></tr></thead><tbody id="files"></tbody></table></div><pre id="source" hidden></pre>
+PATCH = {"stages": {"prontera": 3}, "refine": {"7": 73}}</pre></details></div>
+      <div class="panel patch-history"><h2>安裝紀錄</h2><div class="table-wrap"><table><thead><tr><th>檔案</th><th>狀態</th><th>安裝時間</th></tr></thead><tbody id="files"></tbody></table></div><pre id="source" hidden></pre></div>
     </section>
   </main>
-  <datalist id="items"></datalist><datalist id="cards"></datalist>
+  <dialog id="editor" aria-labelledby="edit-title"><form id="edit-form">
+    <header><div id="edit-art"></div><h2 id="edit-title"></h2><button type="button" id="edit-close" aria-label="關閉">×</button></header>
+    <div id="edit-body"></div><p id="edit-error" role="alert"></p>
+    <footer><button type="button" id="edit-cancel">取消</button><button type="submit" id="edit-confirm">確認套用</button></footer>
+  </form></dialog>
 </div>
 </body></html>

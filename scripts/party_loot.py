@@ -1,6 +1,8 @@
 """PostgreSQL-backed Need/Greed rolls shared by the original game clients."""
+import hashlib
 import secrets
 import time
+import uuid
 
 from psycopg.types.json import Jsonb
 
@@ -21,19 +23,33 @@ def save(con, trip):
     con.execute('UPDATE localro.arena_trips SET loot=%s WHERE id=%s', (Jsonb(trip['loot']), trip['id']))
 
 
+def jewel_limits(key, uid, stage, rewards, easy):
+    if stage not in environment.REWARDS['boss.emerald']['stages']:
+        return {}
+    rule = {**rewards.get('*', {}).get('boss.emerald', {}), **rewards.get(stage, {}).get('boss.emerald', {})}
+    seed = int.from_bytes(hashlib.sha256(f'{key}:{uid}'.encode()).digest()[:4], 'big') or 1
+    return {'jewelSeed': seed, 'jewelRate': rule.get('easyRate' if easy else 'normalRate')}
+
+
+def run_jewels(run):
+    request = run['request']
+    return jewel_limits(request.get('party') or run['id'], run['account'], run['stage'],
+                        run.get('reward_rules') or {}, request.get('easy', False))
+
+
 def roll(con, account, run, body, native, cap, trip=None):
     state = (trip or {}).get('loot') or {}
     roll_settlement = not state.get('settlementRolled') and any(body['kills'].values())
     settings = environment.read(con)['settings']
-    rules = {'cap': cap(run['stage'], run['request']), 'dropRates': settings['drops'], 'cardRates': settings['cardRates'],
+    rules = {'cap': cap(run['stage'], run['request']) | run_jewels(run), 'dropRates': settings['drops'], 'equipmentRates':settings['equipmentRates'], 'cardRates': settings['cardRates'],
              'groupPool': trip is not None, 'rollSettlement': roll_settlement}
     result = native(account['doc'], body | {'op':'loot'}, run | rules)
     if trip is not None:
-        submit(con, trip, account['id'], result['granted'], roll_settlement)
+        submit(con, trip, account['id'], result['granted'], roll_settlement, result.get('jewelReport'))
     return result
 
 
-def submit(con, trip, uid, granted, roll_settlement=False):
+def submit(con, trip, uid, granted, roll_settlement=False, jewel_report=None):
     now = time.time()
     state = trip['loot']
     if state is None:
@@ -42,6 +58,11 @@ def submit(con, trip, uid, granted, roll_settlement=False):
     if uid in state['reports'] or state['until'] is not None:
         return
     state['reports'].append(uid)
+    if jewel_report is not None:
+        state.setdefault('jewelReports', {})[str(uid)] = jewel_report
+        counts = state.setdefault('jewelBosses', {})
+        for mob, encounter in jewel_report['bosses'].items():
+            counts[mob] = max(counts.get(mob, 0), encounter['count'])
     if roll_settlement:
         state['settlementRolled'] = True
     for gear in granted['gear']:
@@ -84,7 +105,7 @@ def advance(trip, now):
 def view(trip, uid):
     state = trip['loot'] or {}
     picks = state.get('picks', {})
-    return {'members': [{'idx': i, 'me': mid == uid, 'name': trip['roster'][str(mid)]['name'],
+    return {'personalJewels': bool(state.get('jewelBosses')), 'members': [{'idx': i, 'me': mid == uid, 'name': trip['roster'][str(mid)]['name'],
                          'done': mid in state.get('reports', [])} for i, mid in enumerate(trip['members'])],
             'picks': [picks.get(str(mid), {}) for mid in trip['members']],
             'drops': [{k: d[k] for k in ('kind','ref','quality')} | {'need': True} for d in state.get('drops', [])],
@@ -111,7 +132,7 @@ def apply_picks(trip, uid, choices, reject):
     state['picks'][str(uid)] = picks
 
 
-def claim(con, account, trip, native):
+def claim(con, account, trip, native, mail=False):
     uid, state = account['id'], trip['loot']
     granted = {'gear': [], 'cards': [], 'eggs': []}
     idx = trip['members'].index(uid)
@@ -120,13 +141,32 @@ def claim(con, account, trip, native):
             field = {'gear':'gear','card':'cards','egg':'eggs'}[drop['kind']]
             granted[field].append(drop.get('item',drop['ref']))
     if uid not in state['claimed']:
-        if any(granted.values()):
-            doc = native(account['doc'], {'op':'partyGrant','granted':granted})['doc']
+        operation = {'op':'partyGrant','granted':granted}
+        if state.get('jewelBosses'):
+            options = trip.get('options') or {}
+            easy = bool(options.get('easy'))
+            limits = jewel_limits(trip['id'], uid, trip['stage'], options.get('rewardRules', {}), easy)
+            personal = state.get('jewelReports', {}).get(str(uid), {})
+            bosses = {mob:{'count':count, 'discs':personal.get('bosses', {}).get(mob, {}).get('discs', {})}
+                      for mob,count in state['jewelBosses'].items()}
+            operation['jewelRoll'] = {'seed':limits['jewelSeed'], 'percent':limits['jewelRate'], 'easy':easy,
+                                      'bosses':bosses, 'discovery':personal.get('discovery', 0), 'mail':mail}
+        if any(granted.values()) or 'jewelRoll' in operation:
+            rolled = native(account['doc'], operation)
+            jewels = rolled.get('jewels', {})
+            if jewels:
+                if mail:
+                    letter = {'kind':'gift', 'at':int(time.time()*1000), 'read':False, 'claimed':False,
+                              'title':{'zh':'吉芬頭目寶石','en':'Geffen boss jewels'},
+                              'body':{'zh':'隊伍結算的個人掉落。','en':'Your personal party drops.'}, 'attach':{'jewels':jewels}}
+                    con.execute('INSERT INTO localro.gifts(request_id,account,item_id,quantity,letter) VALUES(%s,%s,0,%s,%s)',
+                                (uuid.uuid4(),uid,sum(jewels.values()),Jsonb(letter)))
+                state.setdefault('jewelReceipts', {})[str(uid)] = {'mail':True} if mail else {'jewels':jewels}
             account = con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',
-                                  (Jsonb(doc), uid)).fetchone()
+                                  (Jsonb(rolled['doc']), uid)).fetchone()
         state['claimed'].append(uid)
         save(con, trip)
-    return account, granted
+    return account, granted | state.get('jewelReceipts', {}).get(str(uid), {})
 
 
 def recover(con, account, native):
@@ -139,7 +179,7 @@ def recover(con, account, native):
         if advance(trip, time.time()):
             save(con, trip)
         if trip['loot']['result'] is not None:
-            account, _ = claim(con, account, trip, native)
+            account, _ = claim(con, account, trip, native, mail=True)
     return account
 
 

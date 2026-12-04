@@ -1,5 +1,5 @@
 """Read-only archive validation shared by the local transfer UI and DB importer."""
-import hashlib,json,math,re
+import hashlib,hmac,json,math,re
 from pathlib import Path
 
 MAX_BYTES=8*1024*1024
@@ -24,7 +24,7 @@ def bounded(value,depth=0):
     elif value is not None:raise ArchiveError('存檔資料不合法。')
 
 def parse_archive(value):
-    if not isinstance(value,dict):raise ArchiveError('請選擇官網匯出的 JSON 存檔。')
+    if not isinstance(value,dict):raise ArchiveError('請選擇來源遊戲匯出的 JSON 存檔。')
     if value.get('format') not in (None,'coffee-ro-save') or value.get('version',1)!=1:raise ArchiveError('不支援此存檔格式版本。')
     doc=value.get('doc')
     if not isinstance(doc,dict) or not 2<=len(doc)<=300:raise ArchiveError('存檔缺少角色或帳號資料。')
@@ -55,8 +55,37 @@ def parse_archive(value):
         if type(item.get('itemId')) is not int or str(item['itemId']) not in known:raise ArchiveError('存檔含有本機版本不支援的物品；請保留原檔並先更新本機版本。')
     if value.get('sha256'):
         raw=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode()
-        if not isinstance(value['sha256'],str) or hashlib.sha256(raw).hexdigest()!=value['sha256']:raise ArchiveError('存檔校驗失敗，請重新從官網匯出，勿手動編輯檔案。')
+        if not isinstance(value['sha256'],str) or hashlib.sha256(raw).hexdigest()!=value['sha256']:raise ArchiveError('存檔校驗失敗，請重新從來源遊戲匯出，勿手動編輯檔案。')
     source=value.get('source',{})
     if not isinstance(source,dict):source={}
     archive={'format':'coffee-ro-save','version':1,'name':value.get('name') if isinstance(value.get('name'),str) else '', 'source':{k:source[k] for k in ('origin','build') if isinstance(source.get(k),str)},'exportedAt':value.get('exportedAt') if isinstance(value.get('exportedAt'),str) else None,'doc':doc}
     return archive,{'name':archive['name'],'characters':summary,'count':len(chars),'documents':len(doc),'items':len(inventory),'digest':digest(doc)}
+
+def import_account(con, value, archive, summary, password_hash, *, allow_legacy=False):
+    from psycopg.types.json import Jsonb
+    name=value.get('name');password=value.get('password');wid=value.get('wid')
+    if not isinstance(name,str) or not re.fullmatch(r'\w{3,16}',name):raise ArchiveError('帳號須為 3–16 個字母、數字或底線。')
+    doc=archive['doc']
+    legacy=allow_legacy and wid is None and 'password_hash' in value
+    if legacy:
+        hashed=value['password_hash']
+        if not isinstance(hashed,str) or not re.fullmatch('[0-9a-f]{32}:[0-9a-f]{128}',hashed):raise ArchiveError('密碼雜湊格式不合法。')
+    else:
+        if not isinstance(password,str) or not 8<=len(password)<=128:raise ArchiveError('密碼須為 8–128 個字元。')
+        if not isinstance(wid,str) or not re.fullmatch('[a-zA-Z0-9_-]{8,80}',wid):raise ArchiveError('匯入操作識別資料不合法。')
+        hashed=password_hash(password)
+    intent=digest(doc)
+    inserted=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING RETURNING *',(name,hashed,Jsonb(doc))).fetchone()
+    if not inserted:
+        existing=con.execute('SELECT * FROM localro.accounts WHERE lower(name)=lower(%s) FOR UPDATE',(name,)).fetchone()
+        if legacy and existing['doc']==doc:return {'ok':True,'again':True,'name':existing['name'],'characters':summary['count'],'documents':summary['documents']}
+        receipt=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',(existing['id'],'transfer:'+str(wid))).fetchone()
+        if receipt:
+            correct=hmac.compare_digest(existing['password_hash'],password_hash(password,existing['password_hash'].split(':')[0]))
+            if receipt['value']['digest']!=intent or not correct:raise ArchiveError('同一匯入操作的內容已變更；未修改帳號。')
+            return receipt['value']['reply']|{'again':True}
+        raise ArchiveError('本機已有同名帳號，未覆蓋任何資料。請改用另一個本機帳號，或先登入既有帳號確認。')
+    con.execute("INSERT INTO localro.services(account,key,value) VALUES(%s,'transfer-password-pending','true'::jsonb)",(inserted['id'],))
+    reply={'ok':True,'again':False,'name':name,'characters':summary['count'],'documents':summary['documents']}
+    if not legacy:con.execute('INSERT INTO localro.services(account,key,value) VALUES(%s,%s,%s)',(inserted['id'],'transfer:'+wid,Jsonb({'digest':intent,'reply':reply})))
+    return reply

@@ -102,3 +102,8 @@ CREATE TABLE IF NOT EXISTS localro.operator_sessions (
  account smallint NOT NULL REFERENCES localro.operator_account(id) ON DELETE CASCADE,
  expires timestamptz NOT NULL
 );
+
+ALTER TABLE localro.runs ADD COLUMN IF NOT EXISTS reward_rules jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE localro.runs ADD COLUMN IF NOT EXISTS extra_monsters jsonb NOT NULL DEFAULT '[]';
+ALTER TABLE localro.tower_runs ADD COLUMN IF NOT EXISTS reward_rules jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE localro.tower_runs ADD COLUMN IF NOT EXISTS talent_rules jsonb NOT NULL DEFAULT '{}';

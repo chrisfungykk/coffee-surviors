@@ -28,11 +28,26 @@ LOCAL_VERSION='second-jobs-1'
 limits=defaultdict(deque)
 RULES=json.loads((ROOT/'client/rules.json').read_text('utf8'))
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+_rule_connection = ContextVar('rule_connection', default=None)
+
+@contextmanager
+def rule_transaction():
+    with connect() as con:
+        token=_rule_connection.set(con)
+        try: yield con
+        finally: _rule_connection.reset(token)
+
 def native(doc,body,run=None):
-    result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
+    con=_rule_connection.get()
+    talents=environment.read(con)['settings']['talents'] if con is not None else {}
+    result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run,'talents':talents},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
     if result.returncode:
         detail=result.stderr.strip()
         loot_field=detail if detail in ('loot.monster','loot.drops','loot.card') else None
+        if detail=='staleTalents':raise Reject(detail,409)
         code='bad' if loot_field else detail if detail in ('bad','missing','unsupported') else 'native'
         field={'storyValidate':'story.settlement','secondJobsValidate':'character.rules'}.get(body.get('op'))
         field=loot_field or field
@@ -55,7 +70,7 @@ def save_party_trip(trip,roster):
                                              'settings':settings,'char':member['char']})
             if not admission['allowed']:raise Reject('stage')
         con.execute('INSERT INTO localro.arena_trips(id,members,stage,roster,options) VALUES(%s,%s,%s,%s,%s)',
-                    (trip['gk'],list(roster),trip['stage'],Jsonb(roster),Jsonb(admission['options'])))
+                    (trip['gk'],list(roster),trip['stage'],Jsonb(roster),Jsonb({**admission['options'],'rewardRules':environment.stage_rewards(settings,trip['stage']),'extraMonsters':settings['stageMonsters'].get(trip['stage'],[])})))
         return admission['diff']
 
 plaza=party.Plaza(save_party_trip,{s for s,v in RULES['stages'].items() if s!='endless' and not v.get('story')})
@@ -199,7 +214,8 @@ def story_offer(con,account,run,legacy=False):
 
 
 def run_reply(con,account,run):
-    result={'run':run['id'],'cap':run_cap(run['stage'],run['request']),'inc':0,'used':0,'incenseProtocolVersion':1}
+    result={'run':run['id'],'rewardRules':run.get('reward_rules',{}),'extraMonsters':run.get('extra_monsters',[]),'cap':run_cap(run['stage'],run['request']),'inc':0,'used':0,'incenseProtocolVersion':1}
+    result['cap'].update(party_loot.run_jewels(run))
     incense=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
                         (account['id'],'run-incense:'+run['id'])).fetchone()
     if incense:
@@ -213,12 +229,13 @@ def run_reply(con,account,run):
 def dispatch(method,action,b,token):
     if action=='lobbies' and method=='GET':
         return {'lobbies':[{'id':1,'n':len(plaza.lobby),'up':True,'state':'normal'}]}
-    with connect() as con:
+    with rule_transaction() as con:
         if action=='environment' and method=='GET':return environment.read(con)
         if action=='health':
             count=con.execute('SELECT count(*) AS n FROM localro.environment_patches').fetchone()['n']
             return {'ok':True,'build':BUILD,'localVersion':LOCAL_VERSION,'database':'PostgreSQL','version':con.execute('SHOW server_version').fetchone()['server_version'],'patchesInstalled':count,'publicUrl':PUBLIC_ORIGIN}
         if action in ('register','login'):
+            if method!='POST':raise Reject('method',405)
             name=b.get('name','');password=b.get('password','')
             if not isinstance(name,str) or not re.fullmatch(r'\w{3,16}',name) or not isinstance(password,str) or not 8<=len(password)<=128: raise Reject('bad')
             if action=='register':
@@ -229,7 +246,20 @@ def dispatch(method,action,b,token):
                 a=con.execute('SELECT * FROM localro.accounts WHERE lower(name)=lower(%s) FOR UPDATE',(name,)).fetchone()
                 saved=a['password_hash'] if a else '0'*32+':'+'0'*128
                 if not hmac.compare_digest(saved,password_hash(password,saved.split(':')[0])) or not a: raise Reject('credentials',401)
-            if action=='register':native({}, {'op':'secondJobsValidate','next':doc})
+                pending=con.execute("""SELECT 1 FROM localro.services WHERE account=%s AND
+                    (key='transfer-password-pending' OR (key LIKE 'transfer:%%' AND NOT EXISTS
+                    (SELECT 1 FROM localro.services WHERE account=%s AND key='save-load-1.0-v1'))) LIMIT 1""",
+                    (a['id'],a['id'])).fetchone()
+                if pending:
+                    if 'newPassword' not in b:return {'mustChangePassword':True}
+                    replacement=b['newPassword']
+                    if not isinstance(replacement,str) or not 8<=len(replacement)<=128 or replacement==password:
+                        raise Reject('passwordChange',400)
+                    con.execute('UPDATE localro.accounts SET password_hash=%s WHERE id=%s',(password_hash(replacement),a['id']))
+                    con.execute('DELETE FROM localro.sessions WHERE account=%s',(a['id'],))
+                    con.execute("DELETE FROM localro.services WHERE account=%s AND key='transfer-password-pending'",(a['id'],))
+                elif 'newPassword' in b:raise Reject('passwordChange',409)
+            if action=='register':native({}, {'op':'secondJobsValidate','next':doc,'jobRules':environment.read(con)['settings']['jobs']})
             a=normalize_loaded_account(con,upgrade_second_jobs(con,a))
             if action=='login':a=party_loot.recover(con,a,native)
             raw=secrets.token_urlsafe(32)
@@ -287,7 +317,7 @@ def dispatch(method,action,b,token):
                 unfinished_story=validation.get('unfinishedStory')
                 if story_items:con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,claim_key,Jsonb({'run':proof['id'],'uids':[item['uid'] for item in story_items]})))
             validate_projection(a['doc'],doc,story_items,wipe=b.get('wipe') is True)
-            native(a['doc'],{'op':'secondJobsValidate','next':doc,'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof),'storyItems':story_items})
+            native(a['doc'],{'op':'secondJobsValidate','next':doc,'jobRules':environment.read(con)['settings']['jobs'],'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof),'storyItems':story_items})
             before_chars={c['id']:c for c in json.loads(a['doc'].get('characters.v1','[]'))}
             if b.get('wipe') is True:
                 con.execute('DELETE FROM localro.names WHERE account=%s',(aid,))
@@ -344,13 +374,19 @@ def dispatch(method,action,b,token):
                 duplicate=con.execute("SELECT 1 FROM localro.runs WHERE account=%s AND request ? 'party' AND request->>'party'=%s",(aid,b['party'])).fetchone()
                 if duplicate:raise Reject('intent',409)
             settings=environment.read(con)['settings']
+            if stage=='prt_castle':
+                character=next(c for c in chars if c['id']==cid)
+                paths=[j for j,v in environment.JOBS.items() if v.get('base')==character['job']]
+                if not character.get('promotion') and paths and all(settings['jobs'].get(j) is False for j in paths):raise Reject('jobsLocked',409)
             ceiling=settings['stages'].get(stage,settings['difficulty'])
             run_cap(stage,b)
             if (RULES['stages'][stage].get('arena') or RULES['stages'][stage].get('story')) and ceiling is None and b.get('mult',1)!=1:
                 raise Reject('difficultyLimit',409,limit=1)
             if ceiling is not None and b.get('mult',1)>ceiling+1e-8:raise Reject('difficultyLimit',409,limit=ceiling)
             rid=secrets.token_urlsafe(24)
-            con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request) VALUES(%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b)))
+            extra=(options or {}).get('extraMonsters',[]) if 'party' in b else settings['stageMonsters'].get(stage,[])
+            rewards=(options or {}).get('rewardRules',{}) if 'party' in b else environment.stage_rewards(settings,stage)
+            con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request,extra_monsters,reward_rules) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b),Jsonb(extra),Jsonb(rewards)))
             if 'inc' in b and type(b['inc']) is not bool:raise Reject('bad')
             run_cap(stage,b)
             if b.get('inc') is True and RULES['stages'][stage].get('season'):
@@ -366,9 +402,19 @@ def dispatch(method,action,b,token):
             run=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
             return arena.award(con,a,run,b.get('kills'),RULES['stages'][arena.STAGE],Reject)
         if action=='rare':return {'rare':False}
+        if method=='POST' and action in ('training/open','training/close'):
+            key='damage-training'
+            if action=='training/close':
+                con.execute("DELETE FROM localro.services WHERE account=%s AND key=%s AND value->>'ticket'=%s",(aid,key,b.get('ticket')))
+                return {'ok':True}
+            character=next((c for c in json.loads(a['doc'].get('characters.v1','[]')) if c['id']==b.get('char')),None)
+            if character is None:raise Reject('missing',404)
+            room={'char':character['id'],'ticket':secrets.token_urlsafe(24)}
+            con.execute('INSERT INTO localro.services VALUES(%s,%s,%s) ON CONFLICT(account,key) DO UPDATE SET value=EXCLUDED.value',(aid,key,Jsonb(room)))
+            return {**room,**save_reply(a)}
         if action=='op':
             op=b.get('op')
-            if op in ('storyValidate','storyOffers','normalizeLoad','runIncense','adminCatalog','partyGrant','partyAdmission'):raise Reject('unsupported',501)
+            if op in ('storyValidate','storyOffers','normalizeLoad','runIncense','adminCatalog','adminGiftGear','partyGrant','partyAdmission'):raise Reject('unsupported',501)
             if op in ('gloot','gpick','gview','gclaim'):
                 return party_loot.operation(con,a,b,native,validate_run,run_cap,Reject,save_reply,RULES['stages'])
             if op=='tick':return {'ok':True}
@@ -404,7 +450,11 @@ def dispatch(method,action,b,token):
             if old:
                 if old['digest']!=digest:raise Reject('intent',409)
                 return client_reply(old['reply'])
-            if op=='mail':
+            if op=='trainingTalents':
+                closed=con.execute("DELETE FROM localro.services WHERE account=%s AND key='damage-training' AND value->>'ticket'=%s AND value->>'char'=%s RETURNING key",(aid,b.get('ticket'),b.get('char'))).fetchone()
+                if not closed:raise Reject('trainingClosed',409)
+                result=native(a['doc'],b)
+            elif op=='mail':
                 result=environment.mailbox(con,a,'claim',b,Reject,arena.mailbox)
             elif op=='refine':
                 result=native(a['doc'],b,{'refineRates':environment.read(con)['settings']['refine']})
@@ -552,7 +602,7 @@ async def socket(request):
 async def index(request):return web.FileResponse(ROOT/'client/index.html',headers={'Cache-Control':'no-cache'})
 
 async def revalidate_client(request,response):
-    if request.path in ('/','/index.html','/sw.js','/build/main-B5fPZH1M.js'):
+    if request.path in ('/','/index.html','/sw.js','/build/main-B5fPZH1M.js','/build/soul_linker-JI7_ZzFw.js','/build/coffee-talents.mjs','/build/coffee-rewards.mjs','/training.css'):
         response.headers['Cache-Control']='no-cache'
 
 def main():
