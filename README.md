@@ -2,15 +2,20 @@
 
 ## Windows 安裝
 
-1. Clone 此專案的 `coffee-1.0` 分支。已經 clone 的使用者直接進行第 2 步。
+1. **[下載 Windows 安裝器 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/raw/refs/heads/master/installer/Coffee-1.0-Setup.exe)**。
+2. 雙擊下載的 EXE，選擇安裝資料夾，即可開始安裝。更新時選原專案資料夾。
 
-   ```powershell
-   git clone --branch coffee-1.0 --single-branch https://github.com/hauserJr/coffee-surviors.git
-   ```
+**直接下載 EXE 即可安裝，不需要先安裝 Git 或 clone 專案。** 安裝器已包含遊戲程式與管理後台。也可以在 GitHub 的 `installer/Coffee-1.0-Setup.exe` 檔案頁按 **Download raw file**。
 
-2. 在專案資料夾內雙擊 `installer\Coffee-1.0-Setup.exe`。選擇剛才 clone 的專案資料夾，即可開始安裝。
+若下載的 EXE 只有幾百個位元組，取得的是 Git LFS 索引，請改用上面的下載連結。完整安裝器約 202 MiB；GitHub 的 **Download ZIP** 不包含這個 EXE。
 
-安裝器隨分支透過 Git LFS 取得。若 EXE 只有幾百個位元組，請在專案資料夾執行 `git lfs pull`，再開啟安裝器。
+**開發者使用 Git 取得專案：**
+
+```powershell
+git clone --branch coffee-1.0 --single-branch https://github.com/hauserJr/coffee-surviors.git
+```
+
+Clone 後，在專案資料夾內雙擊 `installer\Coffee-1.0-Setup.exe`，選擇剛才 clone 的專案資料夾。安裝器透過 Git LFS 取得；若 EXE 只有幾百個位元組，請在專案資料夾執行 `git lfs pull`，或使用上面的直接下載連結。
 
 首次安裝需要網路。若 Windows 要求授權或重新開機，請依畫面提示操作。看到「啟動完成」後，開啟視窗顯示的網址。
 
