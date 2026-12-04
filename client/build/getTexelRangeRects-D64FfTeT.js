@@ -1,4 +1,4 @@
-/*! RO Survivors (https://ro-survivors.com) - (c) 2026 Reven4nt. All rights reserved. Build 7e733d390 2026-12-01T18:20:30.000Z. Unauthorized copying, modification, hosting or redistribution of this code is prohibited. */
+/*! Copyright (c) 2026. All rights reserved. Build 7e733d390 2026-12-01T18:20:30.000Z. Unauthorized copying, modification, hosting or redistribution of this code is prohibited. */
 import{H as g,X as x,Y as l,Z as y,_ as p,N as _,$ as h}from"./soul_linker-JI7_ZzFw.js";import{u as I}from"./main-B5fPZH1M.js";const T={name:"texture-bit",vertex:{header:`
 
         struct TextureUniforms {

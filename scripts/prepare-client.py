@@ -149,7 +149,6 @@ patch_once('(t=BT(t)),yh=!1','(t=Sn(BT(t),!n)),yh=!1')
 patch_once('if(!e&&(($=pt[s])!=null&&$.season)', 'if(pt[s]?.story||pt[s]?.arena){t=coffeeFixedDifficulty(t);if(e?.difficulty)e={...e,difficulty:coffeeFixedDifficulty(e.difficulty)}}if(!e&&coffeeLimit(s)==null&&(($=pt[s])!=null&&$.season)')
 patch_once('await Z4(s,!!e,y?1:DT(', 'await Z4(s,!!e,y&&coffeeLimit(s)==null?1:DT(')
 patch_once('c||W.setDifficulty(m.story?An:', 'c||W.setDifficulty(m.story&&coffeeLimit(s)==null?An:')
-patch_once('const e=location.hostname==="ro-survivors.com"||location.hostname==="www.ro-survivors.com",t=new URL("ws-run",e?"https://run.ro-survivors.com/":document.baseURI)', 'const t=new URL("ws-run",document.baseURI)')
 patch_once('Math.min(n,s.soloMax)-s.max','n-s.max')
 patch_once('return t}const NT="ro-survivors.difficulty.v1"', 'return Number(t.toFixed(8))}const NT="ro-survivors.difficulty.v1"')
 patch_once('function ic(a){return I5[a-1]??0}', 'function ic(a){return coffeeRules?.refine?.[a]??I5[a-1]??0}')
@@ -212,7 +211,7 @@ source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,
 shared=(ROOT/'reference/shared.js').read_text('utf8')
 for old,new in [
     ('>=t.row*JT','>=(t.coffeePoints??t.row*JT)'),('>=o.row*JT','>=(o.coffeePoints??o.row*JT)'),
-    ('>=(((o=Js[a])==null?void 0:o.maxRank)??0)','>=(t.coffeeNeeds?.[a]??((o=Js[a])==null?void 0:o.maxRank)??0)')]:
+    ('>=(((o=Js[a])==null?void 0:o.maxRank)??0)','>=requiredTalentRank(t,Js[a])')]:
     assert shared.count(old)==1,old
     shared=shared.replace(old,new)
 for old,new in [
@@ -221,6 +220,7 @@ for old,new in [
     ('deityTexts(e,a){return dM(e).map(o=>ga(o.text(a)))}','deityTexts(e,a){return dM(e).map(o=>ga(o.text(coffeeDeityRanks(e.id,a))))}')]:
     assert shared.count(old)==1,old
     shared=shared.replace(old,new)
+shared='import {completePromotionTrees,requiredTalentRank} from"./coffee-talents.mjs";\n'+shared+'\ncompletePromotionTrees(Js,sc);\n'
 shared='import {deityRanks as coffeeDeityRanks} from"./coffee-rewards.mjs";\n'+shared
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
@@ -232,13 +232,14 @@ patch_once('Qt=q.net,u=q.started}a=u.char', 'Qt=q.net,u=q.started}coffeeTowerRul
 patch_once('async function os(a){', 'async function os(a){coffeeLeaveTower();')
 patch_once('this.script=pt[i]', 'this.script=coffeeSpawnScript(i)')
 patch_once('.filter(O=>Xe[O]&&!Xe[O].boss),this.waveRef=', '.filter(O=>Xe[O]&&(!Xe[O].boss||this.script.coffeeExtra?.includes(O))),this.waveRef=')
-patch_once('n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<i.maxRank)', 'n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<(e.coffeeNeeds?.[i.id]??i.maxRank))')
+patch_once('n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<i.maxRank)', 'n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<requiredTalentRank(e,i))')
 patch_once('n:e.row*xi,branch:', 'n:e.coffeePoints??e.row*xi,branch:')
-patch_once('max:i.maxRank})}</span>', 'max:e.coffeeNeeds?.[i.id]??i.maxRank})}</span>')
-patch_once('(a.talents[E.id]??0)>=E.maxRank?', '(a.talents[E.id]??0)>=(M.coffeeNeeds?.[E.id]??E.maxRank)?')
+patch_once('${d("Requiere {talent} al máximo ({n}/{max}).",{talent:ot(i.name),n:a.talents[i.id]??0,max:i.maxRank})}', '← ${ot(i.name)} (${a.talents[i.id]??0}/${requiredTalentRank(e,i)})')
+patch_once('(a.talents[E.id]??0)>=E.maxRank?', '(a.talents[E.id]??0)>=requiredTalentRank(M,E)?')
+patch_once('(IL(e.job,e.jobLevel,e.talents)||!RL(e.talents))&&(e.talents=PE(Object.entries(e.talents),e.job,e.jobLevel,e.spec))','(localRepairTalentBuild(e))')
 tree=source[source.index('function FA('):source.index('const Iu=',source.index('function FA('))]
 imports='k as yc,gP as e5,n as Ik,m as HP,r as t5,d as It,P as xi,q as a5,u as s5,v as GP,j as _e,t as d,w as ob,bZ as AE'
-preview='import {'+imports+'} from "/build/soul_linker-JI7_ZzFw.js";\n'+tree
+preview='import {requiredTalentRank} from "/build/coffee-talents.mjs";\nimport {'+imports+'} from "/build/soul_linker-JI7_ZzFw.js";\n'+tree
 preview+='\nexport function draw(job,branch,icons){re.icons=icons;return FA({job,talents:{}},branch,true,job)}\nconst re={};'
 write_if_changed(ROOT/'admin/tree-renderer.mjs',preview)
 patch_once('this.app=e,this.loadout=n,this.classDef=t,this.events=o,this.stageId=i',
@@ -249,7 +250,7 @@ patch_once('const t=o=>this.focused.has(o.id)?W8:1;let s=ge()*e.reduce','const t
 patch_once('return Math.round((30+25*t+1.5*t*t)*(1-this.stats.chestDiscount))','const p=this.coffeeRewards["chest.price"];return Math.round(((p?.base??30)+(p?.step??25)*t+(p?.quadratic??1.5)*t*t)*(1-this.stats.chestDiscount))')
 patch_once('e.id==="potion")this.healPlayer(50)','e.id==="potion")this.healPlayer(this.coffeeRewards["chest.potion"]?.heal??50)')
 source='import {startRewards as coffeeStartRewards,tuneWeapon as coffeeTuneWeapon} from"./coffee-rewards.mjs";\n'+source
-source='import {applyTalents as coffeeApplyTalents} from"./coffee-talents.mjs";\n'+source
+source='import {applyTalents as coffeeApplyTalents,requiredTalentRank} from"./coffee-talents.mjs";\n'+source
 patch_once('async function LV(){','async function LV(){try{await coffeeRefresh()}catch{}')
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')

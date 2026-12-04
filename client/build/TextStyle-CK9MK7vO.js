@@ -1,4 +1,4 @@
-/*! RO Survivors (https://ro-survivors.com) - (c) 2026 Reven4nt. All rights reserved. Build 7e733d390 2026-12-01T18:20:30.000Z. Unauthorized copying, modification, hosting or redistribution of this code is prohibited. */
+/*! Copyright (c) 2026. All rights reserved. Build 7e733d390 2026-12-01T18:20:30.000Z. Unauthorized copying, modification, hosting or redistribution of this code is prohibited. */
 import{D as X,Q as gt,C as K,a0 as St,a1 as Z,a2 as Q,H as lt,N as xt,$ as _t,a3 as V,a4 as et,a5 as it,E as nt,O as st}from"./soul_linker-JI7_ZzFw.js";import{c as mt}from"./CanvasPool-bLqDWbUq.js";/**
  * tiny-lru
  *

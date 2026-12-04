@@ -3,9 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Credits · RO Survivors</title>
-    <meta name="description" content="How RO Survivors was made (with artificial intelligence), who owns Ragnarok Online and what inspired it." />
-    <link rel="canonical" href="https://ro-survivors.com/credits.html" />
+    <title>Credits · Coffee 1.0</title>
+    <meta name="description" content="How Coffee 1.0 was made (with artificial intelligence), who owns Ragnarok Online and what inspired it." />
     <link rel="icon" type="image/png" href="app-icons/favicon-ro-64.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -63,10 +62,10 @@
       <!-- ===================== ESPAÑOL ===================== -->
       <article data-lang="es">
         <h2 id="ia">Hecho con inteligencia artificial</h2>
-        <p>El código, buena parte de los textos y las herramientas de RO Survivors se han escrito con <b>Claude</b> (Anthropic), siguiendo las ideas y el diseño de Reven4nt. Los gráficos, sonidos y música son los del cliente de Ragnarok Online.</p>
+        <p>El código, buena parte de los textos y las herramientas de Coffee 1.0 se han escrito con <b>Claude</b> (Anthropic). Los gráficos, sonidos y música son los del cliente de Ragnarok Online.</p>
 
         <h2 id="ragnarok">Ragnarok Online</h2>
-        <p><b>© Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS)</b>, con música de <b>SoundTeMP</b>. RO Survivors no está afiliado ni respaldado por ellos.</p>
+        <p><b>© Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS)</b>, con música de <b>SoundTeMP</b>. Coffee 1.0 no está afiliado ni respaldado por ellos.</p>
 
         <h2 id="inspiracion">Inspiración</h2>
         <p><b>Vampire Survivors</b>, y otros proyectos fan como Pokebonk, Pokémon Survivors y Azeroth Survivors.</p>
@@ -86,10 +85,10 @@
       <!-- ===================== ENGLISH ===================== -->
       <article data-lang="en">
         <h2 id="ai">Made with artificial intelligence</h2>
-        <p>RO Survivors' code, much of its text and its tools have been written with <b>Claude</b> (Anthropic), following Reven4nt's ideas and design. The graphics, sounds and music are those of the Ragnarok Online client.</p>
+        <p>Coffee 1.0' code, much of its text and its tools have been written with <b>Claude</b> (Anthropic). The graphics, sounds and music are those of the Ragnarok Online client.</p>
 
         <h2 id="ragnarok-online">Ragnarok Online</h2>
-        <p><b>© Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS)</b>, with music by <b>SoundTeMP</b>. RO Survivors is not affiliated with or endorsed by them.</p>
+        <p><b>© Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS)</b>, with music by <b>SoundTeMP</b>. Coffee 1.0 is not affiliated with or endorsed by them.</p>
 
         <h2 id="inspiration">Inspiration</h2>
         <p><b>Vampire Survivors</b>, and other fan projects such as Pokebonk, Pokémon Survivors and Azeroth Survivors.</p>
@@ -108,10 +107,10 @@
       <!-- ===================== 繁體中文 ===================== -->
       <article data-lang="zh-TW">
         <h2 id="ai-zh">以人工智慧製作</h2>
-        <p>RO Survivors 的程式碼、大部分文字與工具，是依照 Reven4nt 的構想與設計，由 <b>Claude</b>（Anthropic）撰寫的。圖形、音效與音樂來自 Ragnarok Online 客戶端。</p>
+        <p>Coffee 1.0 的程式碼、大部分文字與工具，由 <b>Claude</b>（Anthropic）撰寫的。圖形、音效與音樂來自 Ragnarok Online 客戶端。</p>
 
         <h2 id="ragnarok-online-zh">Ragnarok Online</h2>
-        <p><b>© Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS)</b>，音樂由 <b>SoundTeMP</b> 創作。RO Survivors 與他們沒有關聯，也未獲其認可。</p>
+        <p><b>© Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS)</b>，音樂由 <b>SoundTeMP</b> 創作。Coffee 1.0 與他們沒有關聯，也未獲其認可。</p>
 
         <h2 id="inspiration-zh">靈感來源</h2>
         <p><b>Vampire Survivors</b>，以及其他同人專案，例如 Pokebonk、Pokémon Survivors 與 Azeroth Survivors。</p>
@@ -148,7 +147,7 @@
         if (!params.get('lang') && zh.indexOf(hash) >= 0) pick = 'zh-TW';
         function set(l) {
           document.documentElement.lang = l === 'en' || l === 'zh-TW' ? l : 'es';
-          document.title = l === 'en' ? 'Credits · RO Survivors' : l === 'zh-TW' ? '製作名單 · RO Survivors' : 'Créditos · RO Survivors';
+          document.title = l === 'en' ? 'Credits · Coffee 1.0' : l === 'zh-TW' ? '製作名單 · Coffee 1.0' : 'Créditos · Coffee 1.0';
           document.querySelectorAll('[data-set]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-set') === document.documentElement.lang); });
         }
         set(pick);

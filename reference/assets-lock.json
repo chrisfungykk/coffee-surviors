@@ -2,28 +2,28 @@
   "build": "7e733d390",
   "files": {
     "app-icons/app-ro-192.png": {
-      "size": 30994,
-      "sha256": "9af26c29aa6f6e54c424d40ce4e111ae402830b509569eeabab0de6e329e5de5"
+      "size": 6712,
+      "sha256": "476040f6a539431fc6cab6ddf18cb387c7988682a961374a3b405e55dd134f73"
     },
     "app-icons/app-ro-apple-180.png": {
-      "size": 24591,
-      "sha256": "b497898a4e45b2545b8d7b287dad808d267c8126b87f61123af0db07a7b3fcb8"
+      "size": 6354,
+      "sha256": "461557225be7228e11faf6ce8e76b0c48b6e91b9ecb9880656ace5c0a892f3b6"
     },
     "app-icons/app-ro-512.png": {
-      "size": 137654,
-      "sha256": "05dc8e522093a97eff2067f8170341d06406379d1e9a9e61fecf4a6f52fe9935"
+      "size": 18649,
+      "sha256": "cddc5296021279d9e81566e8cd6ae705a05f3aeb70e7b5ccbb12a5940e1223a4"
     },
     "app-icons/favicon-ro-64.png": {
-      "size": 5009,
-      "sha256": "ee74055d127cc3c4da9b0da14c4b4e4b8de3ea0a6af5cdc8de0517e519dea7fa"
+      "size": 2027,
+      "sha256": "dde760a300ce8e88630737f0daadb716282f4b16b83fb927629a4cb34389e597"
     },
     "app-manifest.json": {
-      "size": 665,
-      "sha256": "3167b51f260b1420158cdf282f3101d1c0a82334bf42684cbab1eb5b970a675a"
+      "size": 661,
+      "sha256": "54fe7e1ee1f958442b78a9acd256c480b935f5f41ea77a8e14b44c7282c71a6d"
     },
     "app-icons/app-ro-maskable-512.png": {
-      "size": 108077,
-      "sha256": "52594c73713aa2de2d6ea1d2fbc1772638e98548a6d7cd1a2045c5aa8056ee7b"
+      "size": 18649,
+      "sha256": "cddc5296021279d9e81566e8cd6ae705a05f3aeb70e7b5ccbb12a5940e1223a4"
     },
     "assets/bgm/field.mp3": {
       "size": 1476608,
@@ -17430,8 +17430,8 @@
       "sha256": "c40a590a5dc2413a9eb2efce9902bb6d85ad14b9de80d3de357f59f38a39f76c"
     },
     "credits.html": {
-      "size": 11928,
-      "sha256": "757718cb29d2bb1478fcb763a8d6884d9e0237d2d114f3da2ecf83e581a5c8fc"
+      "size": 11707,
+      "sha256": "8ac73b3b333a0ea1d30b425adf063657701a484e545eae98f3ee1361aa54961b"
     },
     "splash/geffen-mask.svg": {
       "size": 741,
@@ -17442,16 +17442,16 @@
       "sha256": "9d61e6e55a3d971ac97c8eb93819ec41cd976038531e97e71e9889d5bf2fa07c"
     },
     "favicon.ico": {
-      "size": 36041,
-      "sha256": "4e720f85066912bcbf36f0d4bfdf8f20ec1ac8bd8ac4e7fc054473c494fe49c7"
+      "size": 8784,
+      "sha256": "f0a00b54130b143f209536fecfd9ec0eb16a4abedc6ff63bf75d49b1f46fa819"
     },
     "talents.html": {
-      "size": 11881,
-      "sha256": "0e0314b82a544b8b107bb1edd212dbd469f84ee253801053f377c98e32882dd9"
+      "size": 11802,
+      "sha256": "c65e95c105284855a92e0f313afa87d71f0774e53030c5fe497b0f21fc8d4e57"
     },
     "legal.html": {
-      "size": 61851,
-      "sha256": "2d23a75b751ec4c3f52243839c9bc5c847885b5ae332809bd599ef3249c18712"
+      "size": 58843,
+      "sha256": "706aff7a2ff07df27b616dc2602a9b0f5e63cfe3e45b5c99688c03e7c7016f41"
     },
     "splash/geffen.jpg": {
       "size": 262730,
@@ -37606,68 +37606,68 @@
       "sha256": "b7992ff047ebe78f3ab6e6f172ecd1b539aa8405e1d4871d9191e067b9fd90f0"
     },
     "build/BitmapFont-B2MIq56N.js": {
-      "size": 13364,
-      "sha256": "3b41170704cbea695d122febd06c5673110f12728978b6285774017ff65caa6a"
+      "size": 13323,
+      "sha256": "717f0be80a3e23181fdbc6489a4e9e063be081d1804902855bd85acb143001a8"
     },
     "build/browserAll-1QQsiAzG.js": {
-      "size": 44455,
-      "sha256": "06cbdb47ac324239025cc4e46e6df562120159e78f9cb9ca93baf32756fe11c0"
+      "size": 44414,
+      "sha256": "b3a0218700724749faec850a70c4b85d4318d241ddc6c708afc33f7948c09c2a"
     },
     "build/CanvasPool-bLqDWbUq.js": {
-      "size": 7862,
-      "sha256": "1e826f9aa8dcc0fac59c0ff5c56228aea7106ccad076456f60aded986dfa35c1"
+      "size": 7821,
+      "sha256": "ddfbdf6cc0c60f92dc8926028264e821ddf5a1619278b90418b1f1f0da4d6616"
     },
     "build/CanvasRenderer-CVtHmi6Y.js": {
-      "size": 18827,
-      "sha256": "e5ca75e38f1b3a28fe151446849420ff2455ddf0c26c4cf165e0d240b6fb852e"
+      "size": 18786,
+      "sha256": "f889deb1e95da857708e2f2c43bf937fd17b15f27891774334d31e7aaa461a0d"
     },
     "build/Filter-CdgHYU0z.js": {
-      "size": 1131,
-      "sha256": "1de05633ec60233ca13fdad0941b486f06b02c3661440bc866eba78d4a37540f"
+      "size": 1090,
+      "sha256": "d05cf2b3ff20aa013a9c0f2544990238c9bb0e05d19e67ca673812e3bc28e0d1"
     },
     "build/getPo2TextureFromSource-BiHw05bk.js": {
-      "size": 700,
-      "sha256": "c8450bf29f17f06760bc18bb033a5062a7c407e81865d3dcfc322928511ad331"
+      "size": 659,
+      "sha256": "1c23383f32f73a2d2fe5e3f81947cde3cfb90dfbb6d8671df52d67f33de90900"
     },
     "build/getTexelRangeRects-D64FfTeT.js": {
-      "size": 10562,
-      "sha256": "e7f78a43e723edf31e187b4e47f79755df821689754e927eb52b8a5962f01cba"
+      "size": 10521,
+      "sha256": "e3abacf4c9cc7d51aaa6ad2149d6800cc3d3c5c423895490278d2e1318923fd7"
     },
     "build/main-B5fPZH1M.js": {
-      "size": 1806935,
-      "sha256": "d4a23b009dbd99d2785e0a114692c5e483e5a1a1563a853f16513196306bb115"
+      "size": 1862174,
+      "sha256": "550136d8d39f9c129c1aa5cdf5d28cef16dafe3aef1fdba4abdd888f1fcb0ea8"
     },
     "build/main-hOcO6pzu.css": {
       "size": 253145,
       "sha256": "3761a645538afbdd69c35fe32578bfcd2d2c30799ebe8800728ce2eb55bbdbb7"
     },
     "build/RenderTargetSystem-DFvhp5dt.js": {
-      "size": 54224,
-      "sha256": "54ef1dee1f0ddfeb422fd2b3269158b5f75c40470bd4db8cb8e23eb2c93f6071"
+      "size": 54183,
+      "sha256": "a4545c9fa10c995db8c18f0726b1a7916839b9669a384fc124ed5ab1271ab529"
     },
     "build/soul_linker-JI7_ZzFw.js": {
-      "size": 3272086,
-      "sha256": "6f26dc8d69023aa8b0d1ea8b3dd9e745203259497670d35238822a71b4650289"
+      "size": 3272218,
+      "sha256": "fb4f4a02fac6d27fa5a89db52e168a3b8e7eb1e5fa519daa03337ab029354ebe"
     },
     "build/talents-C3qgea03.js": {
-      "size": 9476,
-      "sha256": "0c2459c57e79f7fda6d36fd7598d4c21528269554ee676d0afd78e28be441bd6"
+      "size": 9482,
+      "sha256": "9fcf333d8763fd8ae49e0e3bfa60e70723b0ab8361b147a96ed38fea2004cd36"
     },
     "build/TextStyle-CK9MK7vO.js": {
-      "size": 22152,
-      "sha256": "eb8372909a9059935897db1241cb36e9f38d0882b480474252d32753fb461c80"
+      "size": 22111,
+      "sha256": "a83131d2dd4514b066de9d0c45693793a381c737543f044668cf453bf0a74680"
     },
     "build/WebGLRenderer-DjaZVPjM.js": {
-      "size": 74189,
-      "sha256": "235fb27c368d7e6a30afa0675c007db0d229bdbe2db533cce1207c13fca7f32f"
+      "size": 74148,
+      "sha256": "5d3c6555bd586e36d8143a92c03c1d663893f429faf856b54e73d894c5031a07"
     },
     "build/WebGPURenderer-DkwwkV_S.js": {
-      "size": 56776,
-      "sha256": "24caa31f580cabf4e3c4b017fe46ab1d2a4fde7cc094b7d6351d09a0266fb651"
+      "size": 56735,
+      "sha256": "3f5e11b4f1b5aa398fc5a9b884ae2824d5c52f30c8e78e405023acd93c8787da"
     },
     "build/webworkerAll-CKOPNNnV.js": {
-      "size": 15502,
-      "sha256": "dd08e5dff12ba5758a8a45e1c3714c3300bdd7b5d216a304e36d37cb3cc29aff"
+      "size": 15461,
+      "sha256": "9ed611c38db563e8fc37262b4bda3ec1a28729cad0d5960f8c802775dcaa9310"
     }
   },
   "failed": [],
@@ -37707,7 +37707,7 @@
       "assets/runitems/p_speed.png"
     ],
     "sources": {
-      "client/build/soul_linker-JI7_ZzFw.js": "6f26dc8d69023aa8b0d1ea8b3dd9e745203259497670d35238822a71b4650289"
+      "client/build/soul_linker-JI7_ZzFw.js": "fb4f4a02fac6d27fa5a89db52e168a3b8e7eb1e5fa519daa03337ab029354ebe"
     }
   }
 }

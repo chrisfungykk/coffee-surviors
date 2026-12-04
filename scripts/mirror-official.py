@@ -20,7 +20,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[1]
-BASE='https://www.ro-survivors.com/'
+BASE=os.environ.get('COFFEE_ASSET_BASE_URL', '').rstrip('/')
 BUILD='7e733d390'
 EXTENSIONS=re.compile(r'\.(?:json|png|svg|ico|webp|jpg|jpeg|wav|mp3|ogg|bin|glb|gltf|wasm|woff2?)$',re.I)
 GENERATED={'build/main-B5fPZH1M.js','index.html','sw.js','status.json'}
@@ -91,13 +91,14 @@ def acquire(path,out,expected,check=False):
             if check:raise
     elif path in GENERATED:raise ValueError('Generated client missing; run scripts/prepare-client.py first')
     if check:raise ValueError('Missing asset')
+    if not BASE:raise ValueError('Set COFFEE_ASSET_BASE_URL to your asset source before downloading')
     destination.parent.mkdir(parents=True,exist_ok=True)
     # A failed/HTML/truncated download never overwrites an existing local file.
     with tempfile.NamedTemporaryFile(dir=destination.parent,prefix='.asset-',suffix='.part',delete=False) as stream:temporary=Path(stream.name)
     try:
         curl='curl.exe' if os.name=='nt' else 'curl'
         result=subprocess.run([curl,'--fail','--location','--proto','=https','--proto-redir','=https','--max-redirs','3',
-                               '--silent','--show-error','--retry','2','--max-time','60',BASE+path,'-o',str(temporary)],capture_output=True,timeout=200)
+                               '--silent','--show-error','--retry','2','--max-time','60',BASE+'/'+path,'-o',str(temporary)],capture_output=True,timeout=200)
         if result.returncode:raise ValueError('Download failed (curl exit %s)'%result.returncode)
         data=temporary.read_bytes();entry=validate(path,data,expected)
         temporary.replace(destination)

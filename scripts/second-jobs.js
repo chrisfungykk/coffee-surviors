@@ -1,6 +1,24 @@
 // Shared by the preserved browser module and its server-side rules adapter.
 // A promotion becomes an actual rank-2 job; first-job data remains recoverable.
 function localSecondJobId(c) {return c.promotion??(_e(c.job).rank===2?c.job:null);}
+function localRepairTalentBuild(c) {
+  const ranks=c.talents;
+  if (IL(c.job,c.jobLevel,ranks)) {
+    c.talents=PE(Object.entries(ranks),c.job,c.jobLevel,c.spec);
+    return;
+  }
+  if (_e(c.job).rank!==2) {
+    if (!RL(ranks)) c.talents=PE(Object.entries(ranks),c.job,c.jobLevel,c.spec);
+    return;
+  }
+  const entries=Object.entries(ranks);
+  const promoted=entries.filter(([id])=>It[id].job===c.job);
+  if (RL(Object.fromEntries(promoted))) return;
+  // Rebuild only the current specialization. Unspent points are derived from
+  // Job Lv, so removed ranks become available again without a paid reset.
+  const inherited=entries.filter(([id])=>It[id].job!==c.job);
+  c.talents={...Object.fromEntries(inherited),...PE(promoted,c.job,c.jobLevel,c.spec)};
+}
 function localActivateSecond(c) {
   const next=c.promotion&&_e(c.promotion);
   if(!next||next.rank!==2||next.base!==c.job||c.jobLevel<Wi(c.job))return false;

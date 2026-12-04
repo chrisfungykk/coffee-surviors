@@ -1,12 +1,50 @@
+// Each promoted skill has two mutually exclusive paths. Use the authored path and
+// row, since the hunter's named nodes do not follow the other jobs' ID scheme.
+export function completePromotionTrees(nodes, jobs) {
+  for (const job of jobs.filter(job => job.rank === 2)) {
+    const paths = new Map();
+    for (const node of Object.values(nodes).filter(node => node.job === job.id && node.path)) {
+      const key = node.branch + ':' + node.path;
+      if (!paths.has(key)) paths.set(key, []);
+      paths.get(key).push(node);
+    }
+    for (const path of paths.values()) {
+      path.sort((a,b) => a.row-b.row);
+      for (let i=1; i<path.length; i++) {
+        const parent=path[i-1], child=path[i];
+        child.req=parent.id;
+        if (i<path.length-1) child.coffeeNeeds={[parent.id]:Math.min(2,parent.maxRank)};
+      }
+    }
+  }
+  for (const job of ['knight','crusader']) {
+    const mount=nodes[job+'.0.p0'], ride=mount.stat, description=mount.desc;
+    mount.maxRank=5;
+    mount.stat=(stats,rank)=>{ride(stats,rank); stats.vit+=rank};
+    mount.desc=rank=>description(rank)+' · VIT +'+rank;
+    const dependent=job==='knight'?['p1','p2']:['p1','p2','p3'];
+    for (const key of dependent) {
+      const talent=nodes[job+'.0.'+key];
+      talent.req=mount.id;
+      talent.coffeeNeeds={[mount.id]:1};
+    }
+  }
+}
+
+export function requiredTalentRank(node,parent) {
+  return Math.min(parent.maxRank,node.coffeeNeeds?.[parent.id] ?? parent.maxRank);
+}
+
 // Numeric fields are sampled from the original talent definitions, including conditional equipment effects.
 function values(fn, rank) {
   const counter = () => new Proxy({}, {get: (obj, key) => obj[key] ?? 0});
-  const stats = counter();
+  const stats = new Proxy({}, {get:(obj,key)=>obj[key] ?? (key==='pickupRadius'?1:0)});
   stats.ext = counter();
   fn(stats, rank);
   const result = {};
   for (const [key, value] of Object.entries(stats)) {
-    if (typeof value === 'number' && Number.isFinite(value)) result[key] = value;
+    if (typeof value === 'number' && Number.isFinite(value))
+      result[key] = key==='pickupRadius' ? Number((value-1).toFixed(10)) : value;
   }
   for (const [key, value] of Object.entries(stats.ext)) {
     if (typeof value === 'number' && Number.isFinite(value)) result['ext.'+key] = value;

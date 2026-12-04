@@ -30,7 +30,7 @@ class AssetMirror(unittest.TestCase):
         def html_download(args,**kwargs):
             Path(args[-1]).write_bytes(b'<!DOCTYPE html><html>not an image</html>')
             return subprocess.CompletedProcess(args,0)
-        with patch.object(mirror.subprocess,'run',side_effect=html_download):
+        with patch.object(mirror,'BASE','https://assets.example.test'), patch.object(mirror.subprocess,'run',side_effect=html_download):
             with self.assertRaises(OSError):mirror.acquire('image.png',self.folder,None)
         self.assertEqual(target.read_bytes(),b'original-corrupted-file')
         self.assertEqual(list(self.folder.glob('*.part')),[])
@@ -39,7 +39,7 @@ class AssetMirror(unittest.TestCase):
         def broken_download(args,**kwargs):
             Path(args[-1]).write_bytes(b'partial')
             return subprocess.CompletedProcess(args,28)
-        with patch.object(mirror.subprocess,'run',side_effect=broken_download):
+        with patch.object(mirror,'BASE','https://assets.example.test'), patch.object(mirror.subprocess,'run',side_effect=broken_download):
             with self.assertRaises(ValueError):mirror.acquire('image.png',self.folder,None)
         self.assertFalse((self.folder/'image.png').exists())
         self.assertEqual(list(self.folder.glob('*.part')),[])

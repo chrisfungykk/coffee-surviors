@@ -44,5 +44,35 @@ assert.ok(waves.every(w=>w.pool.includes('zombie')));
 assert.ok(stages.prontera.waves.every(w=>!w.pool.includes('zombie')));
 assert.ok(!nativeRunMonsterPool('prontera').has('zombie'));
 assert.ok(nativeRunMonsterPool('prontera',['zombie']).has('zombie'));
+function promoted(job,spec,talents) {
+  return {...doc({}),'characters.v1':JSON.stringify([{...character,job,spec,talents,levelRules:5}])};
+}
+for (const job of ['knight','crusader']) {
+  function ride(rank) {
+    const talents=rank?{[job+'.0.p0']:rank}:{};
+    const g=nativeTower(promoted(job,0,talents),character.id,141,map);
+    const result={vit:g.stats.vit,speed:g.stats.speedMult,ride:g.stats.ext.pecoRide};
+    g.destroy();return result;
+  }
+  const noMount=ride(0),first=ride(1),max=ride(5);
+  assert.equal(first.ride,1);assert.equal(max.ride,1);
+  assert.equal(max.speed,first.speed);assert.ok(first.speed>noMount.speed);
+  assert.equal(first.vit-noMount.vit,1);assert.equal(max.vit-noMount.vit,5);
+}
+const legal={'mage.1.coldbolt_dmg':1,'wizard.0.p0':5,'wizard.0.p1':5,'wizard.0.p2':5};
+const orphan={...legal,'wizard.0.s1a2':2};
+const legacy=promoted('wizard',0,orphan);
+const normalized=nativeTransaction(legacy,{op:'normalizeLoad'}).doc;
+assert.deepEqual(JSON.parse(normalized['characters.v1'])[0].talents,legal);
+assert.equal(nativeTransaction(normalized,{op:'normalizeLoad'}).doc['characters.v1'],normalized['characters.v1']);
+assert.ok(nativeTransaction(legacy,{op:'secondJobsValidate',next:normalized}).ok);
+assert.throws(()=>nativeTransaction(normalized,{op:'secondJobsValidate',next:legacy}),/bad/);
+for(const id of ['rogue.0.p4','blacksmith.2.p1']){
+  const n=nodes[id],apply=()=>{const stats={pickupRadius:130};n.stat(stats,5);return stats.pickupRadius};
+  assert.ok(Math.abs(apply()-169)<1e-8);
+  configureTalents({[id]:{values:{'stat.pickupRadius':0.12}}});
+  assert.ok(Math.abs(apply()-208)<1e-8,id);
+  configureTalents({});
+}
 console.log('PASS gameplay loadout damage, rank caps, prerequisite ranks, save validation, default restoration and dungeon wave pools.');
 process.exit(0);

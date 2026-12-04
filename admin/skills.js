@@ -3,9 +3,15 @@ let selectedClass='',selectedJob='',treeBranch=0,treeFrame=null;
 const skillEntry=(id,n)=>({id,name:n.name,img:artBook.icons[n.icon],detail:id});
 const jobStatus=id=>env?.settings.jobs?.[id]===true?'開放':env?.settings.jobs?.[id]===false?'鎖定':'遊戲預設';
 const jobEntry=j=>({id:j.id,name:j.name,img:artBook.icons[j.icon],detail:(j.rank===1?'一轉':'二轉')+' · '+jobStatus(j.id)});
+function defaultParents(node){
+  return node.requires.map(({id})=>{
+    const maximum=env.settings.talents[id]?.maxRank??talentBook.nodes[id].maxRank;
+    return {id,rank:Math.min(maximum,node.fixedPrerequisiteRanks?.[id]??maximum)};
+  });
+}
 function currentParents(id){
   const node=talentBook.nodes[id],edit=env.settings.talents[id];
-  return (edit?.requires||node.requires.map(x=>({id:x.id,rank:env.settings.talents[x.id]?.maxRank??talentBook.nodes[x.id].maxRank}))).map(x=>({...x}));
+  return (edit?.requires??defaultParents(node)).map(x=>({...x}));
 }
 function sendTree(){
   treeFrame?.contentWindow?.postMessage({type:'coffee-tree',job:selectedJob,branch:treeBranch,settings:env.settings.talents,icons:artBook.icons},location.origin);
@@ -88,11 +94,11 @@ function editSkill(id){
     }
     resetButton(body,()=>{
       cap.value=n.maxRank;points.value=n.points;for(const [,input,base] of controls)input.value=base;
-      selected.splice(0,selected.length,...n.requires.map(p=>({id:p.id,rank:env.settings.talents[p.id]?.maxRank??talentBook.nodes[p.id].maxRank})));showParents();chooser.hidden=true;
+      selected.splice(0,selected.length,...defaultParents(n));showParents();chooser.hidden=true;
     });
     return async()=>{
       const rule={},values={};if(+cap.value!==n.maxRank)rule.maxRank=+cap.value;if(+points.value!==n.points)rule.points=+points.value;
-      const standard=n.requires.map(p=>({id:p.id,rank:env.settings.talents[p.id]?.maxRank??talentBook.nodes[p.id].maxRank}));
+      const standard=defaultParents(n);
       if(JSON.stringify(selected)!==JSON.stringify(standard))rule.requires=selected;
       for(const [key,input,base] of controls)if(+input.value!==base)values[key]=+input.value;
       if(Object.keys(values).length)rule.values=values;

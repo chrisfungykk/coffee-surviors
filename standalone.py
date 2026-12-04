@@ -1,4 +1,4 @@
-"""Loopback deployment backend for the preserved RO Survivors browser client."""
+"""Loopback deployment backend for the preserved Coffee 1.0 browser client."""
 import asyncio
 from collections import defaultdict, deque
 import hashlib

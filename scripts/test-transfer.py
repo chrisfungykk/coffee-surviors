@@ -16,7 +16,7 @@ class Transfers(unittest.TestCase):
     def setUpClass(cls):
         cls.server=ui.TransferServer();threading.Thread(target=cls.server.serve_forever,daemon=True).start();cls.base=cls.server.origin
         cls.doc={k:v for k,v in dbdoc('coffeeqa1202').items() if not k.startswith('run.')}
-        cls.archive={'format':'coffee-ro-save','version':1,'name':'transferqa','source':{'origin':'https://www.ro-survivors.com','build':'7e733d390'},'doc':cls.doc,'token':'MUST_NOT_BACKUP','recovery':'MUST_NOT_BACKUP'}
+        cls.archive={'format':'coffee-ro-save','version':1,'name':'transferqa','source':{'origin':'https://source.example.test','build':'7e733d390'},'doc':cls.doc,'token':'MUST_NOT_BACKUP','recovery':'MUST_NOT_BACKUP'}
         cls.archive['sha256']=hashlib.sha256(json.dumps(cls.doc,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
     @classmethod
     def tearDownClass(cls):cls.server.shutdown();cls.server.server_close()
