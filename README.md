@@ -4,7 +4,9 @@ Coffee 是可自行架設的多人遊戲。**加入別人的遊戲，只要開�
 
 ## 在 Windows 開服
 
-**[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/raw/refs/heads/master/installer/Coffee-1.0-Setup.exe)**
+**[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06/Coffee-1.0-Setup.exe)**
+
+**[完整安裝包與後台功能說明](https://github.com/hauserJr/coffee-surviors/releases/tag/coffee-1.0-2026.12.06)** · **[下載完整 ZIP（安裝器＋離線說明）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06/Coffee-1.0-Windows-Full.zip)**
 
 用瀏覽器下載即可，無須安裝 Git 或 Git LFS。首次安裝需要網路。
 
