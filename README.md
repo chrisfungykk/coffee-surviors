@@ -6,25 +6,29 @@ Coffee 是可自行架設的多人遊戲。**加入別人的遊戲，只要開�
 
 **[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.1/Coffee-1.0-Setup.exe)**
 
-**[完整安裝包與後台功能說明](https://github.com/hauserJr/coffee-surviors/releases/tag/coffee-1.0-2026.12.06.1)** · **[下載完整 ZIP（安裝器＋離線說明）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.1/Coffee-1.0-Windows-Full.zip)**
+**[完整安裝包與後台功能說明](https://github.com/hauserJr/coffee-surviors/releases/tag/coffee-1.0-2026.12.06.1)** · ** [下載完整 ZIP（安裝器＋離線說明）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.1/Coffee-1.0-Windows-Full.zip)**
 
 用瀏覽器下載即可，無須安裝 Git 或 Git LFS。首次安裝需要網路。
+
+**這個安裝包提供：** 遊戲、素材、獨立管理後台、安裝工具及服務啟動設定。可自行開服、邀請玩家、調整遊戲內容及匯入相容玩家存檔。
+**本次修正：** 安裝視窗預填目的地，提供「開始安裝」按鈕，並自動建立資料夾。不需要尋找來源檔案。
+**完整操作說明：** [本版變更與後台逐項操作程序](docs/releases/coffee-1.0-2026.12.06.1.md)。各功能均列出目的、操作步驟、預期結果及注意事項。
 
 1. 雙擊 `Coffee-1.0-Setup.exe`。
 2. 在安裝視窗按「開始安裝」。預設位置為 `%LOCALAPPDATA%\Coffee 1.0`，資料夾會自動建立。
 3. 依畫面提示完成安裝。
 4. 開啟啟動視窗顯示的網址。
 
-**安裝位置不是來源檔案：**EXE 已內含遊戲、素材與管理後台。不需要先下載程式碼或準備資料夾。需要換位置時，按「變更位置」；例如安裝到 `D:\Games\Coffee 1.0`。更新舊版時，改選原本的安裝資料夾。
+**安裝位置不是來源檔案：** EXE 已內含遊戲、素材與管理後台。不需要先下載程式碼或準備資料夾。需要換位置時，按「變更位置」；例如安裝到 `D:\Games\Coffee 1.0`。更新舊版時，改選原本的安裝資料夾。
 
 | 頁面 | 預設網址 | 第一次使用 |
 |---|---|---|
 | 遊戲 | [localhost:8788](http://localhost:8788/) | 註冊玩家帳號 |
 | 本機後台 | [127.0.0.1:8789](http://127.0.0.1:8789/) | 建立管理員帳號和密碼 |
 
-**下次開服**，雙擊安裝資料夾內的 `Start-Coffee.cmd`。
+**下次開服** ，雙擊安裝資料夾內的 `Start-Coffee.cmd`。
 
-**邀請朋友**，在後台選「臨時遊戲網址」→「開啟連線」。驗證成功後，複製網址給玩家。持有網址的人都能註冊。結束分享時，按「關閉連線」。
+**邀請朋友** ，在後台選「臨時遊戲網址」→「開啟連線」。驗證成功後，複製網址給玩家。持有網址的人都能註冊。結束分享時，按「關閉連線」。
 
 ## 用 Git 下載完整專案
 
@@ -42,7 +46,7 @@ git lfs pull
 git lfs ls-files
 ```
 
-**成功時**，清單會顯示 `* installer/Coffee-1.0-Setup.exe`。雙擊該檔案，選擇目前的專案資料夾。
+**成功時** ，清單會顯示 `* installer/Coffee-1.0-Setup.exe`。雙擊該檔案，選擇目前的專案資料夾。
 
 <details>
 <summary><strong>安裝器太小、下載失敗或無法啟動</strong></summary>
@@ -50,7 +54,7 @@ git lfs ls-files
 | 狀況 | 做法 |
 |---|---|
 | EXE 只有幾百個位元組，或清單顯示 `-` | 這是 LFS 指標。用上方下載連結重抓。已有 Git 專案時，在根目錄執行 `git lfs install` 和 `git lfs pull`。 |
-| GitHub 顯示 403 或 404 | 登入有權讀取此專案的帳號。再開啟 [安裝器頁面](https://github.com/hauserJr/coffee-surviors/blob/master/installer/Coffee-1.0-Setup.exe)，選 **Download raw file**。 |
+| GitHub 顯示 403 或 404 | 登入有權讀取此專案的帳號。再開啟 [安裝器頁面](https://github.com/hauserJr/coffee-surviors/blob/master/installer/Coffee-1.0-Setup.exe)，選 **Download raw file** 。 |
 | LFS 回報找不到物件 | 請維護者從保有完整 EXE 的電腦補傳物件。 |
 | 安裝器找不到 Python | 在 Windows 修復或安裝 Python 3.10 以上版本，再執行安裝器。 |
 
@@ -86,7 +90,7 @@ git push origin master
 
 推送時，Git LFS 會上傳 EXE。若分支受保護，請推送到新分支，再建立 Pull Request。
 
-**驗證發布**，從 GitHub 重新下載 EXE，核對 SHA-256。若遠端缺少物件，在有完整檔案的 GitHub 專案根目錄執行 `git lfs push --all origin master`。
+**驗證發布** ，從 GitHub 重新下載 EXE，核對 SHA-256。若遠端缺少物件，在有完整檔案的 GitHub 專案根目錄執行 `git lfs push --all origin master`。
 
 
 </details>
