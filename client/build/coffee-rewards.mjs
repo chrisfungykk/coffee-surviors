@@ -13,7 +13,12 @@ export function startRewards(stage,items,settings={}){
 export function deityRanks(id,ranks){return ranks*(active['deity.'+id]?.ranks??1)}
 export function tuneWeapon(w,rule){
   if(!rule)return;
-  if(rule.damage!==undefined)w.dmgScale=rule.damage;
+  if(rule.damage!==undefined){
+    // Poison DPS and absorbed-damage bursts have their own base values.
+    // Saving the catalog default must preserve them, even if that default is 1.5.
+    w.independentDamageScale=rule.damage/((w.coffeeBaseScale??w.dmgScale)||1);
+    w.dmgScale=rule.damage;
+  }
   if(rule.cooldown!==undefined)w.cdBase=rule.cooldown;
   if(rule.cooldownFactor!==undefined){const original=w.finalCooldown;w.finalCooldown=function(g){return original.call(this,g)*rule.cooldownFactor}}
 }

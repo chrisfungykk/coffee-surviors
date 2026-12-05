@@ -48,7 +48,16 @@ if reply.status!=200:sys.exit(1)
 data=json.load(reply)
 if type(data.get("setupRequired")) is not bool or data.get("username") is not None:sys.exit(1)
 conn.request("GET","/api/environment")
-if conn.getresponse().status!=401:sys.exit(1)
+reply=conn.getresponse()
+if reply.status!=401:sys.exit(1)
+reply.read()
+conn.request("GET","/api/share")
+reply=conn.getresponse()
+if reply.status!=401:sys.exit(1)
+reply.read()
+conn.request("GET","/console/share")
+reply=conn.getresponse()
+if reply.status!=200 or b'id="share-start"' not in reply.read():sys.exit(1)
 print("ADMIN_ACCESS_OK")
 '''
 
@@ -184,6 +193,15 @@ def repair(compose,apply=False,*,rebuild=True):
         if probe_admin.returncode or probe_admin.stdout.strip()!='ADMIN_ACCESS_OK':
             raise RecoveryError('管理後台無法讀取帳號狀態或驗證登入保護。')
         print('ADMIN_ACCESS_VERIFIED=PASS',flush=True)
+    # Keep only aggregate migration counts. Never export player documents.
+    recent=execute(compose+['logs','--no-color','--tail','80','web'],check=False,timeout=15)
+    matches=re.findall(r'COFFEE_AFFIX_AUDIT (\{[^\r\n]*\})',recent.stdout)
+    if matches:
+        summary=json.loads(matches[-1])
+        print('COFFEE_AFFIX_AUDIT',json.dumps(summary),flush=True)
+        if summary.get('accounts') or summary.get('failed'):
+            (ROOT/'var').mkdir(exist_ok=True)
+            (ROOT/'var/affix-audit.json').write_text(json.dumps(summary,indent=2),'utf8')
     print('WEB_HTTP_AND_DATABASE_HEALTH=PASS',flush=True)
     print('Existing database volume and player records were retained.',flush=True)
     return 0

@@ -1,5 +1,9 @@
 """Game environment, pending equipment mail and immutable deployment patches."""
 import ast
+import base64
+import binascii
+import struct
+import zlib
 import hashlib
 import json
 import math
@@ -18,114 +22,162 @@ REFINE = [100,100,100,100,90,80,60,40,30,20]
 TALENT_NODES = json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['nodes']
 JOBS = {job['id']: job for job in json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['jobs']}
 REWARDS = json.loads((PATCHES.parent/'admin/rewards.json').read_bytes())
-DEFAULT = {'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': ''}
+SKILL_BOOK = json.loads((PATCHES.parent/'admin/skill-library.json').read_bytes())
+DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': ''}
 
 class Invalid(ValueError):
     pass
 
 def number(value, low, high):
-    if type(value) not in (int,float) or not math.isfinite(value) or not low <= value <= high:
+    if type(value) not in (int,float) or not low <= value <= high or not math.isfinite(value):
         raise Invalid(f'數值須介於 {low} 至 {high}')
     return value
 
-def talent_rule(key, edit):
-    node=TALENT_NODES.get(key)
-    if node is None or not isinstance(edit,dict) or edit.keys()-{'maxRank','points','requires','values'}:
-        raise Invalid('技能或設定欄位不存在')
-    for field,low,high in [('maxRank',1,50),('points',0,50)]:
-        if field in edit and (type(edit[field]) is not int or not low<=edit[field]<=high):
-            raise Invalid(f'{field} 須為 {low} 至 {high} 的整數')
-    values=edit.get('values',{})
-    if not isinstance(values,dict) or values.keys()-node['values'].keys():raise Invalid('技能效果欄位不存在')
-    for field,value in values.items():
-        number(value,-10000,10000)
-        if field=='start.level' and (type(value) is not int or not 1<=value<=8):raise Invalid('起始技能等級須為 1 至 8')
-    needs=edit.get('requires',[])
-    if not isinstance(needs,list) or len(needs)>2:raise Invalid('最多兩個前置技能')
-    seen=set()
-    for item in needs:
-        if not isinstance(item,dict) or item.keys()!={'id','rank'} or not isinstance(item['id'],str):
-            raise Invalid('前置技能格式錯誤')
-        parent=TALENT_NODES.get(item['id'])
-        if not parent or item['id']==key or item['id'] in seen or (parent['job'],parent['branch'])!=(node['job'],node['branch']) or parent['row']>node['row']:
-            raise Invalid('前置技能須來自同分支的同一層或較早層')
-        if type(item['rank']) is not int or not 1<=item['rank']<=50:raise Invalid('前置等級須為 1 至 50')
-        seen.add(item['id'])
+def job_environment(settings,job):
+    # Entries are materialized for exactly one job. Never inherit the base job's overrides.
+    result=settings.copy()
+    for group,rows in settings.get('jobSkills',{}).get(job,{}).items():
+        result[group]={k:v for k,v in {**settings[group],**rows}.items() if v is not None}
+    return result
 
+def talent_snapshot(settings,job=None):
+    if job:settings=job_environment(settings,job)
+    return {**settings['talents'], '$jobSkills':{} if job else settings.get('jobSkills',{}), '$skills': settings.get('skillLibrary',{}), '$slots': settings.get('skillSlots',{}), '$layout': settings.get('treeLayout',{}), '$gradeCounts':settings.get('gradeAffixCounts',{}), '$gear':settings.get('gearLibrary',{}), '$cards':settings.get('cardLibrary',{}), '$monsters':settings.get('monsterLibrary',{}), '$pets':settings.get('petLibrary',{})}
 
-def validate_tree(edits):
-    done=set()
-    def visit(key,path):
-        if key in path:raise Invalid('前置技能不可循環相依')
-        if key in done:return
-        node=TALENT_NODES[key]; edit=edits.get(key,{})
-        for link in edit.get('requires',node['requires']):
-            parent=link['id']
-            maximum=edits.get(parent,{}).get('maxRank',TALENT_NODES[parent]['maxRank'])
-            if 'requires' in edit and link['rank']>maximum:raise Invalid('前置點數超過前置技能的等級上限')
-            visit(parent,path|{key})
-        done.add(key)
-    for key in edits:visit(key,set())
+def builtin_skill(key):
+    return key in SKILL_BOOK['skills'] or key.startswith('coffee_deity_') and 'deity.'+key.removeprefix('coffee_deity_') in REWARDS
 
+def png_image(data):
+    if not isinstance(data,str) or not data.startswith('data:image/png;base64,') or len(data)>100000:
+        raise Invalid('請上傳 72 KiB 以內的 PNG 圖片')
+    try:
+        raw=base64.b64decode(data[22:],validate=True)
+        if len(raw)>73728 or raw[:8]!=b'\x89PNG\r\n\x1a\n':raise ValueError()
+        pos=8;has_pixels=False
+        while pos+12<=len(raw):
+            size=struct.unpack_from('>I',raw,pos)[0]
+            kind=raw[pos+4:pos+8];end=pos+8+size
+            if end+4>len(raw) or zlib.crc32(raw[pos+4:end])!=struct.unpack_from('>I',raw,end)[0]:raise ValueError()
+            if pos==8:
+                if kind!=b'IHDR' or size!=13:raise ValueError()
+                w,h=struct.unpack_from('>II',raw,pos+8)
+                if not 1<=w<=512 or not 1<=h<=512:raise ValueError()
+            if kind==b'IDAT' and size:has_pixels=True
+            if kind==b'IEND' and end+4==len(raw) and size==0 and has_pixels:return
+            pos=end+4
+    except (ValueError,struct.error,binascii.Error):pass
+    raise Invalid('PNG 格式錯誤或尺寸超過 512 × 512')
+
+def reset_state(con,aid):
+    row=con.execute("SELECT value FROM localro.services WHERE account=%s AND key='skill-resets'",(aid,)).fetchone()
+    return row['value'] if row else {}
+
+def protect_allocations(doc,current,resets,seen):
+    if not resets or doc.get('characters.v1')==current.get('characters.v1'):return
+    before={c['id']:c for c in json.loads(current.get('characters.v1','[]'))}
+    chars=json.loads(doc.get('characters.v1','[]'));changed=False
+    for c in chars:
+        old=before.get(c['id']);revision=resets.get(c['id'],{}).get('revision',0)
+        if old and revision and (type(seen) is not int or revision>seen):
+            c['talents']=old.get('talents',{})
+            if 'spec' in old:c['spec']=old['spec']
+            else:c.pop('spec',None)
+            changed=True
+    if changed:doc['characters.v1']=json.dumps(chars,ensure_ascii=False,separators=(',',':'))
+
+ITEMS=json.loads((PATCHES.parent/'admin/item-library.json').read_bytes())
+LIBRARIES={'gearLibrary':'gear','cardLibrary':'cards','petLibrary':'pets','monsterLibrary':'monsters'}
+def with_catalog(rules,settings):
+    return {**rules,'items':{**rules['items'],**settings.get('gearLibrary',{})},
+            'cardIds':set(rules['cardIds'])|set(settings.get('cardLibrary',{})),
+            'monsters':{**rules['monsters'],**settings.get('monsterLibrary',{})}}
+
+def affix_key_valid(key):
+    if key in ITEMS['affixes'] or key=='basic':return True
+    return key.startswith('skill:') and SKILL_BOOK['skills'].get(key[6:],{}).get('active',False)
+
+def resource_rule(group,key,rule):
+    kind=LIBRARIES[group];original=ITEMS[kind].get(key)
+    if kind=='monsters' and original is None:raise Invalid('只可編輯既有怪物')
+    if rule is None:
+        if original is None:raise Invalid('自訂項目請使用停用，以保留玩家收藏')
+        return
+    if not isinstance(rule,dict):raise Invalid('設定格式錯誤')
+    allowed={'name','disabled'}|{'gear':{'template','description','icon','base','bonuses','stats','tier','weights','affixes'},
+        'cards':{'template','description','icon','tier','bonuses','stats','variants'},'pets':{'monster','egg','stats','bonuses'},'monsters':{'template','stats'}}[kind]
+    if rule.keys()-allowed:raise Invalid('未知設定欄位')
+    meta=original or {}
+    if not original:
+        if kind in ('gear','cards') and not re.fullmatch(r'[1-9][0-9]{7,8}',key):raise Invalid('自訂物品編號錯誤')
+        if kind=='monsters' and not re.fullmatch(r'mob_[a-f0-9]{16}',key):raise Invalid('怪物編號錯誤')
+        if kind=='pets':
+            if rule.get('monster')!=key or type(rule.get('egg')) is not int or not 100000000<=rule['egg']<=999999999:raise Invalid('寵物須指定怪物及蛋編號')
+        else:
+            meta=ITEMS[kind].get(str(rule.get('template')))
+            if not meta:raise Invalid('找不到原始範本')
+        if not rule.get('name'):raise Invalid('請填寫名稱')
+    elif 'template' in rule or 'egg' in rule or 'monster' in rule:raise Invalid('原始項目不可更換範本')
+    for field,limit in [('name',80),('description',1200)]:
+        if field in rule and (not isinstance(rule[field],str) or len(rule[field])>limit or not rule[field].strip() or re.search(r'[<>&"\x00-\x08]',rule[field])):raise Invalid('名稱或說明格式錯誤')
+    if 'disabled' in rule and type(rule['disabled']) is not bool:raise Invalid('停用狀態錯誤')
+    if 'icon' in rule:png_image(rule['icon'])
+    if 'tier' in rule and (type(rule['tier']) is not int or not 1<=rule['tier']<=3):raise Invalid('階級超出範圍')
+    numeric={'base':{'atk','matk','def'} if kind=='gear' else {},'stats':meta.get('stats',{}) if kind=='monsters' else ITEMS['affixes'],
+             'bonuses':{str(i) for i,b in enumerate(meta.get('bonuses',[])) if b.get('value')}}
+    for field,keys in numeric.items():
+        if field not in rule:continue
+        obj=rule[field]
+        if not isinstance(obj,dict) or set(obj)-set(keys):raise Invalid('未知屬性')
+        for prop,value in obj.items():
+            if field=='bonuses' and meta['bonuses'][int(prop)].get('integer'):
+                number(value,0,100)
+                if int(value)!=value:raise Invalid('復活及投射物次數須為整數')
+            number(value,0 if field=='base' or kind=='monsters' else -10000,10000000)
+            if kind=='monsters' and prop in ('level','hp','radius','scale') and value<=0:raise Invalid('等級、生命與尺寸須大於零')
+    if 'weights' in rule:
+        w=rule['weights']
+        if not isinstance(w,list) or len(w)!=len(ITEMS['qualities']) or not sum(number(x,0,100000) for x in w):raise Invalid('至少一個品級的權重須大於零')
+    if 'affixes' in rule:
+        rows=rule['affixes']
+        if not isinstance(rows,dict) or set(rows)-set(map(str,range(len(ITEMS['qualities'])))):raise Invalid('詞綴品級錯誤')
+        for row in rows.values():
+            if isinstance(row,dict) and set(row)=={'count'}:
+                if type(row['count']) is not int or not 0<=row['count']<=15:raise Invalid('系統隨機可抽 0 到 15 條')
+                continue
+            if not isinstance(row,dict) or set(row)!={'count','pool'} or not isinstance(row['pool'],dict) or any(not affix_key_valid(k) for k in row['pool']):raise Invalid('詞綴表錯誤')
+            if type(row['count']) is not int or not 0<=row['count']<=min(32,len(row['pool'])):raise Invalid('詞條數超過候選池')
+            for p in row['pool'].values():
+                if not isinstance(p,dict) or set(p)!={'min','max','weight'}:raise Invalid('詞綴範圍錯誤')
+                number(p['max'],number(p['min'],0,100000),100000);number(p['weight'],0.001,100000)
+    if 'variants' in rule:
+        v=rule['variants']
+        if not isinstance(v,dict) or not 1<=len(v)<=64:raise Invalid('卡片掉落版本錯誤')
+        for weight in v.values():number(weight,0.001,100000)
+
+EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine'}
 
 def validate(changes, rules):
-    if not isinstance(changes,dict) or changes.keys()-DEFAULT.keys():
+    if not isinstance(changes,dict) or changes.keys()-EDITABLE:
         raise Invalid('未知的環境設定')
     for key,value in changes.items():
-        if key=='rewardRules':
-            if not isinstance(value,dict):raise Invalid('副本獎勵格式無效')
-            for stage,entries in value.items():
-                if stage!='*' and stage not in rules['stages']:raise Invalid('副本不存在')
-                if entries is None:continue
-                if not isinstance(entries,dict):raise Invalid('獎勵設定無效')
-                for reward,fields in entries.items():
-                    if reward not in REWARDS or not isinstance(fields,dict) or not fields:raise Invalid('獎勵不存在或數值無效')
-                    if stage!='*' and 'stages' in REWARDS[reward] and stage not in REWARDS[reward]['stages']:raise Invalid('此副本不提供該獎勵')
-                    definitions=REWARDS[reward]['fields']
-                    if fields.keys()-definitions.keys():raise Invalid('獎勵欄位不存在')
-                    for key_,n in fields.items():
-                        f=definitions[key_];number(n,f['min'],f['max'])
-                        if f['integer'] and type(n) is not int:raise Invalid('請輸入整數')
-        elif key=='equipmentRates':
-            if not isinstance(value,dict):raise Invalid('裝備掉落表格式無效')
-            for item,sources in value.items():
-                if item not in rules['items']:raise Invalid('裝備不存在')
-                if sources is None:continue
-                if not isinstance(sources,dict):raise Invalid('掉落來源格式無效')
-                for source,grades in sources.items():
-                    if source!='@run' and source not in rules['monsters']:raise Invalid('掉落怪物不存在')
-                    if not isinstance(grades,dict) or not grades:raise Invalid('請選擇掉落品級')
-                    for rank,rate in grades.items():
-                        if rank not in {str(q) for q in range(len(rules['qualities']))}:raise Invalid('裝備品質無效')
-                        number(rate,0,100)
-        elif key=='jobs':
-            if not isinstance(value,dict) or any(job not in JOBS or (setting is not None and type(setting) is not bool) for job,setting in value.items()):
-                raise Invalid('職業或開放設定無效')
-        elif key in ('talents','stageMonsters'):
+        if key in LIBRARIES:
+            if not isinstance(value,dict):raise Invalid('目錄格式錯誤')
+            for item,rule in value.items():resource_rule(key,item,rule)
+        elif key=='stageMonsters':
             if not isinstance(value,dict):raise Invalid('設定格式錯誤')
             for identifier,rule in value.items():
-                if key=='talents':
-                    if identifier not in TALENT_NODES:raise Invalid('技能不存在')
-                    if rule is not None:talent_rule(identifier,rule)
-                else:
-                    if identifier not in rules['stages'] or identifier in ('endless','mvp_arena'):raise Invalid('此副本使用獨立出怪規則')
-                    if rule is not None and (not isinstance(rule,list) or any(not isinstance(m,str) or m not in rules['monsters'] for m in rule) or len(rule)!=len(set(rule))):raise Invalid('怪物不存在或重複')
+                if identifier not in rules['stages'] or identifier in ('endless','mvp_arena'):raise Invalid('此副本使用獨立出怪規則')
+                if rule is not None and (not isinstance(rule,list) or any(not isinstance(m,str) or m not in rules['monsters'] for m in rule) or len(rule)!=len(set(rule))):raise Invalid('怪物不存在或重複')
         elif key=='difficulty':
             if value is not None: number(value,1,20)
         elif key=='marquee':
             if not isinstance(value,str) or len(value)>240: raise Invalid('跑馬燈上限為 240 字')
         else:
-            allowed={'stages':rules['stages'],'drops':rules['items'],'cardRates':rules['cardIds'],'refine':{str(i) for i in range(1,11)}}[key]
+            allowed={'stages':rules['stages'],'refine':{str(i) for i in range(1,11)}}[key]
             if not isinstance(value,dict) or set(value).difference(allowed):
                 raise Invalid('副本、裝備或精煉階段不存在')
             if key=='stages' and 'endless' in value:raise Invalid('無盡之塔使用樓層規則')
             for v in value.values():
-                if key in ('drops','cardRates') and isinstance(v,dict):
-                    if key=='drops' and 'quality' in v: validate_quality(v['quality'], rules)
-                    if not {'scope','rate'} <= v.keys() or v.keys()-({'scope','rate','quality'} if key=='drops' else {'scope','rate'}) or v['scope'] not in ('run','kill'):
-                        raise Invalid('請選擇每場結算或每隻來源怪物')
-                    number(v['rate'],0,100)
-                    continue
                 if v is not None: number(v,1 if key=='stages' else 0,20 if key=='stages' else 100)
 
 def stage_rewards(settings,stage):
@@ -134,11 +186,13 @@ def stage_rewards(settings,stage):
 
 def read(con, lock=False):
     row=con.execute('SELECT revision,settings FROM localro.environment WHERE id=1'+(' FOR UPDATE' if lock else '')).fetchone()
-    return {'revision':row['revision'],'settings':{**DEFAULT,**row['settings']}}
+    settings={**DEFAULT,**row['settings']}
+    return {'revision':row['revision'],'talentVersions':settings.pop('talentVersions',{}),'settings':settings}
 
 def update(con,changes,rules,revision=None):
-    validate(changes,rules)
     current=read(con,True)
+    additions={k:{**current['settings'][k],**v} for k,v in changes.items() if k in LIBRARIES and isinstance(v,dict)} if isinstance(changes,dict) else {}
+    rules=with_catalog(rules,{**current['settings'],**additions});validate(changes,rules)
     if revision is not None and current['revision']!=revision: raise Invalid('設定已被更新，請重新載入')
     settings=current['settings'].copy()
     for key,value in changes.items():
@@ -146,17 +200,17 @@ def update(con,changes,rules,revision=None):
             merged={**settings[key],**value}
             settings[key]={k:v for k,v in merged.items() if v is not None}
         else: settings[key]=value
-    if 'rewardRules' in changes:
-        scopes=settings['rewardRules'];common=scopes.get('*',{})
-        for scope in {'*'}|set(scopes):
-            entries=scopes.get(scope,{})
-            for key in common.keys()|entries.keys():
-                fields=REWARDS[key]['fields']
-                if 'low' not in fields:continue
-                selected={**common.get(key,{}),**entries.get(key,{})}
-                if selected.get('low',fields['low']['value'])>selected.get('high',fields['high']['value']):raise Invalid('獎勵下限不能高於上限')
-    if 'talents' in changes:validate_tree(settings['talents'])
+    for key,rule in settings['cardLibrary'].items():
+        if set(rule.get('variants',{}))-set(rules['cardIds']):raise Invalid('候選卡片不存在')
+    eggs=set(p['egg'] for p in ITEMS['pets'].values())
+    for key,rule in settings['petLibrary'].items():
+        if key not in ITEMS['pets']:
+            if key not in rules['monsters'] or rule['egg'] in eggs:raise Invalid('寵物怪物或蛋編號無效')
+            eggs.add(rule['egg'])
+            old=current['settings']['petLibrary'].get(key)
+            if old and rule['egg']!=old['egg']:raise Invalid('寵物蛋編號不可更換')
     if settings!=current['settings']:
+        settings['talentVersions']=current['talentVersions']
         con.execute('UPDATE localro.environment SET settings=%s,revision=revision+1 WHERE id=1',(Jsonb(settings),))
     return read(con)
 
@@ -219,8 +273,10 @@ def install_patches(con,rules,upload=None):
 def players(con,query='',page=0):
     recent="s.expires>now() AND s.last_seen>now()-interval '90 seconds'"
     counts=con.execute('SELECT count(*) AS total,count(*) FILTER (WHERE EXISTS(SELECT 1 FROM localro.sessions s WHERE s.account=a.id AND '+recent+')) AS online FROM localro.accounts a').fetchone()
-    rows=con.execute("SELECT a.id,a.name,a.doc->>'characters.v1' AS characters,EXISTS(SELECT 1 FROM localro.sessions s WHERE s.account=a.id AND "+recent+") AS online FROM localro.accounts a WHERE strpos(lower(a.name),lower(%s))>0 ORDER BY online DESC,a.id LIMIT 51 OFFSET %s",(query,page*50)).fetchall()
+    rows=con.execute("SELECT a.id,a.name,a.doc->>'characters.v1' AS characters,a.doc->>'pets.v1' AS pets,EXISTS(SELECT 1 FROM localro.sessions s WHERE s.account=a.id AND "+recent+") AS online FROM localro.accounts a WHERE strpos(lower(a.name),lower(%s))>0 ORDER BY online DESC,a.id LIMIT 51 OFFSET %s",(query,page*50)).fetchall()
     for player in rows[:50]:
+        try: player['pets']=list(json.loads(player['pets'] or '{}').get('pets',{}))
+        except (TypeError,ValueError,AttributeError): player['pets']=[]
         saved=player.pop('characters',None)
         try: characters=json.loads(saved) if saved else []
         except (ValueError,TypeError): characters=[]
@@ -232,42 +288,80 @@ def validate_quality(quality,rules):
 
 
 def gift(con,body,rules):
-    pet=body.get('pet')
-    quality=body.get('quality',0)
-    validate_quality(quality,rules)
+    settings=read(con)['settings']
     try:
         key=str(uuid.UUID(body['requestId']))
-        aid=body['account']
-        if type(aid) is not int:raise ValueError()
-        if 'pet' in body:
-            if pet!='dark_snake_lord' or 'item' in body or 'quantity' in body or 'quality' in body:raise ValueError()
-            item=rules['petDrops'][pet]['egg']
-            quantity=1
-        else:
-            item=body['item'];quantity=body['quantity']
-            if any(type(v) is not int for v in (item,quantity)) or not 1<=quantity<=100 or str(item) not in rules['items']:raise ValueError()
-    except (ValueError,TypeError,KeyError,AttributeError):raise Invalid('玩家、贈禮或派送編號無效') from None
-    if not con.execute('SELECT id FROM localro.accounts WHERE id=%s FOR UPDATE',(aid,)).fetchone():raise Invalid('找不到這位玩家')
+        aid=body['account'];quantity=body.get('quantity',1);quality=body.get('quality',0)
+        kinds=[k for k in ('pet','item','card') if k in body]
+        if len(kinds)!=1 or type(aid) is not int or type(quantity) is not int or not 1<=quantity<=100:raise ValueError()
+        kind=kinds[0];ref=body[kind]
+        delivery=body.get('delivery','mail')
+        if delivery not in ('mail','collection') or (delivery=='collection' and (kind!='pet' or quantity!=1)):
+            raise ValueError()
+        if kind!='item' and 'quality' in body:raise ValueError()
+        validate_quality(quality,rules)
+        if kind=='pet' and not isinstance(ref,str) or kind!='pet' and type(ref) is not int:raise ValueError()
+        group={'pet':'petLibrary','item':'gearLibrary','card':'cardLibrary'}[kind]
+        rule=settings[group].get(str(ref),{})
+        base=ITEMS[LIBRARIES[group]].get(str(ref))
+        if base is None and not rule:raise ValueError()
+        item=(base or rule)['egg'] if kind=='pet' else ref
+    except (ValueError,TypeError,KeyError,AttributeError):raise Invalid('玩家、贈禮或數量無效') from None
+    account=con.execute('SELECT id,doc FROM localro.accounts WHERE id=%s FOR UPDATE',(aid,)).fetchone()
+    if not account:raise Invalid('找不到這位玩家')
     prev=con.execute('SELECT id,account,item_id,quantity,letter FROM localro.gifts WHERE request_id=%s',(key,)).fetchone()
     if prev:
-        old_gear=prev['letter']['attach'].get('gear')
-        if (aid,item,quantity,quality,not bool(pet))!=(prev['account'],prev['item_id'],prev['quantity'],old_gear[0].get('quality',0) if old_gear else 0,bool(old_gear)):raise Invalid('派送編號已使用')
+        if prev['letter'].get('delivery','mail')!=delivery:raise Invalid('派送編號已使用')
+        attach=prev['letter']['attach'];gear=attach.get('gear',[])
+        old_kind='item' if gear else 'pet' if 'pets' in attach else 'card'
+        if (aid,item,quantity,quality,kind)!=(prev['account'],prev['item_id'],prev['quantity'],gear[0]['quality'] if gear else 0,old_kind):raise Invalid('派送編號已使用')
         return {'id':prev['id']}
-    if pet:
-        title={'zh':'寵物贈禮 · 墨蛇君','en':'Pet gift · Evil Snake Lord','es':'Mascota · Señor de las Serpientes'}
-        message={'zh':'領取後，墨蛇君就會出現在你的寵物列表。','en':'Claim to unlock Evil Snake Lord in your pet list.','es':'Recoge el regalo para desbloquear la mascota.'}
-        attach={'pets':[{'id':pet,'item':item}]}
+    if rule.get('disabled'):raise Invalid('項目已停用')
+    name=rule.get('name') or (base or {}).get('name',str(ref))
+    title={'zh':'管理員贈禮 · '+name,'en':'Gift · '+name}
+    message={'zh':f'領取 {name} × {quantity}','en':f'{name} × {quantity}'}
+    if kind=='pet':attach={'pets':[{'id':ref,'item':item,'quantity':quantity}]}
+    elif kind=='card':attach={'cards':{str(ref):quantity}}
     else:
-        request={'doc':{},'body':{'op':'adminGiftGear','item':item,'quality':quality,'quantity':quantity}}
+        request={'doc':{},'talents':talent_snapshot(settings),'body':{'op':'adminGiftGear','item':item,'quality':quality,'quantity':quantity}}
         output=subprocess.run(['node',str(PATCHES.parent/'scripts/native-ledger.mjs')],input=json.dumps(request),capture_output=True,text=True,encoding='utf8',check=True,timeout=20)
-        gear=json.loads(output.stdout)['gear']
-        title={'zh':'管理員贈禮','en':'Equipment gift','es':'Regalo'}
-        message={'zh':'請領取附件中的裝備。','en':'Collect your equipment.','es':'Recoge tu equipo.'}
-        attach={'gear':gear}
+        attach={'gear':json.loads(output.stdout)['gear']}
     letter={'kind':'gift','at':int(time.time()*1000),'read':False,'claimed':False,'title':title,'body':message,'attach':attach}
+    if delivery=='collection':
+        # Atomic, unique ownership. Do not change character selection or intimacy
+        # on repeated clicks. Retain a claimed receipt so mail cannot double-grant.
+        if ref in json.loads(account['doc'].get('pets.v1','{}')).get('pets',{}):
+            return {'owned':True}
+        doc=apply_attachment(account,attach)
+        con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s',(Jsonb(doc),aid))
+        letter.update(claimed=True,read=True,delivery='collection')
+        letter['body']={'zh':f'{name} 已加入寵物收藏。','en':f'{name} added to pet collection.'}
     inserted=con.execute('INSERT INTO localro.gifts(request_id,account,item_id,quantity,letter) VALUES(%s,%s,%s,%s,%s) ON CONFLICT(request_id) DO NOTHING RETURNING id',(key,aid,item,quantity,Jsonb(letter))).fetchone()
     if not inserted:raise Invalid('派送編號已使用')
     return inserted
+
+def apply_attachment(account,attach):
+    doc=dict(account['doc'])
+    if 'pets' in attach:
+        saved=json.loads(doc.get('pets.v1','{}'))
+        owned=saved.setdefault('pets',{})
+        for pet in attach['pets']:
+            entry=owned.get(pet['id'])
+            if entry:entry['copies']=entry.get('copies',1)+pet.get('quantity',1)
+            else:owned[pet['id']]={'intimacy':250,'at':int(time.time()*1000),'copies':pet.get('quantity',1)}
+        doc['pets.v1']=json.dumps(saved,ensure_ascii=False,separators=(',',':'))
+    if any(k in attach for k in ('gear','cards','materials','jewels')):
+        bag=json.loads(doc.get('account.v1','{}'))
+        for group in ('cards','materials'):
+            for key,count in attach.get(group,{}).items():
+                values=bag.setdefault(group,{})
+                values[key]=values.get(key,0)+count
+        if 'gear' in attach:bag.setdefault('inventory',[]).extend(attach['gear'])
+        if 'jewels' in attach:
+            gems=bag.setdefault('jewels',{})
+            for key,count in attach['jewels'].items():gems[key]=gems.get(key,0)+count
+        doc['account.v1']=json.dumps(bag,ensure_ascii=False,separators=(',',':'))
+    return doc
 
 def mailbox(con,account,action,b,reject,original):
     aid=account['id'];mid=b.get('id')
@@ -277,21 +371,9 @@ def mailbox(con,account,action,b,reject,original):
         letter=row['letter']
         if action=='claim':
             if letter['claimed']:raise reject('missing',409)
-            doc=dict(account['doc'])
-            attach=letter['attach']
-            if 'pets' in attach:
-                saved=json.loads(doc.get('pets.v1','{}'))
-                owned=saved.setdefault('pets',{})
-                for pet in attach['pets']:
-                    owned.setdefault(pet['id'],{'intimacy':250,'at':int(time.time()*1000)})
-                doc['pets.v1']=json.dumps(saved,ensure_ascii=False,separators=(',',':'))
-            else:
-                bag=json.loads(doc.get('account.v1','{}'))
-                if 'gear' in attach:bag.setdefault('inventory',[]).extend(attach['gear'])
-                if 'jewels' in attach:
-                    gems=bag.setdefault('jewels',{})
-                    for key,count in attach['jewels'].items():gems[key]=gems.get(key,0)+count
-                doc['account.v1']=json.dumps(bag,ensure_ascii=False,separators=(',',':'))
+            from scripts import gear_affixes
+            gear_affixes.finish_mail(con,account,letter['attach'])
+            doc=apply_attachment(account,letter['attach'])
             letter.update(read=True,claimed=True)
         elif action=='mail/delete':
             if not letter['claimed']:raise reject('pending',409)

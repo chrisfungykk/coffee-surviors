@@ -39,56 +39,9 @@ async function confirm(page, action = 'environment') {
   await page.locator('#editor').waitFor({state:'hidden'});
   return result.json();
 }
-async function testDropLayout(page,api){
-  const viewport=page.viewportSize();
-  const before=(await api('environment')).settings.equipmentRates['1158'];
-  await openEditor(page,'equipment-gallery','1158');
-  const dialog=page.locator('#editor'),selector=dialog.getByLabel('選擇或新增掉落來源');
-  const goblins=dialog.locator('button[data-source^="goblin_"]');
-  assert.deepEqual(await goblins.locator('small').allTextContents(),['goblin_1','goblin_2']);
-  try{
-    for(const [width,height,columns] of [[1366,900,3],[762,1133,3],[390,844,2],[320,670,1]]){
-      await page.setViewportSize({width,height});
-      const layout=await dialog.evaluate(node=>{
-        const body=node.querySelector('#edit-body'),footer=node.querySelector('footer');
-        const fields=[...node.querySelectorAll('.drop-field')];
-        const row=node.querySelector('.drop-table tbody tr'),rates=[...row.querySelectorAll('.drop-rate')];
-        const firstTop=fields[0].getBoundingClientRect().top;
-        const name=row.querySelector('strong'),state=row.querySelector('.drop-state');
-        const singleLine=el=>el.getBoundingClientRect().height<=parseFloat(getComputedStyle(el).lineHeight)+6;
-        return {
-          fits:[body,node,...rates].every(el=>el.scrollWidth<=el.clientWidth+1),
-          columns:fields.filter(el=>Math.abs(el.getBoundingClientRect().top-firstTop)<1).length,
-          sourceReadable:singleLine(name)&&singleLine(state),
-          footerVisible:footer.getBoundingClientRect().bottom<=innerHeight,
-          mobileLabels:rates.filter(el=>el.querySelector('.drop-mobile-grade').getClientRects().length).length
-        };
-      });
-      assert.deepEqual(layout,{fits:true,columns,sourceReadable:true,footerVisible:true,mobileLabels:width<=920?6:0},'Layout at '+width+'px');
-    }
-    await goblins.last().focus();await page.keyboard.press('Enter');
-    assert.equal(await selector.inputValue(),'goblin_2');
-    const grade=dialog.locator('[data-grade="0"]'),baseline=await grade.inputValue();
-    const reset=dialog.getByRole('button',{name:'還原普通預設值',exact:true});
-    await grade.fill('12.3456789');
-    assert.ok(await dialog.locator('.drop-table .selected').getByText('12.346%',{exact:true}).isVisible());
-    await reset.click();assert.equal(await grade.inputValue(),baseline);
-    await dialog.getByRole('button',{name:'停用此來源'}).click();
-    assert.equal(await dialog.locator('.drop-table .selected .drop-state').textContent(),'不掉落');
-    await dialog.getByRole('button',{name:'還原此來源'}).click();
-    assert.equal(await grade.inputValue(),baseline);
-    await dialog.getByLabel('預覽副本階級').selectOption('relic');
-    assert.ok(Number(await dialog.locator('[data-grade="5"]').inputValue())>0);
-    await grade.fill('19.875');
-    await dialog.locator('#edit-cancel').click();
-    assert.deepEqual((await api('environment')).settings.equipmentRates['1158'],before);
-  }finally{
-    if(await dialog.isVisible())await page.keyboard.press('Escape');
-    await page.setViewportSize(viewport);
-  }
-}
 async function testGallery(page, api) {
   const nav = async id => {await page.locator('nav a[href="/console/'+id+'"]').click();await page.locator('#console').waitFor()};
+  await nav('difficulty');
   await openEditor(page,'stage-gallery','prontera');
   await page.locator('#edit-body [name=cap]').fill('3.5');
   const monsters=page.locator('#edit-body .monster-gallery');
@@ -99,95 +52,17 @@ async function testGallery(page, api) {
   await confirm(page);
   let settings=(await api('environment')).settings;
   assert.equal(settings.stages.prontera,3.5);assert.ok(settings.stageMonsters.prontera.includes('zombie'));
-  await nav('equipment');
-  await testDropLayout(page,api);
-  await openEditor(page,'equipment-gallery','2254','天 髮');
-  await page.getByText('共用掉落規則（所有品級）').click();
-  const quality=page.getByLabel('裝備品質');
-  assert.deepEqual(await quality.locator('option').allTextContents(),['依遊戲規則隨機','普通','優良','稀有','史詩','傳說','聖物']);
-  await quality.selectOption('1');
-  await page.locator('#edit-body [name=rate]').fill('100');
-  await confirm(page);assert.deepEqual((await api('environment')).settings.drops['2254'],{rate:100,scope:'run',quality:1});
-  await openEditor(page,'equipment-gallery','2254');
-  await page.getByLabel('選擇或新增掉落來源').selectOption('fabre');
-  await page.locator('[data-grade="3"]').fill('23.5');await confirm(page);
-  assert.equal((await api('environment')).settings.equipmentRates['2254'].fabre['3'],23.5);
-  await openEditor(page,'equipment-gallery','2254');await page.getByLabel('選擇或新增掉落來源').selectOption('fabre');
-  assert.equal(await page.locator('[data-grade="3"]').inputValue(),'23.5');
-  await page.getByRole('button',{name:'停用此來源'}).click();await confirm(page);
-  assert.deepEqual(Object.values((await api('environment')).settings.equipmentRates['2254'].fabre),[0,0,0,0,0,0]);
-  await nav('rewards');await page.getByLabel('副本',{exact:true}).selectOption('goblin_throne');
-  await openEditor(page,'reward-gallery','boss.emerald','綠寶石');
-  assert.equal(await page.getByLabel('一般模式掉落率（%）').inputValue(),'100');
-  assert.equal(await page.getByLabel('簡單模式掉落率（%）').inputValue(),'33');
-  await page.getByLabel('一般模式掉落率（%）').fill('0');
-  await page.getByLabel('簡單模式掉落率（%）').fill('47.5');
-  await confirm(page);
-  assert.deepEqual((await api('environment')).settings.rewardRules.goblin_throne['boss.emerald'],{normalRate:0,easyRate:47.5});
-  await openEditor(page,'reward-gallery','boss.emerald','綠寶石');
-  await page.getByRole('button',{name:'恢復預設值',exact:true}).click();await confirm(page);
-  assert.equal((await api('environment')).settings.rewardRules.goblin_throne?.['boss.emerald'],undefined);
-  await nav('rewards');await page.getByLabel('副本',{exact:true}).selectOption('prontera');
-  await openEditor(page,'reward-gallery','skill.firebolt','火箭術');
-  await page.getByLabel('基礎冷卻秒數').fill('2.5');await confirm(page);
-  assert.equal((await api('environment')).settings.rewardRules.prontera['skill.firebolt'].cooldown,2.5);
-  await nav('cards');await openEditor(page,'card-gallery','4001');
-  await page.locator('#edit-body select').selectOption('kill');await page.locator('#edit-body [name=rate]').fill('100');
-  await confirm(page);assert.deepEqual((await api('environment')).settings.cardRates['4001'],{rate:100,scope:'kill'});
-  await openEditor(page,'card-gallery','4001');await page.getByRole('button',{name:'恢復預設值',exact:true}).click();
-  assert.equal(await page.locator('#edit-body [name=rate]').inputValue(),'0.1');
-  await confirm(page);assert.equal((await api('environment')).settings.cardRates['4001'],undefined);
   await nav('refine');await openEditor(page,'refine-gallery','1');
   await page.locator('#edit-body input[type=number]').fill('88');await confirm(page);
   assert.equal((await api('environment')).settings.refine['1'],88);
   await openEditor(page,'refine-gallery','1');await page.getByRole('button',{name:'恢復預設值',exact:true}).click();
   assert.equal(await page.getByLabel('成功率（%）').inputValue(),'100');await confirm(page);
   assert.equal((await api('environment')).settings.refine['1'],undefined);
-  await nav('rewards');await page.getByLabel('副本',{exact:true}).selectOption('prontera');
-  await openEditor(page,'reward-gallery','skill.firebolt','火箭術');await page.getByRole('button',{name:'恢復預設值',exact:true}).click();
-  assert.equal(await page.getByLabel('基礎冷卻秒數',{exact:true}).inputValue(),'6');await confirm(page);
-  assert.equal((await api('environment')).settings.rewardRules.prontera?.['skill.firebolt'],undefined);
   await nav('difficulty');await openEditor(page,'stage-gallery','prontera');
   await page.getByRole('button',{name:'恢復預設值',exact:true}).click();
   const defaults=await api('environment');
   assert.equal(Number(await page.locator('[name=cap]').inputValue()),defaults.settings.difficulty??defaults.stageDefaults.prontera);
   await confirm(page);assert.equal((await api('environment')).settings.stages.prontera,undefined);
-  await nav('equipment');await openEditor(page,'equipment-gallery','2254');
-  await page.getByRole('button',{name:'恢復此裝備全部預設值'}).click();await confirm(page);
-  settings=(await api('environment')).settings;assert.equal(settings.drops['2254'],undefined);assert.equal(settings.equipmentRates['2254'],undefined);
-  await nav('skills');
-  await page.locator('#skill-jobs [data-id=mage]').click();
-  for(const job of ['mage','wizard']){
-    await page.locator('#skill-tiers [data-id='+job+']').click();
-    const policy=page.getByLabel('職業開放狀態');
-    for(const [state,wanted] of [['locked',false],['open',true],['default',undefined]]){
-      const response=page.waitForResponse(r=>r.url().endsWith('/api/environment')&&r.request().method()==='POST');
-      await policy.selectOption(state);assert.equal((await response).status(),200);
-      assert.equal((await api('environment')).settings.jobs[job],wanted);
-    }
-    const tree=page.frameLocator('#skill-board iframe');
-    await tree.locator('.tree-col.active [data-t]').first().waitFor();
-    assert.equal(await tree.locator('.tree-tab').count(),3);
-    const tab=tree.locator('.tree-tab[data-b="1"]');if(await tab.isVisible())await tab.click();
-    const nodeId=job==='mage'?'mage.1.energy_coat':'wizard.1.p1';
-    const node=tree.locator('.tree-col.t1 [data-t="'+nodeId+'"]');
-    const image=node.locator('img');await image.evaluate(el=>el.decode());
-    const id=await node.getAttribute('data-t');await node.click();
-    await page.getByLabel('技能等級上限').fill('8');
-    await page.getByLabel('所需較早層分支點數').fill('1');
-    const effect=page.locator('#edit-body input[name]').first();
-    const field=await effect.getAttribute('name');
-    await effect.fill(field==='start.level'?'2':'0.27');
-    const chooseParent=page.getByRole('button',{name:'選擇前置技能'});
-    if(await chooseParent.isDisabled())await page.locator('#edit-body .parent-row button').last().click();
-    await chooseParent.click();
-    const parents=page.locator('#edit-body .asset-grid button');
-    const parent=await parents.first().getAttribute('data-id');await parents.first().click();
-    await confirm(page);
-    const rule=(await api('environment')).settings.talents[id];
-    assert.equal(rule.maxRank,8);assert.equal(rule.points,1);assert.ok(rule.requires.some(link=>link.id===parent));assert.equal(rule.values[field],field==='start.level'?2:0.27);
-    await tree.locator('.tree-col.t1 [data-t="'+id+'"] .rank').filter({hasText:'/8'}).waitFor();
-  }
 }
 async function testImportedPlayer(admin,game,archivePath){
   const {randomBytes,createHash}=require('node:crypto');

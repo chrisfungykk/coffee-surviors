@@ -19,7 +19,8 @@ class Party:
 
 
 class Plaza:
-    def __init__(self, save_trip, stages):
+    def __init__(self, save_trip, stages, connect=None):
+        self.connect = connect
         self.save_trip = save_trip
         self.stages = stages
         self.characters = {}
@@ -43,6 +44,58 @@ class Plaza:
         return {**self.people[uid], 'id': uid, 'mid': uid, 'channel': 1,
                 'online': uid in self.lobby, 'inRun': uid in self.runs}
 
+    def friend_rows(self, uid):
+        with self.connect() as con:
+            return con.execute('SELECT * FROM localro.friendships WHERE sender=%s OR recipient=%s',(uid,uid)).fetchall()
+
+    async def friends(self, uid, notify=False):
+        if not self.connect:
+            await self.send(self.lobby,[uid],{'t':'friends','list':[],'asks':[]})
+            return
+        rows=await asyncio.to_thread(self.friend_rows,uid)
+        friends,asks=[],[]
+        for row in rows:
+            incoming=row['recipient']==uid
+            other=row['sender'] if incoming else row['recipient']
+            name=self.people.get(other,{}).get('name') or row['sender_name' if incoming else 'recipient_name']
+            if row['accepted']:
+                friends.append({'id':other,'name':name,'on':-1 if other in self.runs else int(other in self.lobby),'party':other in self.groups})
+            elif incoming:asks.append(name)
+            if notify and row['accepted'] and other in self.lobby:await self.friends(other)
+        await self.send(self.lobby,[uid],{'t':'friends','list':friends,'asks':asks})
+
+    def change_friend(self,uid,own,name,target,kind,accept):
+        with self.connect() as con:
+            if target is None:
+                found=con.execute('SELECT account FROM localro.names WHERE name=%s',(name.casefold(),)).fetchone()
+                if found:target=found['account']
+            if target is None:
+                row=con.execute('SELECT sender,recipient FROM localro.friendships WHERE (sender=%s AND lower(recipient_name)=lower(%s)) OR (recipient=%s AND lower(sender_name)=lower(%s))',(uid,name,uid,name)).fetchone()
+                if row:target=row['sender'] if row['recipient']==uid else row['recipient']
+            if target is None:return 'notFound',None
+            if target==uid:return 'self',None
+            con.execute('SELECT id FROM localro.accounts WHERE id IN (%s,%s) ORDER BY id FOR UPDATE',(uid,target)).fetchall()
+            params=(uid,target,target,uid)
+            pair='(sender=%s AND recipient=%s OR sender=%s AND recipient=%s)'
+            row=con.execute('SELECT * FROM localro.friendships WHERE '+pair,params).fetchone()
+            if kind=='friendRemove':
+                con.execute('DELETE FROM localro.friendships WHERE '+pair,params)
+                return 'removed',target
+            if row and row['accepted']:return 'already',target
+            if kind=='friendReply' and (not row or row['recipient']!=uid):return 'notFound',None
+            if kind=='friendReply' and not accept:
+                con.execute('DELETE FROM localro.friendships WHERE '+pair,params)
+                return None,target
+            for who,reason in ((uid,'full'),(target,'fullThem')):
+                if con.execute('SELECT count(*) AS n FROM localro.friendships WHERE accepted AND (sender=%s OR recipient=%s)',(who,who)).fetchone()['n']>=40:return reason,None
+            if kind=='friendReply':
+                con.execute('UPDATE localro.friendships SET accepted=true WHERE '+pair,params)
+                return 'added',target
+            if row:return 'pending',None
+            if con.execute('SELECT count(*) AS n FROM localro.friendships WHERE NOT accepted AND recipient=%s',(target,)).fetchone()['n']>=40:return 'pending',None
+            con.execute('INSERT INTO localro.friendships(sender,recipient,sender_name,recipient_name) VALUES(%s,%s,%s,%s)',(uid,target,own,name))
+            return 'sent',target
+
     async def update(self, group):
         members = [self.describe(mid) for mid in group.members]
         for mid in group.members:
@@ -59,6 +112,7 @@ class Plaza:
             self.runs[uid] = ws
             mates = [self.describe(mid) for mid in group.members if mid != uid and mid in self.runs]
             await ws.send_json({'t': 'runWelcome', 'me': uid, 'host': group.host, 'mates': mates})
+            await self.friends(uid,True)
             await self.send(self.runs, [m['mid'] for m in mates], {'t': 'runJoin', 'm': self.describe(uid)})
             return True
         if hello.get('away'):
@@ -75,7 +129,7 @@ class Plaza:
         others = [mid for mid in self.lobby if mid != uid]
         self.lobby[uid] = ws
         await ws.send_json({'t':'welcome','id':uid,'players':[self.describe(m) for m in others],'channel':1})
-        await ws.send_json({'t':'friends','list':[],'asks':[]})
+        await self.friends(uid,True)
         await self.send(self.lobby, others, {'t':'join','p':self.describe(uid)})
         if group:
             if group.running:
@@ -135,15 +189,18 @@ class Plaza:
             last = group.members[0]
             self.groups.pop(last, None)
             await self.send(self.lobby, [last], {'t':'party','p':None})
+            await self.friends(last,True)
         elif group.members:
             if group.leader == mid:
                 group.leader = group.members[0]
             await self.update(group)
+        await self.friends(mid,True)
 
     async def detach(self, uid, ws):
         group = self.groups.get(uid)
         if self.runs.get(uid) is ws:
             del self.runs[uid]
+            await self.friends(uid,True)
             if group:
                 active = [mid for mid in group.members if mid in self.runs]
                 await self.send(self.runs, active, {'t':'runLeave','mid':uid})
@@ -152,6 +209,7 @@ class Plaza:
                     await self.send(self.runs, active, {'t':'runHost','mid':group.host})
         if self.lobby.get(uid) is ws:
             del self.lobby[uid]
+            await self.friends(uid,True)
             await self.send(self.lobby, self.lobby, {'t':'leave','id':uid})
             if group and group.trip and not group.running:
                 await self.leave_group(uid)
@@ -167,13 +225,45 @@ class Plaza:
     async def message(self, uid, ws, data):
         group = self.groups.get(uid)
         kind = data.get('t')
+        if kind=='chat' and (self.runs.get(uid) is ws or self.lobby.get(uid) is ws):
+            ch=data.get('ch')
+            message=data.get('text')
+            if not isinstance(message,str) or not message.strip() or len(message)>500:return
+            if ch=='party' and group:
+                peers=group.members
+            elif self.lobby.get(uid) is ws and ch in ('local','general','trade','cn','ind','jp'):
+                peers=list(self.lobby)
+            else:return
+            payload={'t':'chat','ch':ch,'text':message,'name':self.people[uid]['name'],'id':uid,'c':1}
+            for peer in peers:
+                await self.send(self.runs if ch=='party' and peer in self.runs else self.lobby,[peer],payload)
+            return
         if self.runs.get(uid) is ws:
             if group and group.running and kind == 'run' and isinstance(data.get('d'),dict):
                 await self.send(self.runs,[m for m in group.members if m!=uid],{'t':'run','from':uid,'d':data['d']})
             return
         if self.lobby.get(uid) is not ws:
             return
-        if kind=='channels':
+        if kind in ('friendAdd','friendReply','friendRemove') and self.connect:
+            name=data.get('name')
+            if not isinstance(name,str) or not 1<=len(name)<=24:return
+            own=self.people[uid]['name']
+            target=next((mid for mid,p in self.people.items() if p['name'].casefold()==name.casefold()),None)
+            result,other=await asyncio.to_thread(self.change_friend,uid,own,name,target,kind,data.get('ok') is True)
+            if result:await self.send(self.lobby,[uid],{'t':'friendNote','what':result,'name':name})
+            if other and result=='sent':await self.send(self.lobby,[other],{'t':'friendAsk','name':own})
+            await self.friends(uid)
+            if other:await self.friends(other)
+        elif kind=='whisper':
+            to=data.get('to');text=data.get('text')
+            if not isinstance(to,str) or not isinstance(text,str) or not text.strip() or len(text)>500:return
+            target=next((mid for mid in self.lobby if self.people[mid]['name'].casefold()==to.casefold()),None)
+            if target is None:
+                await ws.send_json({'t':'whisperErr','name':to})
+            else:
+                for recipient,peer in ((target,uid),(uid,target)):
+                    await self.send(self.lobby,[recipient],{'t':'whisper','out':recipient==uid,'name':self.people[peer]['name'],'id':peer,'c':1,'text':text})
+        elif kind=='channels':
             await ws.send_json({'t':'channels','c':[{'id':1,'n':len(self.lobby)}],'me':1})
         elif kind=='profile' and isinstance(data.get('p'),dict):
             # Display the latest equipment change. Admission reads the saved character again.
@@ -201,12 +291,15 @@ class Plaza:
             group=self.groups.get(leader)
             if group and (group.leader!=leader or len(group.members)>=3 or group.trip or group.running):
                 return
-            if not group:
+            new_group=not group
+            if new_group:
                 group=Party(leader,[leader])
                 self.groups[leader]=group
             self.groups[uid]=group
             group.members.append(uid)
             await self.update(group)
+            if new_group:await self.friends(leader,True)
+            await self.friends(uid,True)
         elif kind=='partyLeave' and not (group and group.starting):
             await self.leave_group(uid)
         elif kind=='partyKick' and group and not group.running and not group.starting and group.leader==uid and data.get('mid') in group.members and data['mid']!=uid:

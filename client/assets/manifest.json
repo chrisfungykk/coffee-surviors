@@ -116,6 +116,7 @@
     "npc_king": "sprites/npc_king.json",
     "npc_king_hurt": "sprites/npc_king_hurt.json",
     "npc_princess": "sprites/npc_princess.json",
+    "pet_ms008": "sprites/pet_ms008.json",
     "npc_prince": "sprites/npc_prince.json",
     "npc_prince2": "sprites/npc_prince2.json",
     "npc_bishop": "sprites/npc_bishop.json",

@@ -12,6 +12,8 @@ import time
 
 from aiohttp import web
 from scripts import environment as env
+from scripts import gear_affixes, dashboard
+from scripts.quick_tunnel import QuickTunnel
 
 ASSETS = Path(__file__).resolve().parents[1] / 'admin'
 COOKIE = 'coffee10_operator'
@@ -102,26 +104,24 @@ def application(connect, rules, catalog, hash_password):
     token = os.environ.get('COFFEE_ADMIN_TOKEN', '')
     attempts = deque()
     routes = web.RouteTableDef()
+    tunnel = QuickTunnel()
 
-    @routes.get('/console/{page:difficulty|equipment|cards|refine|skills|rewards|broadcast|players|patches}')
+    def console_settings(state):
+        settings = state['settings']
+        visible = {k: settings[k] for k in env.EDITABLE}
+        # Existing gear uses these counts and labels even after an upgrade.
+        visible['gradeAffixCounts'] = settings.get('gradeAffixCounts', {})
+        visible['skillLibrary'] = {k: {'name': row['name']} for k, row in settings.get('skillLibrary', {}).items() if row.get('name')}
+        return {'revision': state['revision'], 'settings': visible}
+
+    @routes.get('/console/{page:dashboard|difficulty|refine|broadcast|players|patches|gearbook|cardbook|petbook|mobbook|share}')
     @routes.get('/')
     async def index(request):
         return web.FileResponse(ASSETS/'index.html', headers={
             **NO_STORE, 'X-Frame-Options': 'DENY', 'Content-Security-Policy':
-            "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'; frame-src 'self'; base-uri 'none'; form-action 'self'"})
+            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; frame-src 'self'; base-uri 'none'; form-action 'self'"})
 
-    @routes.get('/tree')
-    async def tree(request):
-        return web.FileResponse(ASSETS/'tree.html',headers={**NO_STORE,'Content-Security-Policy':
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'self'; object-src 'none'"})
-
-    @routes.get('/build/{file}')
-    async def game_ui(request):
-        name=request.match_info['file']
-        if name not in {'soul_linker-JI7_ZzFw.js','coffee-talents.mjs','coffee-rewards.mjs','main-hOcO6pzu.css'}:raise web.HTTPNotFound()
-        return web.FileResponse(ASSETS.parent/'client/build'/name,headers=NO_STORE)
-
-    @routes.get('/art/{group:items|cards|icons|stages}/{name}')
+    @routes.get('/art/{group:items|icons|stages|fxtex}/{name}')
     async def art(request):
         name=request.match_info['name']
         if not re.fullmatch(r'[a-zA-Z0-9_-]+\.(png|jpg|webp)',name):raise web.HTTPNotFound()
@@ -135,7 +135,7 @@ def application(connect, rules, catalog, hash_password):
     async def scene(request):
         return web.FileResponse(ASSETS.parent/'client/assets/stages/prontera.jpg')
 
-    @routes.route('*', '/api/{action}')
+    @routes.route('*', '/api/{action:session|setup|login|logout|dashboard|share|inventory|environment|players|patches|patch|import-preview|import-player|gifts}')
     async def api(request):
         action = request.match_info['action']
         origin = request.headers.get('Origin')
@@ -170,6 +170,27 @@ def application(connect, rules, catalog, hash_password):
             body = await request.json() if request.method == 'POST' else {}
             if not isinstance(body, dict):
                 return failure('需要 JSON 物件。', 400)
+            if action == 'share':
+                if not loopback_host(request.url.host) or any(
+                    h in request.headers for h in ('Forwarded','X-Forwarded-Host','X-Forwarded-For','CF-Connecting-IP')):
+                    return failure('請在伺服器本機的管理後台操作。', 403)
+                def signed_in():
+                    with connect() as con:
+                        return current_user(con, key)
+                if not key or not await asyncio.to_thread(signed_in):
+                    return failure('請登入管理後台。', 401)
+                if request.method == 'POST':
+                    if body == {'action': 'start'}:
+                        tunnel.start()
+                    elif body == {'action': 'stop'}:
+                        await tunnel.stop()
+                    else:
+                        return failure('不支援此操作。', 400)
+                elif request.method != 'GET':
+                    return failure('不支援此操作。', 405)
+                return reply(tunnel.status)
+            if action=='dashboard':
+                metrics, owners = dashboard.monitor.snapshot()
             def execute():
                 with connect() as con:
                     if action in ('session','login','logout','setup'):
@@ -177,8 +198,13 @@ def application(connect, rules, catalog, hash_password):
                     if not legacy and not current_user(con, key):
                         return failure('請登入管理後台。', 401)
                     if request.method=='GET':
+                        if action=='dashboard':
+                            people = dashboard.players(con, owners)
+                            tcp = dashboard.tcp_count(int(os.environ.get('COFFEE_PORT','8786')))
+                            return reply({**metrics, **people, 'tcp':tcp})
+                        if action=='inventory':return reply(gear_affixes.query(con,request.query))
                         if action=='environment':
-                            return reply({**env.read(con),**catalog(),'refineDefault':env.REFINE})
+                            return reply({**console_settings(env.read(con)),**catalog(),'refineDefault':env.REFINE})
                         if action=='players':
                             page=int(request.query.get('page',0))
                             if not 0<=page<=100000:raise env.Invalid('頁碼無效')
@@ -195,7 +221,8 @@ def application(connect, rules, catalog, hash_password):
                             return reply(import_account(con,body,archive,summary,hash_password))
                         if action=='environment':
                             if type(body.get('revision')) is not int:raise env.Invalid('請重新載入設定版本')
-                            return reply(env.update(con,body.get('changes'),rules,body['revision']))
+                            return reply(console_settings(env.update(con,body.get('changes'),rules,body['revision'])))
+                        if action=='inventory':return reply(gear_affixes.update(con,body,'管理金鑰' if legacy else current_user(con,key)))
                         if action=='gifts':return reply(env.gift(con,body,rules))
                         if action=='patches':
                             if not isinstance(body.get('content'),str):raise env.Invalid('缺少補丁內容')
@@ -206,6 +233,17 @@ def application(connect, rules, catalog, hash_password):
             return failure(str(exc),400)
 
     app = web.Application(client_max_size=256*1024)
+    async def stop_sharing(app):
+        await tunnel.stop()
+    app.cleanup_ctx.append(dashboard.monitor.run)
+    app.on_cleanup.append(stop_sharing)
     app.add_routes(routes)
-    app.router.add_static('/assets',ASSETS,show_index=False)
+    async def console_asset(request):
+        name=request.match_info['file']
+        if name not in {'admin.css','dashboard.css','dashboard.js','share.js','inventory.js',
+                        'catalog.js','collections.js','admin.js','player-import.js','art.json',
+                        'item-library.json','skill-library.json','talents.json','monsters.png','ms008.png'}:
+            raise web.HTTPNotFound()
+        return web.FileResponse(ASSETS/name,headers=NO_STORE)
+    app.router.add_get('/assets/{file}',console_asset)
     return app

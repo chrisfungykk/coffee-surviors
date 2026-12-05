@@ -153,6 +153,14 @@ def claim(con, account, trip, native, mail=False):
                                       'bosses':bosses, 'discovery':personal.get('discovery', 0), 'mail':mail}
         if any(granted.values()) or 'jewelRoll' in operation:
             rolled = native(account['doc'], operation)
+            # Persist the finalized item in the receipt too, so a retry or a
+            # reconnect returns the same affixes as the player's inventory.
+            if 'gear' in rolled:
+                granted['gear'] = rolled['gear']
+                fixed = {item['uid']:item for item in granted['gear']}
+                for drop in state['drops']:
+                    if drop['kind']=='gear' and drop['item']['uid'] in fixed:
+                        drop['item'] = fixed[drop['item']['uid']]
             jewels = rolled.get('jewels', {})
             if jewels:
                 if mail:

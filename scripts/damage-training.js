@@ -12,18 +12,6 @@ function coffeeCastleLocked(stage,c){
   if(stage!=='prt_castle'||!c||localSecondJobId(c)||!sr(c.job).length||coffeePromotionOptions(c.job).length)return false;
   qe('轉職尚未開放','此職業目前沒有開放的二轉路線，請稍後再向隊長報名。',[{label:'確定',primary:true}]);return true;
 }
-function coffeeLegalBuild(c,talents,spec){
-  if(spec!==null && (_e(c.job).rank!==2||!Number.isInteger(spec)||spec<0||spec>2))return false;
-  const trees=ao(c.job),original=c.talents??{};
-  for(const [id,rank] of Object.entries(talents)){
-    const node=It[id],old=original[id]??0;
-    if(!node||!trees.includes(node.job)||!Number.isInteger(rank)||rank<1||rank>Math.max(node.maxRank,old))return false;
-    if(_e(node.job).rank===2&&node.branch!==spec)return false;
-    const allowed=ranks=>s5(node,ranks)&&GP(node,ranks)&&!a5(node,ranks);
-    if(!allowed(talents)&&(rank>old||allowed(original)))return false;
-  }
-  return !IL(c.job,c.jobLevel,talents);
-}
 function coffeeTrainingScript(){
   return {...pt.prontera,map:'endless',waves:[{...pt.prontera.waves[0],to:1e12,pool:['poring'],perSecond:0,maxAlive:10}],bosses:[],runLength:1e12};
 }
@@ -40,7 +28,15 @@ function coffeePlaceTargets(game){
   }
   if(!best)throw Error('地圖沒有足夠空間放置測試目標');
   game.player.x=best.x;game.player.y=best.y+42;
-  game.spawn=()=>{};game.hurtPlayer=()=>{};
+  game.spawn=()=>{};
+  const receiveHit=game.hurtPlayer.bind(game);
+  game.hurtPlayer=()=>{};
+  game.trainingHit=()=>{
+    const attacker=game.enemies.find(enemy=>enemy.coffeeDummy);
+    if(!attacker||game.player.dead)return;
+    if(game.hp<=game.stats.maxHp*.1)game.healPlayer(game.stats.maxHp);
+    receiveHit(Math.max(1,Math.floor(game.stats.maxHp*.08)),attacker);
+  };
   for(let i=0;i<10;i++){
     const x=best.x+(i-4.5)*gap,y=best.y,enemy=game.spawnEnemy('poring',1,false,{x,y});
     enemy.coffeeDummy=true;
@@ -87,8 +83,9 @@ async function coffeeEnterTraining(id){
     await Ys();if(ih())throw Error('角色進度仍在同步，請稍後再進入');
     const reply=await et('POST','training/open',{char:id});
     if(se!==room.account)throw Error('帳號已切換');
-    room.ticket=reply.ticket;Qo(se.id,reply.rev,reply.doc);
+    room.ticket=reply.ticket;coffeeUseJob(reply.job);Qo(se.id,reply.rev,reply.doc);
     room.original=structuredClone(st(id));room.draft=structuredClone(room.original);
+    if(room.draft.job!==reply.job)throw Error('進場職業已變更，請重新進場');
     room.perks=_I();
     room.referenceScript=coffeeSpawnScript('prontera');
     room.rewardSettings=structuredClone(coffeeRules?.rewardRules??{});
@@ -121,15 +118,17 @@ async function coffeeLeaveRoom(room,closeTicket){
   room.dialog?.remove();room.hud?.remove();
   room.game?.destroy();room.game=null;coffeeTraining=null;ve('loading');
   if(closeTicket&&room.ticket&&se===room.account)void et('POST','training/close',{ticket:room.ticket}).catch(()=>{});
+  await Promise.resolve();
   if(se===room.account)await os(room.id);
 }
 function coffeeTrainingHud(room){
   const hud=room.hud=coffeeElement('section',null,'coffee-training-hud');hud.setAttribute('aria-label','傷害測試副本');
   room.meter=coffeeElement('output','總傷害 0　DPS 0');room.meter.setAttribute('aria-live','off');
   room.levelReadout=coffeeElement('strong','Lv.'+room.level,'coffee-level-readout');
-  hud.append(room.levelReadout,room.meter,coffeeButton('副本等級與選擇',()=>coffeeRunEditor(room)),coffeeButton('調整天賦與精鍊',()=>coffeeEditor(room)),coffeeButton('離開副本',()=>coffeeExitPrompt(room)));
+  hud.append(room.levelReadout,room.meter,coffeeButton('副本等級與選擇',()=>coffeeRunEditor(room)),coffeeButton('裝備與精鍊',()=>coffeeEditor(room)),coffeeButton('離開副本',()=>coffeeExitPrompt(room)));
   const dialog=room.dialog=coffeeElement('dialog',null,'coffee-training-dialog');
-  dialog.addEventListener('cancel',event=>{event.preventDefault();if(!room.busy&&!room.saveUncertain){dialog.close();coffeeResume(room)}});
+  hud.append(coffeeButton('模擬受擊',()=>{if(!room.paused)room.game.trainingHit()}));
+  dialog.addEventListener('cancel',event=>{event.preventDefault();if(!room.busy){dialog.close();coffeeResume(room)}});
   room.escape=event=>{
     if(event.key==='Escape'&&!dialog.open){event.preventDefault();event.stopImmediatePropagation();coffeeExitPrompt(room)}
   };
@@ -144,35 +143,17 @@ function coffeeDialog(room,title){
 }
 function coffeeExitPrompt(room){
   const panel=coffeeDialog(room,'離開傷害測試副本');
-  const info=coffeeElement('p','要把目前試配的一、二轉天賦套用到角色嗎？副本等級、技能、寶箱、神祇與裝備精鍊只在這次測試有效。');
+  const info=coffeeElement('p');
   const message=coffeeElement('p');message.setAttribute('role','alert');
-  const save=coffeeButton('儲存天賦並離開',async()=>{
-    if(room.busy)return;room.busy=true;for(const btn of panel.querySelectorAll('button'))btn.disabled=true;
-    try{
-      if(se!==room.account)throw Error('帳號已切換');
-      const c=room.draft;
-      const reply=await et('POST','op',{op:'trainingTalents',ticket:room.ticket,char:c.id,job:c.job,before:room.original.talents,beforeSpec:room.original.spec??null,talents:c.talents,spec:c.spec??null});
-      Qo(room.account.id,reply.rev,reply.doc);await coffeeLeaveRoom(room,false);
-    }catch(error){
-      room.saveUncertain=!(error instanceof Rt)||error.status>=500;
-      message.textContent=error.code==='staleTalents'?'角色天賦已在其他地方更新。可放棄本次試配後重新進場。':'儲存未確認，請重試。'+(error.code??error.message);
-      room.busy=false;for(const btn of panel.querySelectorAll('button'))btn.disabled=room.saveUncertain&&btn!==save;
-    }
-  });
-  panel.append(info,save,coffeeButton('不儲存離開',()=>coffeeLeaveRoom(room,true)),coffeeButton('繼續測試',()=>coffeeResume(room)),message);
+  info.textContent='離開後會丟棄本場試配。正式角色資料保持原樣。';
+  panel.append(info,coffeeButton('不儲存離開',()=>coffeeLeaveRoom(room,true)),coffeeButton('繼續測試',()=>coffeeResume(room)),message);
 }
 function coffeeEditor(room){
-  const panel=coffeeDialog(room,'調整天賦與精鍊'),edit=structuredClone(room.draft);
-  const trees=ao(edit.job);let tree=trees[0],branch=0,picked=null;
-  const tabs=coffeeElement('div',null,'coffee-training-tabs'),body=coffeeElement('div'),actions=coffeeElement('div',null,'coffee-training-actions');
+  const panel=coffeeDialog(room,'裝備與精鍊'),edit=structuredClone(room.draft);
+  const body=coffeeElement('div'),actions=coffeeElement('div',null,'coffee-training-actions');
   const message=coffeeElement('p');message.setAttribute('role','status');
-  let equipment=false;
   function draw(){
-    tabs.replaceChildren();body.replaceChildren();message.textContent='';
-    for(const job of trees){const b=coffeeButton((_e(job).rank===2?'二轉 · ':'一轉 · ')+La(_e(job),edit.look.gender),()=>{
-      equipment=false;tree=job;branch=0;picked=null;draw()});b.setAttribute('aria-pressed',String(!equipment&&tree===job));tabs.append(b)}
-    const gear=coffeeButton('裝備精鍊',()=>{equipment=true;draw()});gear.setAttribute('aria-pressed',String(equipment));tabs.append(gear);
-    if(equipment){
+      body.replaceChildren();message.textContent='';
       body.append(coffeeElement('p','選擇現有裝備來試穿或調整精鍊。只有穿戴中的裝備會影響傷害。'));
       const items=edit.inventory.filter(i=>Ae[i.itemId]&&Lo(edit,i)&&Ao(edit,Ae[i.itemId])&&au(Ae[i.itemId]));
       items.sort((a,b)=>Number(Jn(edit,b.uid))-Number(Jn(edit,a.uid)));
@@ -186,32 +167,6 @@ function coffeeEditor(room){
       }
       if(!items.length)body.append(coffeeElement('p','目前沒有可供此職業測試的精鍊裝備。'));return;
     }
-    const tier2=_e(tree).rank===2;
-    if(trees.length===1)body.append(coffeeElement('p','轉職後可在此調整二轉天賦。'));
-    body.append(coffeeElement('p','已用 '+rb(edit.talents,tree)+' / '+Rk(edit.job,edit.jobLevel,tree)+' 點'));
-    const clearTree=()=>{for(const id of Object.keys(edit.talents))if(It[id]?.job===tree)delete edit.talents[id]};
-    body.append(coffeeButton('重配這一轉',()=>{clearTree();if(tier2)delete edit.spec;picked=null;draw()}));
-    const frame=coffeeElement('div',null,'coffee-training-tree');frame.innerHTML=FA(edit,branch,true,tree);body.append(frame);
-    for(const tab of frame.querySelectorAll('[data-b]'))tab.onclick=()=>{branch=Number(tab.dataset.b);picked=null;draw()};
-    if(tier2&&edit.spec!==branch)body.append(coffeeButton('試用此專精',()=>{clearTree();edit.spec=branch;draw()}));
-    for(const node of frame.querySelectorAll('[data-t]')){
-      node.setAttribute('role','button');node.tabIndex=0;node.setAttribute('aria-label',It[node.dataset.t].name);
-      node.onclick=()=>{picked=node.dataset.t;draw()};
-      node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();node.click()}};
-    }
-    if(picked){
-      const node=It[picked],rank=edit.talents[picked]??0;
-      body.append(coffeeElement('strong',node.name+'　'+rank+'/'+node.maxRank),coffeeElement('p',node.desc(Math.max(1,rank))));
-      const change=delta=>{
-        const next={...edit.talents},n=rank+delta;
-        if(n<0||n>node.maxRank&&delta>0)return;
-        if(n)next[picked]=n;else delete next[picked];
-        if(!coffeeLegalBuild(room.original,next,edit.spec??null)){message.textContent='請檢查剩餘點數、專精與前置技能。';return}
-        edit.talents=next;draw();
-      };
-      const minus=coffeeButton('減少一點',()=>change(-1)),plus=coffeeButton('增加一點',()=>change(1));minus.disabled=rank===0;plus.disabled=rank>=node.maxRank;body.append(minus,plus);
-    }
-  }
   const apply=coffeeButton('套用並測試',async()=>{
     if(room.busy)return;room.busy=true;apply.disabled=true;
     try{
@@ -222,7 +177,7 @@ function coffeeEditor(room){
     finally{room.busy=false;apply.disabled=false}
   });
   actions.append(apply,coffeeButton('取消',()=>{if(!room.busy)coffeeResume(room)}));
-  panel.append(tabs,body,coffeeElement('p','套用天賦或裝備會保留測試等級，重新計算副本選擇與傷害。'),message,actions);draw();
+  panel.append(body,coffeeElement('p','套用裝備會保留測試等級，重新計算副本選擇與傷害。'),message,actions);draw();
 }
 
 // Cache one seeded reference run so changing the level cannot reroll its dropped resources.

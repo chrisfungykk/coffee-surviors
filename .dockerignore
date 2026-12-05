@@ -11,8 +11,11 @@ scripts
 !scripts/party.py
 !scripts/party_loot.py
 !scripts/admin.py
+!scripts/dashboard.py
 !scripts/environment.py
 !scripts/deployment.py
+!scripts/gear_affixes.py
+!scripts/quick_tunnel.py
 __pycache__
 .git
 release

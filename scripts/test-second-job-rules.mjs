@@ -69,5 +69,18 @@ for(const job of rules.c.filter(c=>c.rank===2)) {
   for(const t of talents.filter(t=>t.learn)){const skill=rules.g[t.learn];assert.equal(typeof skill?.create,'function',t.learn);assert.ok(skill.create(),t.learn);skills++;}
   jobs++;
 }
-console.log(`PASS ${jobs} second jobs and native castle settlements, ${nodes} reachable max ranks and talent icons, ${skills} skill constructors, 42 specialization loadouts`);
+// A stored first-job rank can predate a lowered cap. Earning wizard Job EXP
+// neither spends another point in that node nor creates a new item.
+const inherited=Object.values(rules.d).find(n=>n.job==='mage'&&n.row===0&&n.maxRank<10);
+const wizard={id:'legacy',job:'wizard',jobLevel:1,jobExp:0,talents:{[inherited.id]:inherited.maxRank+1}};
+const docFor=c=>({'characters.v1':JSON.stringify([c]),'account.v1':'{"inventory":[]}'});
+const old=docFor(wizard),next={...wizard,jobLevel:6,jobExp:1};
+assert.ok(nativeTransaction(old,{op:'secondJobsValidate',next:docFor(next),growth:true}).ok);
+assert.throws(()=>nativeTransaction(old,{op:'secondJobsValidate',next:docFor(next)}),/bad/);
+assert.throws(()=>nativeTransaction(old,{op:'secondJobsValidate',growth:true,next:docFor({...next,talents:{[inherited.id]:inherited.maxRank+2}})}),/bad/);
+const legacyNode=Object.values(rules.d).find(t=>t.job==='wizard'&&t.row>0);
+const oldBuild={...wizard,spec:legacyNode.branch,talents:{[legacyNode.id]:1}};
+assert.ok(nativeTransaction(docFor(oldBuild),{op:'secondJobsValidate',growth:true,next:docFor({...oldBuild,jobLevel:6})}).ok);
+assert.throws(()=>nativeTransaction(docFor(oldBuild),{op:'secondJobsValidate',growth:true,next:docFor({...oldBuild,jobLevel:6,talents:{[legacyNode.id]:2}})}),/bad/);
+console.log(`PASS ${jobs} second jobs and native castle settlements, ${nodes} reachable max ranks and talent icons, ${skills} skill constructors, 42 specialization loadouts, legacy wizard settlement`);
 process.exit(0);

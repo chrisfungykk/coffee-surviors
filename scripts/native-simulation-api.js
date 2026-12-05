@@ -32,7 +32,7 @@ class NativeAvatar {
 }
 export function nativeTower(doc,cid,seed,map,wave=1,sheets={},effects={}){
   cg(1);Uu(doc);
-  const char=st(cid);if(!char)throw new Error('missing');
+  const char=st(cid);if(!char)throw new Error('missing');coffeeUseJob(char.job);
   const texture=Mn.EMPTY;
   const cache=new Map;
   re.sheet=key=>{
@@ -54,7 +54,7 @@ export function nativeTower(doc,cid,seed,map,wave=1,sheets={},effects={}){
 }
 export function nativeTowerClaim(game){return Gg(game.endless);}
 export function nativeTowerInfo(doc,cid){
-  cg(1);Uu(doc);const char=st(cid);if(!char)throw new Error('missing');
+  cg(1);Uu(doc);const char=st(cid);if(!char)throw new Error('missing');coffeeUseJob(char.job);
   return {char,progress:Xn(char),max:Wc(char),eligible:Pu(char),verified:{level:char.level,jobLevel:char.jobLevel,mvps:char.mvpsDefeated??[],promotion:char.promotion??null}};
 }
 export function nativeTowerFinish(game,doc,cid){

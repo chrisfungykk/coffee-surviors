@@ -120,6 +120,13 @@ def show(values):
             print(f"區網入口　http://{ip}:{values['COFFEE_PORT']}/")
     print(f"管理後台　http://{values['COFFEE_ADMIN_BIND']}:{values['COFFEE_ADMIN_PORT']}/")
     print('首次開啟管理後台時，請建立管理員帳號與密碼。')
+    print('要分享給朋友，請在本機後台選擇「伺服器營運 → 臨時遊戲網址 → 開啟連線」。')
+    if os.environ.get('COFFEE_OPEN_ADMIN') == '1':
+        import webbrowser
+        try:
+            webbrowser.open(f"http://{values['COFFEE_ADMIN_BIND']}:{int(values['COFFEE_ADMIN_PORT'])}/console/share")
+        except (webbrowser.Error, OSError):
+            print('請使用上方的管理後台網址。')
 
 
 if __name__ == '__main__':

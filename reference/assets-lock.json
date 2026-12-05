@@ -37634,8 +37634,8 @@
       "sha256": "e3abacf4c9cc7d51aaa6ad2149d6800cc3d3c5c423895490278d2e1318923fd7"
     },
     "build/main-B5fPZH1M.js": {
-      "size": 1862174,
-      "sha256": "550136d8d39f9c129c1aa5cdf5d28cef16dafe3aef1fdba4abdd888f1fcb0ea8"
+      "size": 1878694,
+      "sha256": "450dc0a98ba3b6914b5fc82a118567d01b2d2e215eba6c1d5448397ea4633efd"
     },
     "build/main-hOcO6pzu.css": {
       "size": 253145,
@@ -37646,12 +37646,12 @@
       "sha256": "a4545c9fa10c995db8c18f0726b1a7916839b9669a384fc124ed5ab1271ab529"
     },
     "build/soul_linker-JI7_ZzFw.js": {
-      "size": 3272218,
-      "sha256": "fb4f4a02fac6d27fa5a89db52e168a3b8e7eb1e5fa519daa03337ab029354ebe"
+      "size": 3276948,
+      "sha256": "af9cc70cc2d09eeb09b2a49c2e39e8080f5f3ee59051fff3ff77a99c2dfd615f"
     },
     "build/talents-C3qgea03.js": {
-      "size": 9482,
-      "sha256": "9fcf333d8763fd8ae49e0e3bfa60e70723b0ab8361b147a96ed38fea2004cd36"
+      "size": 9767,
+      "sha256": "750c91536bda3dde188dff1779d87df7390fea32722edc2a6f3e7bbe9ad8902e"
     },
     "build/TextStyle-CK9MK7vO.js": {
       "size": 22111,
@@ -37707,7 +37707,7 @@
       "assets/runitems/p_speed.png"
     ],
     "sources": {
-      "client/build/soul_linker-JI7_ZzFw.js": "fb4f4a02fac6d27fa5a89db52e168a3b8e7eb1e5fa519daa03337ab029354ebe"
+      "client/build/soul_linker-JI7_ZzFw.js": "af9cc70cc2d09eeb09b2a49c2e39e8080f5f3ee59051fff3ff77a99c2dfd615f"
     }
   }
 }

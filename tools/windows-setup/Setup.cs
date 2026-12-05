@@ -108,6 +108,38 @@ internal static class CoffeeSetup
                     else File.Move(temp, file);
                     committed.Add(rel);
                 }
+                // Retire known release files during an upgrade. Preserve local edits.
+                var retired = zip.GetEntry("scripts/obsolete-files.sha256");
+                if (retired != null)
+                using (var reader = new StreamReader(retired.Open()))
+                using (var hash = System.Security.Cryptography.SHA256.Create())
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        string[] parts = line.Split(new char[] {' '}, 3);
+                        if (parts.Length != 3 || parts[1] != "T") continue;
+                        string rel = parts[2];
+                        if (!(rel.StartsWith("admin/") || rel.StartsWith("scripts/") || rel.StartsWith("docs/"))
+                            || zip.GetEntry(rel) != null) continue;
+                        string file = Destination(root, rel);
+                        if (!File.Exists(file)) continue;
+                        CheckDirectory(Path.GetDirectoryName(file));
+                        if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0) continue;
+                        byte[] bytes = File.ReadAllBytes(file);
+                        int length = 0;
+                        for (int i=0; i<bytes.Length; i++) {
+                            if (bytes[i]==13 && i+1<bytes.Length && bytes[i+1]==10) continue;
+                            bytes[length++] = bytes[i];
+                        }
+                        string digest = BitConverter.ToString(hash.ComputeHash(bytes,0,length)).Replace("-","");
+                        if (!digest.Equals(parts[0],StringComparison.OrdinalIgnoreCase)) continue;
+                        string backup = Destination(stage, "old/" + rel);
+                        Directory.CreateDirectory(Path.GetDirectoryName(backup));
+                        File.Move(file, backup);
+                        committed.Add(rel);
+                    }
+                }
             }
         }
         catch
@@ -118,7 +150,8 @@ internal static class CoffeeSetup
                 foreach (string rel in committed)
                 {
                     string file = Destination(root, rel), backup = Destination(stage, "old/" + rel);
-                    if (File.Exists(backup)) File.Replace(backup, file, null);
+                    if (File.Exists(backup) && !File.Exists(file)) File.Move(backup, file);
+                    else if (File.Exists(backup)) File.Replace(backup, file, null);
                     else File.Delete(file);
                 }
                 while (createdDirectories.Count > 0)
@@ -180,6 +213,7 @@ internal static class CoffeeSetup
             Console.WriteLine("正在安裝 Coffee 1.0 到 " + root);
             Install(root);
             if (extract) return 0;
+            if (args.Length == 0) Environment.SetEnvironmentVariable("COFFEE_OPEN_ADMIN", "1");
             var elapsed = Stopwatch.StartNew();
             Console.WriteLine("正在檢查必要軟體。");
             int result = Run(root, Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),

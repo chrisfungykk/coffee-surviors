@@ -1,4 +1,5 @@
 from scripts import environment as game_environment
+from scripts.dashboard import monitor
 """Authenticated tower transport backed by the original deterministic engine."""
 import asyncio
 import json
@@ -33,6 +34,7 @@ async def websocket(request,connect,authenticate,Reject):
     if origin and origin!=f'{request.scheme}://{request.host}':return web.json_response({'error':'origin'},status=403)
     ws=web.WebSocketResponse(max_msg_size=256*1024,heartbeat=30)
     await ws.prepare(request)
+    monitor.track(ws)
     worker=None;row=None;aid=None
     async with slots:
         try:
@@ -48,13 +50,14 @@ async def websocket(request,connect,authenticate,Reject):
                         if type(hello.get('wave')) is not int or not 1<=hello['wave']<=10000:raise Reject('wave')
                         rid=secrets.token_urlsafe(24);seed=secrets.randbelow(2147483646)+1
                         settings=game_environment.read(con)['settings']
-                        return account,{'id':rid,'account':account['id'],'character_id':cid,'seed':seed,'wave':hello['wave'],'initial':account['doc'],'talent_rules':settings['talents'],'reward_rules':game_environment.stage_rewards(settings,'endless'),'packets':[],'status':None},True
+                        return account,{'id':rid,'account':account['id'],'character_id':cid,'seed':seed,'wave':hello['wave'],'initial':account['doc'],'talent_rules':game_environment.talent_snapshot(settings,next(c['job'] for c in chars if c['id']==cid)),'reward_rules':game_environment.stage_rewards(settings,'endless'),'packets':[],'status':None},True
                     if hello.get('t')=='resume':
                         r=con.execute('SELECT * FROM localro.tower_runs WHERE id=%s AND account=%s',(hello.get('run'),account['id'])).fetchone()
                         if not r:raise Reject('gone',404)
                         return account,r,False
                     raise Reject('hello')
             account,row,new=await asyncio.to_thread(load);aid=account['id']
+            monitor.track(ws,'tower',aid)
             if row['status'] is not None:
                 await ws.send_json({'t':'saved','status':row['status']['status']});return ws
             worker=await Worker.start()

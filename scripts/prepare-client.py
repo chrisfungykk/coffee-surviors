@@ -31,7 +31,7 @@ patch_once('Array.isArray(e.pending)&&e.pending.length&&Jw(e.pending))}', 'Array
 patch_once('function rC(a){for(const e of zu[a.job]', 'function rC(a){const owned=a.inventory.filter(i=>i.owner===a.id);for(const e of zu[a.job]')
 patch_once('const s={...Lh(e,t.cardSlots),owner:a.id};a.inventory.push(s);const n=ua.find',
            'const index=owned.findIndex(i=>i.itemId===e);const s=index<0?{...Lh(e,t.cardSlots),owner:a.id}:owned.splice(index,1)[0];if(index<0)a.inventory.push(s);if(Object.values(a.equipped).includes(s.uid))continue;const n=ua.find')
-patch_once('function BI(a){const e=', 'function BI(a){a={...a};localActivateSecond(a);const e=')
+patch_once('function BI(a){const e=', 'function BI(a){a={...a};localActivateSecond(a);return coffeeReadJob(a.job,()=>coffeeReadCharacter(a))}function coffeeReadCharacter(a){const e=')
 patch_once('function io(a){const e=', 'function io(a){if((a.stagesCleared??[]).includes("prt_castle"))localActivateSecond(a);const e=')
 patch_once('c=!s.jobLvMin||a.jobLevel>=s.jobLvMin', 'c=!s.jobLvMin||a.jobLevel>=s.jobLvMin||(s.id==="prt_castle"&&_e(a.job).rank===2)')
 patch_once('h=!!s.storyOnly&&(!!a.promotion||', 'h=!!s.storyOnly&&(!!localSecondJobId(a)||')
@@ -108,12 +108,14 @@ assert source.count(paid_kill)==2
 source=source.replace(paid_kill,paid_kill.replace(',this.player.dead',',coffeeBossJewelPickup(this,e),this.player.dead'))
 patch_once('for(const v of e.pickups)v.kind!=="ball"&&', 'for(const v of e.pickups)!v.jewel&&v.kind!=="ball"&&')
 patch_once('r.kind==="egg")?[{kind:r.kind,x:r.x', 'r.kind==="egg"||r.jewel)?[{kind:r.kind,...r.jewel?{jewel:r.jewel}:{},x:r.x')
-patch_once('for(const i of e.pickups)this.dropPickup(i.kind,i.x,i.y,0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src);','for(const i of e.pickups){this.dropPickup(i.kind,i.x,i.y,i.jewel?2:0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src);if(i.jewel)this.pickups.at(-1).jewel=i.jewel}')
+patch_once('for(const i of e.pickups)this.dropPickup(i.kind,i.x,i.y,0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src);','for(const i of e.pickups){this.dropPickup(i.kind,i.x,i.y,i.jewel?2:0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src,false,true);if(i.jewel)this.pickups.at(-1).jewel=i.jewel}')
 patch_once('if(i&&c!==null&&!r&&this.itemTier()>=L5)', 'if(i&&c!==null&&!this.dropCap?.jewelSeed&&!r&&this.itemTier()>=L5)')
 patch_once('function BC(a){const e=a.gear.map', 'function BC(a){const e=coffeeJewelIcons(a.jewels)+a.gear.map')
 patch_once('for(const i of o.gear)t.push(', 'for(const [key,count] of Object.entries(o.jewels??{})){const j=na(key);if(j)t.push(`<li>${e(Yn(j))} ×${count}</li>`)}for(const i of o.gear)t.push(')
 patch_once('!((o=this.view)!=null&&o.drops.length))return;', '!((o=this.view)!=null&&o.drops.length)&&!this.view?.personalJewels&&!Object.keys(e.granted.jewels??{}).length)return;')
 patch_once('this.box.innerHTML=this.quiet?\'<div class="gl-mine"></div>\'', 'this.box.innerHTML=this.quiet||e.personalJewels?\'<div class="gl-mine"></div>\'')
+# Companion upgrades apply their effect in coffeeCompanionStats, without a passive callback.
+patch_once('return DE(Ia(a.classDef),t.passive,s,s+(e.power??1))','return t.passive?DE(Ia(a.classDef),t.passive,s,s+(e.power??1)):t.desc(e.rank,a.skillMod(e.id))')
 source+='\n'+(ROOT/'scripts/damage-training.js').read_text('utf8')
 # The practice-room economy samples the shipped normal/elite kill drops without
 # rendering enemies, playing effects, or writing character experience.
@@ -143,7 +145,7 @@ patch_once('if((q=pt[e])!=null&&q.story||(j=pt[e])!=null&&j.arena){const B=', 'c
 patch_once('n=!!((D=pt[e])!=null&&D.season),o=', 'n=!!((D=pt[e])!=null&&D.season)&&coffeeLimit(e)==null,o=')
 patch_once('<div class="diff">${y}<div class="diff-sliders">', '<div class="diff">${coffeeFixed?"":y}<div class="diff-sliders">')
 patch_once('${c}${h}${C}</div>', '${c}${h}${coffeeFixed?"":C}</div>')
-patch_once('var $,C,L;const c=s==="endless";','var $,C,L;coffeeSelectStage(s);if(!i&&!a.dev){try{await coffeeRefresh()}catch{}}if(coffeeCastleLocked(s,a)){if(!ce)await os(a.id);return}t=Sn(t,!n);if(e?.difficulty)e={...e,difficulty:Sn(e.difficulty,!n)};const c=s==="endless";')
+patch_once('var $,C,L;const c=s==="endless";','var $,C,L;coffeeSelectStage(s);coffeeUseJob(a.job);if(!i&&!a.dev){try{await coffeeRefresh()}catch{}}if(coffeeCastleLocked(s,a)){if(!ce)await os(a.id);return}t=Sn(t,!n);if(e?.difficulty)e={...e,difficulty:Sn(e.difficulty,!n)};const c=s==="endless";')
 patch_once('RT=(a,e)=>e?a.soloMax:a.max','RT=(a,e)=>coffeeAxis(a,e)')
 patch_once('(t=BT(t)),yh=!1','(t=Sn(BT(t),!n)),yh=!1')
 patch_once('if(!e&&(($=pt[s])!=null&&$.season)', 'if(pt[s]?.story||pt[s]?.arena){t=coffeeFixedDifficulty(t);if(e?.difficulty)e={...e,difficulty:coffeeFixedDifficulty(e.difficulty)}}if(!e&&coffeeLimit(s)==null&&(($=pt[s])!=null&&$.season)')
@@ -160,6 +162,7 @@ patch_once('async function a1(a){const e=Date.now()+a;for(;;){if(!ih())return!0;
            'async function a1(a){return localWaitForSettlement(a)}')
 choice='new Promise(j=>qe(d("Guardar partida"),"<p>"+d("No se ha podido guardar el botín de tu partida anterior. Si empiezas otra antes, se perdería.")+"</p>",[{label:d("Volver a la plaza"),run:()=>j(!1)},{label:d("Reintentar"),primary:!0,run:()=>j(!0)}]))'
 patch_once(choice,'localChooseSaveAction()')
+patch_once('}),Di=0,{ok:!0,sl:o','}),g.ended&&hB(a),Di=0,{ok:!0,sl:o')
 patch_once('...i?{run:i}:{},...r?{wipe:r}', '...i?{run:i,unfinishedStoryReceipt:1}:{},...r?{wipe:r}')
 patch_once('return{ok:!0,sl:!1};const u=Kt(se.id);if(e&&u.run',
            'return{ok:!0,sl:!1};if(n&&!await localConfirmCharacter(se,n))return{ok:!1,sl:!1};const u=Kt(se.id);if(e&&u.run')
@@ -184,7 +187,7 @@ patch_once('n&&(n.gear.length||n.cards.length||n.eggs.length)&&!s.again&&Jw', 'n
 patch_once('const t=e.rk,s=await et("POST","op",{op:"loot",key:t.key', 'const t=e.rk,s=await et("POST","op",e.localLootBody??{op:"loot",key:t.key')
 patch_once('if(a?.localError){e.textContent=', 'if(a?.localSavePending){e.textContent=d("Guardando la partida anterior…")+localSaveDetail();return}if(a?.localError){e.textContent=')
 patch_once('const t=se;await Ys();try{const s=await et("POST","op",a);',
-           'const t=se;await Ys();if(se!==t||ih())throw new Error(d("Guardando la partida anterior…"));try{const s=await et("POST","op",a);')
+           'const t=se;await Ys();if(se!==t||localSaveRetry||ih())throw new Error(d("Guardando la partida anterior…")+localSaveDetail());try{const s=await et("POST","op",a);')
 patch_once('function Aa(a){var e;return((e=Xe[a])', 'function Aa(a){var e;if(a==="dark_snake_lord"&&Be.lang==="zh-TW")return "墨蛇君";return((e=Xe[a])')
 patch_once('g.onclick=()=>{const y=g.dataset.acc;if(Ho()<Wn||!H_(y))return;qw(-Wn),H.ui("ef_coin",.5);',
            'g.onclick=async()=>{const y=g.dataset.acc;if(en()){try{await an({op:"petAccessory",pet:y})}catch(error){t=Zs(error);r();return}}else{if(Ho()<Wn||!H_(y))return;qw(-Wn)}H.ui("ef_coin",.5);')
@@ -207,21 +210,71 @@ patch_once(prefix,prefix+'const localRequestAccount=se;if(e==="run"&&pt[t?.stage
 patch_once('if(!o.ok)throw new Rt(o.status,i);return i}',
            'if(!o.ok)throw new Rt(o.status,i);if(e==="run"){coffeeRunSpawn={stage:t.stage,ids:i.extraMonsters??[],rewards:i.rewardRules};localCaptureStoryOffer(localRequestAccount,t,i)}return i}')
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
-# Use the shipped character panel tree renderer for both the game and the operator preview.
+# Use the shipped character panel tree renderer for the game.
 shared=(ROOT/'reference/shared.js').read_text('utf8')
+# The legacy roll reduces a finite nonzero pierce count to one. Keep the roll
+# for untouched rows and add its chance component to explicitly edited counts.
+pierce_roll='a8(s.pierce?Math.round(s.pierce(n)):0,this.pierceChance(a,r))'
+assert shared.count(pierce_roll)==1
+shared=shared.replace(pierce_roll,'(s.coffeePierce?.()==null?'+pierce_roll+':s.coffeePierce()+a8(0,this.pierceChance(a,r)))')
+# ES module imports follow live bindings. Limit practice definitions to one synchronous combat/UI call.
+for old,new in [('const rt={},I1=', 'let rt={};const I1='),('dK={},Js={},JT=5','dK={};let Js={};const JT=5')]:
+    assert shared.count(old)==1,old
+    shared=shared.replace(old,new)
+shared+='\nexport function coffeeTrialContext(reg,fn){const nodes=Js,skills=rt;Js=reg.nodes;rt=reg.skills;try{return fn()}finally{Js=nodes;rt=skills}}\n'
 for old,new in [
+    ('src:o.id,poison:i,power:e.stats.powerMelee','src:o.id,poison:i,poisonAlreadyScaled:true,power:e.stats.powerMelee'),
+    ('{fx:Hu(t,e,kT(),400,.5),hit:Ba.FIREHIT}', '{fx:Hu(t,e,kT(),400,.5),hit:{...Ba.FIREHIT,element:"fire"}}'),
+    ('{fx:Hu(t,e,[Xa("tex_icearrow")],400,.5),hit:{slow:1', '{fx:Hu(t,e,[Xa("tex_icearrow")],400,.5),hit:{element:"water",slow:1'),
+    ('{fx:Ea("str_lightning",t,e,.55,0),hit:Ba.WINDHIT}', '{fx:Ea("str_lightning",t,e,.55,0),hit:{...Ba.WINDHIT,element:"wind"}}'),
     ('>=t.row*JT','>=(t.coffeePoints??t.row*JT)'),('>=o.row*JT','>=(o.coffeePoints??o.row*JT)'),
     ('>=(((o=Js[a])==null?void 0:o.maxRank)??0)','>=requiredTalentRank(t,Js[a])')]:
     assert shared.count(old)==1,old
     shared=shared.replace(old,new)
 for old,new in [
+    ('if(this.shot=a,!this.fire(e,a))return!1;for(const n of ha.cast)', 'if(this.shot=a,!this.fire(e,a))return!1;e.coffeeOnCast?.(this,a);for(const n of ha.cast)'),
+    ('this.activeLeft=s.uptime*(1+n.duration),s.cdFromCast','this.activeLeft=s.uptime*(1+n.duration),o.coffeeOnCast?.(this,null),s.cdFromCast'),
+    ('onPlayerHit(a,o){var l,d;if(this.timer>0)return;this.startCooldown(a);','onPlayerHit(a,o){var l,d;if(this.timer>0)return;this.startCooldown(a);a.coffeeOnCast?.(this,{e:o});'),
+    ('mark:o.eff("mark")+ie(e,"detectMark"),markTime:Fd,src:"detecting"', 'mark:e.coffeeHit(o.id)?.mark??o.eff("mark")+ie(e,"detectMark"),markTime:e.coffeeHit(o.id)?.markTime??Fd,src:o.id'),
+    ('{blind:.7,weaken:.5,weakenTime:.7}', '{blind:e.coffeeHit(o.id)?.blind??.7,weaken:e.coffeeHit(o.id)?.weaken??.5,weakenTime:e.coffeeHit(o.id)?.weakenTime??.7}'),
+    ('{weaken:QC+ie(e,"divestWeak"),weakenTime:ZC+ie(e,"divestTime")}', '{weaken:e.coffeeHit(o.id)?.weaken??QC+ie(e,"divestWeak"),weakenTime:e.coffeeHit(o.id)?.weakenTime??ZC+ie(e,"divestTime")}'),
+    ('u.stunUntil=Math.max(u.stunUntil,e.time+m),(i||l)', 'e.coffeeSleep(u,o.id,m),(i||l)'),
+    ('l.stunUntil=Math.max(l.stunUntil,e.time+i*(l.def.boss?.5:1))','e.coffeeSleep(l,o.id,i*(l.def.boss?.5:1))'),
+    ('deityMod(e){const a=this.skillDeity();','deityMod(e){const a=e.id.startsWith("coffee_deity_")&&rt[e.id]?.coffeeKind==="normal"?{item:e.id,vals:[1]}:this.skillDeity();'),
+    ('const e=aT[t.id];if(e)return e;', 'const e=aT[rt[t.id]?.coffeeBase??t.id];if(e)return e;'),
+    ('function dM(t){if(t.id.startsWith("atk_"))','function dM(t){if((rt[t.id]?.coffeeBase??t.id).startsWith("atk_"))'),
     ('s.mod(o,a.vals.length)','s.mod(o,coffeeDeityRanks(e.id,a.vals.length))'),
-    ('return a&&a.item===e?a.vals.length:0','return a&&a.item===e?coffeeDeityRanks(e,a.vals.length):0'),
+    ('return a&&a.item===e?a.vals.length:0','return a&&(a.item===e||rt[a.item]?.coffeeBase===e)?coffeeDeityRanks(a.item,a.vals.length):0'),
     ('deityTexts(e,a){return dM(e).map(o=>ga(o.text(a)))}','deityTexts(e,a){return dM(e).map(o=>ga(o.text(coffeeDeityRanks(e.id,a))))}')]:
     assert shared.count(old)==1,old
     shared=shared.replace(old,new)
-shared='import {completePromotionTrees,requiredTalentRank} from"./coffee-talents.mjs";\n'+shared+'\ncompletePromotionTrees(Js,sc);\n'
+shared='import {completePromotionTrees,requiredTalentRank} from"./coffee-talents.mjs";\n'+shared+'\ncompletePromotionTrees(Js,sc,rt);\n'
 shared='import {deityRanks as coffeeDeityRanks} from"./coffee-rewards.mjs";\n'+shared
+for signature,body in [
+    ('function Rg(t){',"const libraryRule=coffeeGear[t];if(libraryRule?.name)return libraryRule.name;if(libraryRule?.template)t=libraryRule.template;"),
+    ('function YX(t,e){',"t=coffeeGear[t]?.template??t;"),
+    ('function qg(t){',"const libraryRule=coffeeCards[t];if(libraryRule?.name)return libraryRule.name;if(libraryRule?.template)t=libraryRule.template;"),
+    ('function KY(t){',"const libraryRule=coffeeGear[t];if(libraryRule?.icon)return libraryRule.icon;if(libraryRule?.template)t=libraryRule.template;"),
+    ('function $Y(t){',"const libraryRule=coffeeGear[t];if(libraryRule?.icon)return libraryRule.icon;if(libraryRule?.template)t=libraryRule.template;"),
+    ('function YY(t){',"const libraryRule=coffeeCards[t];if(libraryRule?.icon)return libraryRule.icon;if(libraryRule?.template)t=libraryRule.template;"),
+    ('function YJ(t){',"if(Array.isArray(t))return t.every(coffeeValidRoll);"),
+    ('function B8(t){',"if(!Number.isInteger(t.value)&&Object.hasOwn(coffeeFactories,t.stat))return coffeePreciseBonus(coffeeFactories[t.stat](t.value));"),
+    ('function WJ(t,e=1,a=0,o){',"const preset=coffeeGear[a]?.affixes?.[t];if(preset?.pool)return coffeeAffixes(preset);return coffeeSystemDraw(coffeeAffixCount(a,t),t,e,a,o)}function coffeeOriginalDraw(t,e,a,o){")]:
+    assert shared.count(signature)==1,signature
+    shared=shared.replace(signature,signature+body)
+for old,new in [('_n(t.value*e*100,1)','coffeeRollText(t.value*e*100,1)'),
+                ('_n(t.value*s*100,1)','coffeeRollText(t.value*s*100,1)')]:
+    assert shared.count(old)==1,old
+    shared=shared.replace(old,new)
+# A previously cached manifest can lack a newly introduced sheet entirely.
+manifest_fetch='fetch(`${Ys}manifest.json${a}`)'
+assert shared.count(manifest_fetch)==1
+shared=shared.replace(manifest_fetch,'fetch(`${Ys}manifest.json${a}`,{cache:"no-cache"})')
+revive='()=>"Revives una vez por partida con toda la vida"'
+assert shared.count(revive)==1
+shared=shared.replace(revive,'n=>Math.round(n)===1?"Revives una vez por partida con toda la vida":"每局可滿血復活 "+Math.round(n)+" 次"')
+affinity_cards,affinity_combat=(ROOT/'scripts/combat-affinities.js').read_text('utf8').split('function coffeeTargetMultiplier')
+shared+='\n'+affinity_cards+'\ncoffeeInstallAffinityCards(Df);\n'+(ROOT/'scripts/item-library.js').read_text('utf8')
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
     shared_path.write_bytes(shared.encode('utf8'))
@@ -229,7 +282,7 @@ patch_once('if(e&&u.run&&(u.runStage??a)===a)return{ok:!0,sl:!!u.sl&&!!u.runKey,
 patch_once('run:p.run,runStage:a,cap:b??void 0','run:p.run,runStage:a,coffeeExtra:p.extraMonsters??[],coffeeRewards:p.rewardRules,cap:b??void 0')
 patch_once('function ZV(a){return eW(pt[a])}', 'function ZV(a){return eW(coffeeSpawnScript(a))}')
 patch_once('Qt=q.net,u=q.started}a=u.char', 'Qt=q.net,u=q.started}coffeeTowerRules(u.talents??h?.talents??{},u.rewardRules??h?.rewardRules??{});a=u.char')
-patch_once('async function os(a){', 'async function os(a){coffeeLeaveTower();')
+patch_once('async function os(a){', 'async function os(a){coffeeLeaveTower();coffeeUseJob(st(a)?.job);')
 patch_once('this.script=pt[i]', 'this.script=coffeeSpawnScript(i)')
 patch_once('.filter(O=>Xe[O]&&!Xe[O].boss),this.waveRef=', '.filter(O=>Xe[O]&&(!Xe[O].boss||this.script.coffeeExtra?.includes(O))),this.waveRef=')
 patch_once('n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<i.maxRank)', 'n=t5(e).map(i=>It[i]).filter(i=>i&&(a.talents[i.id]??0)<requiredTalentRank(e,i))')
@@ -237,14 +290,33 @@ patch_once('n:e.row*xi,branch:', 'n:e.coffeePoints??e.row*xi,branch:')
 patch_once('${d("Requiere {talent} al máximo ({n}/{max}).",{talent:ot(i.name),n:a.talents[i.id]??0,max:i.maxRank})}', '← ${ot(i.name)} (${a.talents[i.id]??0}/${requiredTalentRank(e,i)})')
 patch_once('(a.talents[E.id]??0)>=E.maxRank?', '(a.talents[E.id]??0)>=requiredTalentRank(M,E)?')
 patch_once('(IL(e.job,e.jobLevel,e.talents)||!RL(e.talents))&&(e.talents=PE(Object.entries(e.talents),e.job,e.jobLevel,e.spec))','(localRepairTalentBuild(e))')
-tree=source[source.index('function FA('):source.index('const Iu=',source.index('function FA('))]
-imports='k as yc,gP as e5,n as Ik,m as HP,r as t5,d as It,P as xi,q as a5,u as s5,v as GP,j as _e,t as d,w as ob,bZ as AE'
-preview='import {requiredTalentRank} from "/build/coffee-talents.mjs";\nimport {'+imports+'} from "/build/soul_linker-JI7_ZzFw.js";\n'+tree
-preview+='\nexport function draw(job,branch,icons){re.icons=icons;return FA({job,talents:{}},branch,true,job)}\nconst re={};'
-write_if_changed(ROOT/'admin/tree-renderer.mjs',preview)
+# Position is separate from the tier that controls unlocking and existing builds.
+tree_start=source.index('function FA(')
+tree_end=source.index('const Iu=',tree_start)
+tree_view=source[tree_start:tree_end]
+tree_view=tree_view.replace('const n=e5(s),','const n=e5(s).filter(node=>!node.coffeeRemoved),')
+tree_view=tree_view.replace('filter(E=>It[E])','filter(E=>It[E]&&!It[E].coffeeRemoved)')
+for expr in ('M.row','M.col','E.row','E.col'):
+    tree_view=tree_view.replace(expr,'('+expr[0]+'.coffeePosition?.'+expr[2:]+'??'+expr+')')
+tree_view=tree_view.replace('m=HP(s)','m=Math.max(HP(s),...n.map(M=>(M.coffeePosition?.col??M.col)+1))')
+source=source[:tree_start]+tree_view+source[tree_end:]
 patch_once('this.app=e,this.loadout=n,this.classDef=t,this.events=o,this.stageId=i',
            'this.coffeeRewards=i===coffeeTrainingId?coffeeStartRewards("prontera",Rs,coffeeTraining.rewardSettings):coffeeStartRewards(i,Rs,coffeeRewardSettings(i)),this.app=e,this.loadout=n,this.classDef=t,this.events=o,this.stageId=i')
-patch_once('n.element=this.elementFor(e,n)','coffeeTuneWeapon(n,this.coffeeRewards["skill."+e]),n.element=this.elementFor(e,n)')
+patch_once('addWeapon(e,t=!0){var o;', 'configureWeapon(w){coffeeTuneWeapon(w,this.coffeeRewards["skill."+w.id]);return w}addWeapon(e,t=!0){var o;')
+patch_once('n.element=this.elementFor(e,n)','this.configureWeapon(n),n.element=this.elementFor(e,n)')
+patch_once('this.looseColdBolt=we.coldbolt.create()', 'this.looseColdBolt=this.configureWeapon(we.coldbolt.create())')
+patch_once('this.looseSiege.get(s)??we[s].create()', 'this.looseSiege.get(s)??this.configureWeapon(we[s].create())')
+patch_once('r=we.coldbolt.create(r.id),l&&r.loadState(l)', 'r=this.configureWeapon(we.coldbolt.create(r.id)),l&&r.loadState(l)')
+# An autocast keeps its own damage credit but resolves the element of the bolt.
+patch_once('const u=this.hitElementMult(s.src,e.def.id)', 'const u=s.element?wS(s.element,e.def.id):this.hitElementMult(s.src,e.def.id)')
+patch_once('(this.hitElem.get(t.src)??sy(t.src))==="water"', '(t.element??this.hitElem.get(t.src)??sy(t.src))==="water"')
+# Flat poison and bleed DPS bypass the weapon hit formula. Venom Dust derives
+# its DPS from that formula already. Percentage bleeds and burns use dealt HP.
+patch_once('applyStatus(e,t){var n;if(e.dead)return;', 'independentDamageScale(src){return (this.weapons.find(w=>w.id===src)??this.looseSiege.get(src))?.independentDamageScale??1}applyStatus(e,t){var n;if(e.dead)return;const poison=t.poison&&!t.poisonAlreadyScaled?t.poison*this.independentDamageScale(t.src):t.poison;')
+patch_once('t.poison){this.dotSeen=!0;const o=', 'poison){this.dotSeen=!0;const o=')
+patch_once('i=t.poison*(1+(t.poisonMult??0))','i=poison*(1+(t.poisonMult??0))')
+patch_once('s.bleedDps*this.damageMultiplier()', 's.bleedDps*this.independentDamageScale(s.src)*this.damageMultiplier()')
+patch_once('n=Math.max(t.absorbed*tP,this.stats.maxHp*aP)', 'n=Math.max(t.absorbed*tP,this.stats.maxHp*aP)*this.independentDamageScale("endure")')
 patch_once('g&&Sj(t,g,f)}const s=this.buffValue','const rule=this.coffeeRewards["skill."+m];g&&Sj(t,g,f*(rule?.passivePower??1));if(rule?.bonusDamage)t.damageMult+=rule.bonusDamage*f}const s=this.buffValue')
 patch_once('const t=o=>this.focused.has(o.id)?W8:1;let s=ge()*e.reduce','const t=o=>(this.focused.has(o.id)?W8:1)*(this.coffeeRewards["skill."+o.id]?.weight??1);let s=ge()*e.reduce')
 patch_once('return Math.round((30+25*t+1.5*t*t)*(1-this.stats.chestDiscount))','const p=this.coffeeRewards["chest.price"];return Math.round(((p?.base??30)+(p?.step??25)*t+(p?.quadratic??1.5)*t*t)*(1-this.stats.chestDiscount))')
@@ -252,6 +324,110 @@ patch_once('e.id==="potion")this.healPlayer(50)','e.id==="potion")this.healPlaye
 source='import {startRewards as coffeeStartRewards,tuneWeapon as coffeeTuneWeapon} from"./coffee-rewards.mjs";\n'+source
 source='import {applyTalents as coffeeApplyTalents,requiredTalentRank} from"./coffee-talents.mjs";\n'+source
 patch_once('async function LV(){','async function LV(){try{await coffeeRefresh()}catch{}')
+patch_once('i*=u,i*=this.petrifiedMult(e)', 'i*=u*coffeeTargetMultiplier(n,e.def.id),i*=this.petrifiedMult(e)')
+patch_once('i=poison*(1+(t.poisonMult??0))', 'i=poison*coffeeTargetMultiplier(this.stats,e.def.id)*(1+(t.poisonMult??0))')
+patch_once('s.bleedDps*this.independentDamageScale', 's.bleedDps*coffeeTargetMultiplier(n,e.def.id)*this.independentDamageScale')
+patch_once('const g=Math.max(1,Math.round(e*this.stats.endureReflect))', 'const reflect=this.independentDamageScale("endure");if(reflect>0){const g=Math.max(1,Math.round(e*this.stats.endureReflect*reflect*coffeeTargetMultiplier(this.stats,t.def.id)))')
+patch_once('t.hp<=0&&this.killEnemy(t)}if(this.hp<=0', 't.hp<=0&&this.killEnemy(t)}}if(this.hp<=0')
+patch_once('hurtPlayer(e,t,s=!1){var h,m,f;', 'hurtPlayer(e,t,s=!1,element){var h,m,f;if(!s)e*=coffeeIncomingMultiplier(this.stats,t?.def?.id,element);')
+patch_once('d("Cargando assets de Ragnarok… {p}%",{p:Math.round(u*100)})', 'd("Cargando…")+" "+Math.round(u*100)+"%"')
+# Offline guests keep character names in the local character save. Account
+# characters still use the authoritative name reservation endpoint.
+patch_once('if(Mt())return;const t=se?null:e1(!0);if(!(!se&&!t))try{se?await et("POST","name",{char:a,name:e}):await et("POST","guest-name",{guest:t,char:a,name:e})}',
+           'if(!se||Mt())return;try{await et("POST","name",{char:a,name:e})}')
+patch_once('function Q4(a){if(se||Mt())return;const e=a.filter(s=>!s.dev).map(s=>({id:s.id,name:s.name})),t=e1(e.length>0);t&&et("POST","guest-names",{guest:t,chars:e}).catch(()=>{})}', '')
+patch_once('$d().then(()=>Q4(js()))', '$d().then(()=>js())')
+patch_once('}[a.code]??d("No se pudo conectar con el servidor.")',
+           '}[({credentials:"wrong",nameTaken:"taken",rate:"slow"})[a.code]??a.code]??(a.status===403?S("No tienes permiso para esta acción.","You do not have permission for this action.","你沒有權限執行這項操作。","Você não tem permissão para esta ação.","この操作を行う権限がありません。"):d("No se pudo conectar con el servidor."))')
+patch_once('const o=await WR()(JC()+e,{method:a,headers:n,body:t===void 0?void 0:JSON.stringify(t),keepalive:s}),i=await o.json().catch(()=>({}));',
+           'const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);let o,i;try{o=await WR()(JC()+e,{method:a,headers:n,body:t===void 0?void 0:JSON.stringify(t),keepalive:s,signal:controller.signal});try{i=await o.json()}catch(error){if(o.ok||controller.signal.aborted)throw error;i={}}}finally{clearTimeout(timeout)}')
+patch_once('if(localOperationKey&&(o.ok||o.status<500))',
+           'if(o.ok&&((a==="PUT"&&e==="save"&&!Number.isInteger(i?.rev))||(e==="op"&&t?.op==="refine"&&(!Number.isInteger(i?.rev)||!i.doc||typeof i.ok!=="boolean"))))throw new Error("Incomplete save receipt");if(localOperationKey&&(o.ok||o.status<500))')
+patch_once('LV().catch(', 'jr.ink_snake=te("brute","ghost","small");jr.ink_serpent=te("brute","ghost","large");LV().catch(')
+source+='\nfunction coffeeTargetMultiplier'+affinity_combat
+patch_once('et("PUT","save",f,a&&g)','et("PUT","save",{...f,skillSeen:coffeeSeen(t.id)},a&&g)')
+patch_once('for(const{id:s}of VE(this.classDef.id,this.loadout.learned))we[s].needsShield','for(const s of coffeeEligible(this))we[s].coffeeKind==="deity"||we[s].needsShield')
+patch_once('strafeStorm(e,t){const s=this.weapons.find(n=>n.id==="double_strafe");',
+           'strafeStorm(e,t){const s=this.weapons.find(n=>n.id==="double_strafe")??this.weapons.find(n=>we[n.id]?.coffeeBase==="double_strafe");')
+patch_once('for(const O of n.starts){let A=', 'for(const O of n.starts){if(we[O.skill]?.coffeeKind==="deity")continue;let A=')
+patch_once('return this.basicAttack&&Tj(this.basicAttack)&&e.push(this.basicAttack),e}', 'return this.basicAttack&&Tj(this.basicAttack)&&e.push(this.basicAttack),coffeeDeities(this,e)}')
+patch_once('if(this.banished.has(t.id))continue;const s=t.rollUpgrade(this);','if(this.banished.has(t.id)||coffeeBlocksUpgrade(this,t.id))continue;const s=t.rollUpgrade(this);')
+patch_once('if(this.banished.has(t))continue;const n=xk();','if(this.banished.has(t)||coffeeBlocksUpgrade(this,t))continue;const n=xk();')
+patch_once('for(const s of[this.basicAttack,...this.slots]){const n=this.weapons.find', 'for(const s of[this.basicAttack,...this.slots]){if(we[s]?.coffeeKind==="deity")continue;const n=this.weapons.find')
+patch_once('towerDeitySkills(){return this.weapons.filter(e=>e.id!==this.basicAttack&&fu(e.id)).map(e=>e.id)}','towerDeitySkills(){return coffeeDeities(this,this.weapons.filter(e=>e.id!==this.basicAttack&&fu(e.id)).map(e=>e.id))}')
+patch_once('lines:D?so.deityTexts(D,j):[]','lines:we[N]?.coffeeDefinition?.description?[we[N].desc(1)]:D?so.deityTexts(D,j):[we[N].desc(1)]')
+patch_once('runItemName(e,t){var s,n;', 'runItemName(e,t){var s,n;const d=we["coffee_deity_"+t];if((e==="deity"||e==="skill")&&d?.coffeeKind==="deity"&&d.coffeeDefinition.name)return d.name;')
+patch_once('if((e==="deity"||e==="skill")&&!Rs[t]){const i=a.weapons.find','if((e==="deity"||e==="skill")&&!Rs[t]){const d=we["coffee_deity_"+t];if(d?.coffeeKind==="deity"&&d.coffeeDefinition.description)return[d.desc(1)];const i=a.weapons.find')
+patch_once('function Li(a,e,t){var n;', 'function Li(a,e,t){var n;const d=we["coffee_deity_"+e];if((a==="deity"||a==="skill")&&d?.coffeeKind==="deity"&&d.coffeeDefinition.icon)return re.icons.get(d.icon);')
+patch_once('setSkillDeity(e){this.runItems','setSkillDeity(e){e=coffeeActivateDeity(this,e);this.runItems')
+patch_once('setTowerDeity(e){this.runItems','setTowerDeity(e){e=coffeeActivateDeity(this,e);this.runItems')
+patch_once('const l=r.create();l.loadState(i),this.weapons.push(l)',
+           'const l=this.configureWeapon(r.create());l.loadState(i),this.weapons.push(l)')
+patch_once('slots.set(i,{...r,vals:[...r.vals]});this.recomputeStats()',
+           'slots.set(i,{...r,vals:[...r.vals]});const divine=this.runItems.skillDeity()?.item;if(divine&&we["coffee_deity_"+divine]?.coffeeKind==="deity")coffeeActivateDeity(this,"coffee_deity_"+divine);this.recomputeStats()')
+patch_once('modKey(e){return this.coldClone(e)?"coldbolt":e}', 'modKey(e){return this.coldClone(e)?"coldbolt":we[e]?.coffeeBase??e}')
+# Apply operator overrides last, including motion resolved before damageEnemy.
+# Collect per-rank effects only for the bound skill and the active class.
+patch_once('k.learn&&n.push(k.learn),!!AE(k,c,u)', 'k.learn&&n.push(k.learn),(!we[k.learn]?.coffeeDefinition?.job||we[k.learn].coffeeDefinition.job===a.job)&&!!AE(k,c,u)')
+patch_once('if(k.stat&&o.push(M=>k.stat(M,x))', 'if(k.coffeeGrowth)coffeeRankEffects(e,t,k,x);if(k.stat&&o.push(M=>k.stat(M,x))')
+patch_once('return[s,...new Set([...n,...this.coldGroup(e)])]', 'return coffeeModifySkill(this,e,[s,...new Set([...n,...this.coldGroup(e)])]')
+patch_once('},c)}chestCost(){','},c))}chestCost(){')
+patch_once('(s.src==="mammonite"||s.zenyVuln)', '(coffeeEffects(this,s.src)?.hit?.zenyVuln??((we[s.src]?.coffeeBase??s.src)==="mammonite"||s.zenyVuln))')
+patch_once('t.fromY!==void 0&&!s&&!e.stopped(this.time)', 't.fromY!==void 0&&!s&&(!e.stopped(this.time)||t.coffeeRankKnock||this.coffeeHit(t.src)?.knock>0)')
+patch_once('g=(1+c.dmg)*l.damageMult','g=(1+c.dmg)*l.damageMult*(coffeeEffects(a,e)?.damage??1)')
+patch_once('t.desc(r.level,u)}</div>', 'coffeeSkillDescription(a,r,t,u)}</div>')
+patch_once('const v=rg(e,l,r.level);v&&m.push',
+           'const v=coffeeEffects(a,e)?(r.finalCastTime(a)>0?Cl(r.finalCastTime(a))+" s":""):rg(e,l,r.level);v&&m.push')
+patch_once('l.doubleChance>0&&r.type', '(l.doubleChance+c.double)>0&&r.type')
+patch_once('Cl(l.doubleChance*100,1)','Cl(Math.min(1,l.doubleChance+c.double)*100,1)')
+patch_once('const poison=t.poison&&!t.poisonAlreadyScaled?t.poison*this.independentDamageScale(t.src):t.poison;', 'const poison=t.poison&&!t.poisonAlreadyScaled?t.poison*this.independentDamageScale(t.src)*(coffeeEffects(this,t.src)?.damage??1):t.poison;')
+patch_once('s.bleedDps*coffeeTargetMultiplier(n,e.def.id)', 's.bleedDps*(coffeeEffects(this,s.src)?.damage??1)*coffeeTargetMultiplier(n,e.def.id)')
+patch_once('const reflect=this.independentDamageScale("endure")','const reflect=this.independentDamageScale("endure")*(coffeeEffects(this,"endure")?.damage??1)')
+patch_once('configureWeapon(w){coffeeTuneWeapon', 'coffeeOnCast(w,aim){coffeeSkillCast(this,w,aim)}configureWeapon(w){coffeeTuneWeapon')
+patch_once('const h=t<=0,m=s.src','if(!s.coffeeExtra&&!s.coffeeUtility)t*=coffeeEffects(this,s.src)?.damage??1;const h=t<=0,m=s.src')
+patch_once('damageEnemy(e,t,s){var M,E,$;', 'damageEnemy(e,t,s){var M,E,$;s=coffeePrimaryHit(this,s);')
+patch_once('coffeeOnCast(w,aim){','coffeeHit(id){return coffeeEffects(this,id)?.hit}coffeeSleep(e,id,seconds){const hit=this.coffeeHit(id);if(hit?.stunChance!=null&&ge()>=hit.stunChance)return;e.stunUntil=Math.max(e.stunUntil,this.time+(hit?.stun==null?seconds:hit.stun*(e.def.boss?.5:1)))}coffeeOnCast(w,aim){')
+patch_once('s.freezeNova&&!s.part','s.freezeNova&&(!s.part||s.coffeePrimary)')
+patch_once('s.soulSplit&&!s.part','s.soulSplit&&(!s.part||s.coffeePrimary)')
+patch_once('function B_(a){','function B_(a){const rule=coffeeItemRule(false,a.itemId),original=coffeeBaseStats(a);if(!rule?.base)return original;for(const key of ["atk","matk","def"])if(rule.base[key]!=null)original[key]=rule.base[key];return original}function coffeeBaseStats(a){')
+patch_once('for(const C of ns.hit)C(this,e,y,s);','if(y>0)coffeeImpact(this,e,t,s);for(const C of ns.hit)C(this,e,y,s);')
+patch_once('this.passiveFx(e.id);this.pendingLevelUps--', 'this.passiveFx(e.id),coffeePassiveLearn(this,e.id);this.pendingLevelUps--')
+patch_once('if(rule?.bonusDamage)t.damageMult', 'if(!g)coffeeCompanionStats(t,m,f*(we[m]?.coffeeDefinition?.passivePower??1)*(1+(this.loadout.mods[m]?.coffeeRanks?.passivePower??0)));if(rule?.bonusDamage)t.damageMult')
+patch_once('g&&Sj(t,g,f*(rule?.passivePower??1))','g&&Sj(t,coffeePassive(this,m),f)')
+patch_once('t.passive?DE(Ia(a.classDef),t.passive,0,V)','t.passive?DE(Ia(a.classDef),coffeePassive(a,e),0,V)')
+patch_once('t.desc(V)}</div>${J?', 't.desc(a.passiveRank.get(e)??1)}</div>${J?')
+patch_once('t.passive?DE(Ia(a.classDef),t.passive,s,s+(e.power??1))',
+           't.passive?DE(Ia(a.classDef),(stats,p)=>coffeePassive(a,e.id,(a.passiveRank.get(e.id)??0)+(p>s?1:0))(stats,p),s,s+(e.power??1))')
+source='import {clearSkillLibrary,applySkillLibrary,eligibleSkillIds,divineChoices,applyWeaponLevels,skillEditsText} from"./coffee-skill-library.mjs";\n'+source
+source+='\n'+(ROOT/'scripts/game-skill-library.js').read_text('utf8').rstrip()+'\n'
+source='import {coffeeTrialContext,coffeeSetItems,coffeeItemRule,coffeeDropGrade,coffeeDropCard,coffeeCreatureBonuses,coffeeRollText,coffeeAffixCount,coffeeCompleteGear} from"./soul_linker-JI7_ZzFw.js";\n'+source
+patch_once('dropPickup(e,t,s,n,o=0,i=-1,r="",l=!1){','dropPickup(e,t,s,n,o=0,i=-1,r="",l=!1,restored=false){if(!restored&&e==="loot"){i=coffeeDropGrade(o,Math.max(0,i),Xe[r]?.boss==="mvp"?Fr:Xe[r]?.boss==="mini"?iy:0,this.t3Loot,false);if(i===null)return}if(!restored&&e==="card"){o=coffeeDropCard(o);if(o===null)return}')
+# Keep each roll visible even when a tier or fixed bonus uses the same stat.
+patch_once('const e=wn(Ri(a)).map(s=>`<li>${s}</li>`);for(const s of a.cards)',
+    'const e=wn(Ri({...a,affixes:[]})).map(s=>`<li>${s}</li>`);for(const bonus of Vv(a.affixes))e.push(`<li class="bon-affix">✧ ${Tc(bonus.text(ed(a.refine)))}</li>`);for(const s of a.cards)')
+patch_once('p:Math.round(M*100)})});for(const k of v.cards','p:coffeeRollText(M*100,1)})});for(const k of v.cards')
+# A specific basic attack or a copied skill also receives its own affix.
+patch_once('return[...s,...o.flatMap(l=>{var c,u;return((u=(c=this.loadout)',
+    'return[...s,...((bn(e)||we[e]?.coffeeBase&&this.modKey(e)!==e)?this.loadout?.skillTalents?.[e]??[]:[]),...o.flatMap(l=>{var c,u;return((u=(c=this.loadout)')
+patch_once('...n].reduce((m,f)=>{var y;const g=(y=this.loadout)',
+    '...n,...((bn(e)||we[e]?.coffeeBase&&this.modKey(e)!==e)?[e]:[])].reduce((m,f)=>{var y;const g=(y=this.loadout)')
+patch_once('v=n&&p?pk(s.quality):0','v=n&&p?coffeeAffixCount(s.id,s.quality):0')
+patch_once('k=!n&&p&&s.unid?pk(s.quality):0','k=!n&&p&&s.unid?coffeeAffixCount(s.id,s.quality):0')
+patch_once('s.tier=o,s.affixes=Sh(s.quality??0,o,s.itemId,i==null?void 0:i.job),t=!0',
+           'Object.assign(s,coffeeCompleteGear(s,o,i?.job)),delete s.unid,t=!0')
+patch_once('o=this.itemLevel(),i=this.itemTier(),r=this.serverLoot','o=this.itemLevel(),i=coffeeItemRule(false,e.ref)?.tier??this.itemTier(),r=this.serverLoot')
+source+='\n'+(ROOT/'scripts/creature-library.js').read_text('utf8')
+patch_once('spawnEnemy(e,t,s=!0,n,o=!1){','spawnEnemy(e,t,s=!0,n,o=!1){if(coffeeMonsterEdits[e]?.disabled)return null;')
+# Keep the existing save key and egg identifier. Only the pet uses Ms008's
+# composed eight-direction avatar, leaving the castle NPC unchanged.
+patch_once('const $n=Object.fromEntries(Fo.map',
+           'Ft("npc_princess",99008,void 0,[eg(3),ar(.01)],void 0,{secret:true,scale:.68,sprite:"pet_ms008",label:"Ms008"});const $n=Object.fromEntries(Fo.map')
+patch_once('function Wo(a){','function Wo(a){if($n[a]?.sprite)return $n[a].sprite;if(coffeePetEdits[a]?.monster)return Xe[coffeePetEdits[a].monster]?.sprite??coffeePetEdits[a].monster;')
+patch_once('function Aa(a){','function Aa(a){if(coffeePetEdits[a]?.name)return coffeePetEdits[a].name;if($n[a]?.label)return d($n[a].label);')
+patch_once('return a.pet&&mg(a.pet)?a.pet:null','return a.pet&&!coffeePetEdits[a.pet]?.disabled&&mg(a.pet)?a.pet:null')
+patch_once('return Fo.filter(e=>!e.secret||!!a.pets[e.id])','return Fo.filter(e=>(!coffeePetEdits[e.id]?.disabled||!!a.pets[e.id])&&(!e.secret||!!a.pets[e.id]))')
+patch_once('const h=$n[e.def.id];h&&','const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&')
+patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a){const e=new Set,t=new Set,s=(n,o)=>{if(typeof n==="string"&&coffeeMonsterEdits[n]?.template){s(Xe[n].sprite,0);return}')
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')
 end=source.index(';export{',start)

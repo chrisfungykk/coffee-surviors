@@ -21,12 +21,18 @@ def check_archive(package, embedded):
     commit = package.comment.decode('ascii')
     assert embedded.comment == package.comment and len(commit) == 40
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'HEAD'], cwd=ROOT, check=True)
-    subprocess.run(['git', 'diff', '--quiet', commit, 'HEAD', '--', '.', ':!'+INSTALLER], cwd=ROOT, check=True)
+    manifest = json.loads(package.read('tools/windows-setup/payload-manifest.json'))
+    assert manifest['head'] == commit
+    assert set(manifest['files']) | {'tools/windows-setup/payload-manifest.json'} == set(package.namelist())
+    for name, digest in manifest['files'].items():
+        assert hashlib.sha256(package.read(name)).hexdigest() == digest, name
+        assert sha256(ROOT / name) == digest, 'Package differs from current source: ' + name
     assert package.testzip() is None and embedded.testzip() is None
     def entries(archive):
         return [(entry.filename, entry.CRC, entry.file_size) for entry in archive.infolist()]
     assert entries(package) == entries(embedded)
-    required = ['admin/index.html', 'admin/admin.js', 'admin/tree.html', 'admin/art.json',
+    required = ['admin/index.html', 'admin/admin.js', 'admin/art.json',
+                'Dockerfile', '.dockerignore', 'admin/share.js', 'scripts/quick_tunnel.py',
                 'client/build/coffee-rewards.mjs', 'client/training.css', 'scripts/damage-training.js',
                 'scripts/admin.py', 'scripts/prepare-client.py', 'reference/main.js', 'client/rules.json',
                 'patches/0001_environment.py', 'Start-Coffee.cmd', 'Start-Coffee.ps1', 'Move-Coffee.cmd']
@@ -57,6 +63,9 @@ def check_install(exe, archive, temp):
     for entry in archive.infolist():
         if not entry.is_dir():
             assert (target / entry.filename).read_bytes() == archive.read(entry), entry.filename
+    subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+                    str(target / 'scripts/test-python-discovery.ps1'), '-Python', sys.executable],
+                   cwd=target, check=True, timeout=120)
     subprocess.run([sys.executable, '-X', 'utf8', 'scripts/prepare-client.py'], cwd=target, check=True)
     assert (target / 'native-engine.mjs').is_file()
     saved = {'.env': b'SYNTHETIC_PRESERVE=1', 'var/player.json': b'{}',
@@ -82,13 +91,13 @@ def check_install(exe, archive, temp):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--exe', type=Path, required=True)
-    parser.add_argument('--zip', type=Path, required=True)
+    parser.add_argument('--zip', type=Path)
     args = parser.parse_args()
-    with zipfile.ZipFile(args.zip) as package, zipfile.ZipFile(args.exe) as embedded:
+    with zipfile.ZipFile(args.zip or args.exe) as package, zipfile.ZipFile(args.exe) as embedded:
         commit = check_archive(package, embedded)
         with tempfile.TemporaryDirectory(prefix='coffee-install-') as temp:
             check_install(args.exe.resolve(), package, Path(temp))
-    print(json.dumps({'sourceCommit':commit,'exeSha256':sha256(args.exe),'zipSha256':sha256(args.zip),
+    print(json.dumps({'sourceCommit':commit,'exeSha256':sha256(args.exe),'zipSha256':sha256(args.zip) if args.zip else None,
                       'freshInstall':True,'upgrade':True,'preservedData':True,'preparedClient':True}))
 
 

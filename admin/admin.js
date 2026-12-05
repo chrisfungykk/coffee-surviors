@@ -3,14 +3,18 @@ const $=id=>document.getElementById(id);
 const field=(id,name)=>$(id).elements.namedItem(name);
 let env,page=0,account=null,intent=null,setupMode=false,activePage='';
 const pages={
-  rewards:['遊戲設定','副本獎勵'], difficulty:['遊戲設定','副本難度'], equipment:['遊戲設定','裝備掉落'], cards:['遊戲設定','卡片掉落'],
-  refine:['遊戲設定','精煉成功率'], skills:['遊戲設定','職業技能樹'], broadcast:['伺服器營運','跑馬燈'], players:['伺服器營運','玩家與派發'], patches:['伺服器營運','環境補丁']
+  dashboard:['伺服器營運','伺服器儀錶板'],
+  share:['伺服器營運','臨時遊戲網址'],
+  gearbook:['遊戲設定','裝備目錄'],cardbook:['遊戲設定','卡片目錄'],petbook:['遊戲設定','寵物目錄'],mobbook:['遊戲設定','怪物目錄'],
+  difficulty:['遊戲設定','副本難度'],
+  refine:['遊戲設定','精煉成功率'], broadcast:['伺服器營運','跑馬燈'], players:['伺服器營運','玩家與派發'], patches:['伺服器營運','環境補丁']
 };
 function status(message,error=false){
   const area=$('console').hidden?$('auth-status'):$('status');
   area.textContent=message;area.classList.toggle('error',error);
 }
 function showAccess(setup){
+  stopDashboard();
   $('import-player-form').reset();$('player-import').open=false;
   if($('editor').open)$('editor').close();$('gift').hidden=true;
   setupMode=setup;activePage='';env=null;account=null;intent=null;
@@ -24,8 +28,8 @@ function showAccess(setup){
   $('auth-status').textContent='';$('status').textContent='';
   document.title=$('access-title').textContent+'｜Coffee 1.0';
 }
-async function api(path,body){
-  const response=await fetch('/api/'+path,{method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',
+async function api(path,body,signal){
+  const response=await fetch('/api/'+path,{signal,method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',
     headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   if(response.status===401&&!$('console').hidden)showAccess(false);
   const data=await response.json();
@@ -58,6 +62,13 @@ function button(text,fn){
 }
 function render(){
   if(activePage==='broadcast'){field('announce','message').value=env.settings.marquee;previewMessage()}
+  if(env&&collectionBook&&artBook){
+    for(const [kind,field] of [['gear','items'],['monsters','monsters'],['cards','cards']]){
+      if(!env[field]||Array.isArray(env[field]))continue;
+      for(const x of resourceEntries(kind))env[field][x.id]=x.name;
+    }
+    if(resourcePages[activePage])renderResources(resourcePages[activePage]);
+  }
   if(env)renderCatalogPage(activePage);
 }
 async function save(changes){
@@ -71,10 +82,10 @@ async function roster(){
   result.rows.forEach(p=>{
     const player=el('span',null,'player-name');player.append(p.name);
     for(const id of p.jobs??[]){
-      const job=talentBook.jobs.find(j=>j.id===id);if(job){const icon=picture(jobEntry(job).img);icon.alt=job.name;icon.title=job.name;player.append(icon)}
+      const job=talentBook.jobs.find(j=>j.id===id);if(job){const icon=picture(artBook.icons[job.icon]);icon.alt=job.name;icon.title=job.name;player.append(icon)}
     }
     row($('roster'),[p.id,player,stateBadge(p.online?'在線上':'離線',p.online?'online':'offline'),button('派發',()=>{
-    account=p.id;intent=null;$('gift').hidden=false;$('recipient').textContent='收件人　'+p.name+'（'+p.id+'）';showGiftChoices(p.id);$('gift').scrollIntoView({block:'nearest'})
+    account=p.id;intent=null;showGiftChoices(p.id,p.name,p.pets)
 
   })]);});
   if(!result.rows.length)emptyRow($('roster'),'沒有符合的玩家');
@@ -96,9 +107,12 @@ $('open-menu').onclick=()=>menu(true);
 $('shade').onclick=()=>{menu(false);$('open-menu').focus()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('console').classList.contains('menu-open'))$('shade').click()});
 async function showConsole(username){
-  env=await api('environment');
-  activePage=location.pathname.split('/')[2]||'difficulty';
-  if(!Object.hasOwn(pages,activePage))activePage='difficulty';
+  activePage=location.pathname.split('/')[2]||'dashboard';
+  if(!Object.hasOwn(pages,activePage))activePage='dashboard';
+  if(!['share','dashboard'].includes(activePage)){
+    env=await api('environment');
+    if(!collectionBook){const response=await fetch('/assets/item-library.json',{cache:'no-cache'});if(!response.ok)throw Error('目錄載入失敗');collectionBook=await response.json()}
+  }
   const path='/console/'+activePage;
   if(location.pathname!==path)history.replaceState(null,'',path);
   const [group,title]=pages[activePage];
@@ -106,10 +120,20 @@ async function showConsole(username){
   document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==activePage);
   document.querySelectorAll('nav a').forEach(a=>{if(a.pathname===path)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('page-icon').src=document.querySelector('nav a[aria-current="page"] img').src;
-  if(activePage!=='broadcast'&&activePage!=='patches')await loadArt(['skills','players'].includes(activePage));
-  if(activePage==='rewards'&&!rewardBook){const res=await fetch('/assets/rewards.json');if(!res.ok)throw Error('無法載入副本獎勵');rewardBook=await res.json()}
+  if(!['broadcast','patches','share','dashboard'].includes(activePage))await loadArt(activePage==='players');
+  if(['gearbook','players'].includes(activePage)&&!skillBook){const res=await fetch('/assets/skill-library.json?v=3');if(!res.ok)throw Error('無法載入技能資料');skillBook=await res.json()}
   render();$('access').hidden=true;$('loading').hidden=true;$('console').hidden=false;status('');
-  if(activePage==='players')await roster();
+  if(activePage==='players'){
+    await roster();
+    const area=document.querySelector('[data-page="players"]');
+    if(!area.querySelector('#inventory-inspect')){
+      const box=el('details'),panel=el('div');box.id='inventory-inspect';
+      box.append(el('summary','玩家庫存與修復紀錄'),panel);area.append(box);
+      box.ontoggle=()=>{if(box.open)inventoryPage(panel)};
+    }
+  }
+  if(activePage==='dashboard')dashboardPage();
+  if(activePage==='share')await sharePage();
   if(activePage==='patches')await files();
 }
 async function boot(){

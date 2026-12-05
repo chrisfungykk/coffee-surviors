@@ -36,27 +36,10 @@ class Environment(unittest.TestCase):
         return app.dispatch(method,action,b,self.account['token'])
     def configure(self,**fields):
         with app.connect() as con:return env.update(con,fields,app.RULES)
-    def setUp(self):
-        with app.connect() as con:
-            settings=env.read(con)['settings']
-            env.update(con,{key:{item:None for item in settings[key]} for key in ('drops','cardRates')},app.RULES)
     def trip(self,mult=1,stage='prontera'):
         key=uuid.uuid4().hex
         self.call('run',dict(stage=stage,char=self.cid,key=key,mult=mult))
         return key
-    def test_geffen_jewel_rate_snapshot(self):
-        stage='goblin_throne'
-        with app.connect() as con:previous=env.read(con)['settings']['rewardRules'].get(stage)
-        try:
-            self.configure(rewardRules={stage:{'boss.emerald':{'normalRate':0}}})
-            stopped=self.trip(stage=stage)
-            self.configure(rewardRules={stage:{'boss.emerald':{'normalRate':100}}})
-            guaranteed=self.trip(stage=stage)
-            for key,total in [(stopped,0),(guaranteed,3)]:
-                result=self.call('op',dict(op='loot',key=key,kills={'goblin_king_t':1},secs=0,dr={}))
-                self.assertEqual(sum(result['granted'].get('jewels',{}).values()),total)
-        finally:self.configure(rewardRules={stage:previous})
-
     def test_stage_monster_snapshot_and_native_drops(self):
         self.configure(stageMonsters={'prontera':['zombie']})
         try:
@@ -72,73 +55,9 @@ class Environment(unittest.TestCase):
             self.assertEqual(rejection.exception.body.get('field'),'loot.monster')
         finally:self.configure(stageMonsters={'prontera':None})
 
-    def test_talent_setting_validation(self):
-        node='mage.1.energy_coat';parent='mage.1.coldbolt_dmg'
-        self.configure(talents={node:dict(requires=[dict(id=parent,rank=2)],points=1,maxRank=8,values={'stat.damageReduction':0.27})})
-        try:
-            rule=self.call('environment',{},'GET')['settings']['talents'][node]
-            self.assertEqual(rule['requires'],[dict(id=parent,rank=2)])
-            for invalid in ({'maxRank':0},{'values':{'unused':1}},{'requires':[dict(id=node,rank=1)]}):
-                with self.assertRaises(env.Invalid):self.configure(talents={node:invalid})
-            with self.assertRaises(env.Invalid):self.configure(talents={parent:{'maxRank':1}})
-        finally:self.configure(talents={node:None})
-
-    def test_difficulty_and_loot(self):
-        self.configure(difficulty=2,stages={'prontera':3})
-        self.trip(3)
-        with self.assertRaises(app.Reject) as exc:self.trip(4)
-        self.assertEqual(exc.exception.body['error'],'difficultyLimit')
-        self.configure(stages={'prontera':None})
-        with self.assertRaises(app.Reject):self.trip(3)
-        for chance in (0,100):
-            self.configure(drops={'1202':{'rate':chance,'scope':'kill'},'2102':0})
-            body=dict(op='loot',key=self.trip(),secs=1,kills={'poring':2},dr={'poring':[2,0]})
-            reply=self.call('op',body)
-            self.assertEqual([g['itemId'] for g in reply['granted']['gear']],[1202,1202] if chance else [])
-            self.assertEqual(self.call('op',body)['granted'],reply['granted'])
-    def test_settlement_equipment_and_cards(self):
-        self.configure(drops={'2254':100,'1202':{'rate':100,'scope':'run'}},cardRates={'4001':100,'4002':0})
-        def collect(kills,dr):
-            body=dict(op='loot',key=self.trip(),secs=1,kills=kills,dr=dr)
-            reply=self.call('op',body)
-            self.assertEqual(self.call('op',body)['granted'],reply['granted'])
-            return reply['granted']
-        for report in ({},{'poring':[0,0]},{'poring':[0,2]}):
-            result=collect({'poring':2},report)
-            self.assertCountEqual([x['itemId'] for x in result['gear']],[1202,2254])
-            self.assertEqual(result['cards'],[4001])
-        self.assertEqual(collect({},{}),{'gear':[],'cards':[],'eggs':[]})
-        self.configure(drops={'2254':{'rate':100,'scope':'kill'},'1202':0},cardRates={'4001':{'rate':100,'scope':'kill'}})
-        result=collect({'poring':2},{})
-        self.assertEqual(result['gear'],[])
-        self.assertEqual(result['cards'],[4001,4001])
-        body=dict(op='loot',key=self.trip(stage='payon'),secs=1,kills={'angeling':1},dr={})
-        self.assertEqual([g['itemId'] for g in self.call('op',body)['granted']['gear']],[2254])
-        self.configure(cardRates={'4001':0})
-        self.assertEqual(collect({'poring':2},{'poring':[2,2]})['cards'],[])
-        self.configure(cardRates={'4001':None})
-        self.assertEqual(collect({'poring':2},{'poring':[0,2]})['cards'],[4001,4001])
-        for rule in ({'scope':'invalid','rate':100},{'scope':'kill','rate':101}):
-            with self.assertRaises(env.Invalid):self.configure(cardRates={'4001':rule})
-        with self.assertRaises(env.Invalid):self.configure(cardRates={'999999':100})
-
-    def test_shared_settlement_is_rolled_once(self):
-        self.configure(drops={'2254':100},cardRates={'4001':100})
-        first=self.account
-        other=app.dispatch('POST','register',{'name':'team'+secrets.token_hex(4),'password':secrets.token_hex(12),'doc':first['doc']},'')
-        for first_kills in (0,1):
-            key=uuid.uuid4().hex
-            roster={p['id']:{'name':p['name'],'char':self.cid} for p in (first,other)}
-            app.save_party_trip({'stage':'prontera','diff':{},'gk':key},roster)
-            for player,kills in ((first,first_kills),(other,3)):
-                run=uuid.uuid4().hex
-                app.dispatch('POST','run',dict(stage='prontera',party=key,mult=1,char=self.cid,key=run),player['token'])
-                body=dict(op='gloot',key=run,secs=1,kills={'poring':kills},dr={})
-                view=app.dispatch('POST','op',body,player['token'])['view']
-                self.assertEqual(app.dispatch('POST','op',body,player['token'])['view']['drops'],view['drops'])
-            self.assertEqual([d['ref'] for d in view['drops'] if d['kind']=='gear'],[2254])
-            self.assertEqual([d['ref'] for d in view['drops'] if d['kind']=='card'],[4001])
-
+    def test_retired_settings(self):
+        for key in ('talents','skillSlots','treeLayout','jobs','gradeAffixCounts','skillLibrary','rewardRules','drops','cardRates','equipmentRates','jobSkills'):
+            with self.assertRaises(env.Invalid):self.configure(**{key:{}})
     def test_dark_snake_lord_mail(self):
         name='snake'+secrets.token_hex(4);password=secrets.token_hex(12)
         target=app.dispatch('POST','register',{'name':name,'password':password,'doc':{}},'')

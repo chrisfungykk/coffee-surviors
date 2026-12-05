@@ -31,6 +31,45 @@ function game(c,stage='prontera'){
  const events=new Proxy({},{get:()=>()=>{}});
  const active=q.js().find(char=>char.id===c.id);assert.ok(active);const g=new q.Is(app,q.Oc(active),{},q.yg(active),events,stage);g.setDifficulty({...q.An});g.god=true;g.expNext=1e12;g.spawnHold=true;g.script={...g.script,runLength:1e9};return g;
 }
+if(process.argv.includes('--damage-audit')){
+ const {auditDamage}=await import('./audit-skill-damage.mjs');
+ auditDamage({game,character,q,root});
+ process.exit(0);
+}
+if(process.argv.includes('--affinities')){
+ const g=game(character('mage')),c=q.js()[0];
+ try{
+  g.god=false;
+  const spawn=id=>{const m=g.spawnEnemy(id,1,false,{x:g.player.x+45,y:g.player.y});m.hp=m.maxHp=100000;return m};
+  const orc=spawn('orc_warrior'),highOrc=spawn('high_orc'),rabbit=spawn('lunatic'),poring=spawn('poring');
+  const gear=[['weapon',1104,4035],['shield',2102,4066],['garment',2502,4095]];
+  for(const [slot,itemId] of gear){
+   const uid='qa-'+slot;c.inventory.push({itemId,uid,owner:c.id,cards:[null]});c.equipped[slot]=uid;
+  }
+  const refresh=()=>{g.loadout=q.yg(c);g.recomputeStats()};
+  const dealt=m=>{const hp=m.hp;g.damageEnemy(m,400,{src:'bash',final:true});return hp-m.hp};
+  const poison=m=>{m.poisons.clear();g.applyStatus(m,{src:'envenom',poison:10,power:1});return m.poisons.get('envenom').dps};
+  const taken=(m,fixed=false,element)=>{g.hp=g.stats.maxHp;g.stats.flee=0;const hp=g.hp;g.hurtPlayer(100,m,fixed,element);return hp-g.hp};
+  refresh();const neutral=dealt(rabbit),base=dealt(orc),fire=dealt(highOrc);
+  for(const [slot,,card] of gear)c.inventory.find(i=>i.uid===c.equipped[slot]).cards=[card];
+  refresh();assert.equal(dealt(orc),Math.round(base*1.05));assert.equal(dealt(rabbit),neutral);
+  assert.ok(Math.abs(poison(orc)-poison(rabbit)*1.05)<1e-8);
+  assert.equal(g.stats.ext['raceGuard:brute'],.05);assert.equal(g.stats.ext['elementGuard:water'],.05);
+  // Remove general armor and damage reduction to isolate the incoming hit formula.
+  Object.assign(g.stats,{armor:0,def:0,damageReduction:0,maxHp:1000});
+  assert.equal(taken(rabbit),95);assert.equal(taken(poring),95);assert.equal(taken(rabbit,false,'water'),90);
+  assert.equal(taken(rabbit,true,'water'),100);
+  c.inventory.find(i=>i.uid===c.equipped.weapon).cards=[4049];
+  refresh();assert.equal(dealt(orc),base);assert.equal(dealt(highOrc),Math.round(fire*1.05));
+  console.log('PASS socketed cards, target race and element, incoming resistance, stacking, fixed damage and card replacement');
+ }finally{g.destroy()}
+ process.exit(0);
+}
+if(process.argv.includes('--promotion-balance')){
+ const {benchmarkPromotions}=await import('./benchmark-promotions.mjs');
+ benchmarkPromotions({rules,game,character,root});
+ process.exit(0);
+}
 fs.writeFileSync(resolve(root,'var/gameplay-economy.json'),JSON.stringify({fragments:q.vi,incense:q.$b.incense,balls:q.Fc,towerUp:q.Rf[0].id}));
 fs.writeFileSync(resolve(root,'var/tower-max-upgrades.json'),JSON.stringify(Object.fromEntries(q.Rf.map(d=>[d.id,q.yv(d.id)]))));
 const failures=[],coverage=[],builds=[],skillRuns=[];

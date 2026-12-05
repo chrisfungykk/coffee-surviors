@@ -28,6 +28,21 @@ CREATE TABLE IF NOT EXISTS localro.accounts (
  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS account_name ON localro.accounts(lower(name));
+ALTER TABLE localro.accounts ADD COLUMN IF NOT EXISTS answer_hash text;
+CREATE TABLE IF NOT EXISTS localro.recovery_attempts(
+ name_key text PRIMARY KEY, used integer NOT NULL, expires timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS localro.recovery_tickets(
+ account bigint PRIMARY KEY REFERENCES localro.accounts(id) ON DELETE CASCADE,
+ digest text NOT NULL UNIQUE, expires timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS localro.friendships (
+ sender bigint NOT NULL REFERENCES localro.accounts(id) ON DELETE CASCADE,
+ recipient bigint NOT NULL REFERENCES localro.accounts(id) ON DELETE CASCADE,
+ sender_name text NOT NULL, recipient_name text NOT NULL,
+ accepted boolean NOT NULL DEFAULT false, CHECK (sender<>recipient)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS friend_pair ON localro.friendships(least(sender,recipient),greatest(sender,recipient));
 CREATE TABLE IF NOT EXISTS localro.migrations (
  account bigint NOT NULL REFERENCES localro.accounts(id),
  version text NOT NULL,
@@ -91,6 +106,18 @@ CREATE TABLE IF NOT EXISTS localro.services (
  value jsonb NOT NULL,
  PRIMARY KEY(account,key)
 );
+
+CREATE TABLE IF NOT EXISTS localro.affix_changes (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ account bigint NOT NULL REFERENCES localro.accounts(id) ON DELETE CASCADE,
+ uid text NOT NULL,
+ actor text NOT NULL,
+ reason text NOT NULL,
+ before_item jsonb NOT NULL,
+ after_item jsonb NOT NULL,
+ changed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS affix_history_by_item ON localro.affix_changes(account,uid,id);
 
 CREATE TABLE IF NOT EXISTS localro.operator_account (
  id smallint PRIMARY KEY CHECK (id=1),

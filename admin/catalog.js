@@ -49,7 +49,15 @@ function tile(entry,onPick){
     track.setAttribute('aria-hidden','true');fill.style.width=entry.meter+'%';track.append(fill);btn.append(track);
   }
   if(entry.custom)btn.append(el('span','已自訂','custom-label'));
-  if(entry.grades){const list=el('dl',null,'drop-grades');for(const [name,rate] of entry.grades)list.append(el('dt',name),el('dd',rate));btn.append(list)}
+  if(entry.grades){
+    const list=el('dl',null,'drop-grades');
+    for(const [name,rate,precise] of entry.grades){
+      const value=el('dd',rate);
+      if(precise&&precise!==rate)value.title=precise;
+      list.append(el('dt',name),value);
+    }
+    btn.append(list);
+  }
   if(entry.selected!=null)btn.setAttribute('aria-pressed',String(entry.selected));
   if(entry.disabled)btn.disabled=true;
   btn.onclick=()=>onPick(entry,btn);
@@ -88,9 +96,7 @@ function readNumber(field){return field.value===''?null:Number(field.value)}
 function edit(entry,build){
   const dialog=$('editor'),body=$('edit-body'),confirm=$('edit-confirm');
   dialog.dataset.pageEditor=activePage;
-  dialog.classList.remove('equipment-editor');
   $('edit-title').dataset.context=pages[activePage][1];
-  $('edit-form').querySelector('.equipment-reset-all')?.remove();
   $('edit-title').textContent=entry.name;$('edit-art').replaceChildren(picture(entry.img,entry.symbol));
   body.replaceChildren();$('edit-error').textContent='';confirm.disabled=false;confirm.textContent='確認套用';
   const commit=build(body);dialog.showModal();
@@ -104,61 +110,6 @@ function qualityField(parent,value,random){
   if(random)select.add(new Option('依遊戲規則隨機',''));
   env.qualities.forEach((name,index)=>select.add(new Option(name,String(index))));
   select.value=String(value??(random?'':0));label.append(select);parent.append(label);return select;
-}
-function dropEntries(kind) {
-  const isCard=kind==='cardRates',names=isCard?env.cards:env.items,images=isCard?artBook.cards:artBook.items;
-  return Object.entries(names).map(([id,name])=>{
-    const rule=env.settings[kind][id], custom=rule!=null;
-    if(!isCard)return {id,name,img:images[id],custom:custom||!!env.settings.equipmentRates?.[id],...equipmentSummary(id)};
-    const sources=nativeCardRates(id);
-    const facts=custom?[[rule.scope==='kill'?'每隻來源怪物':'每場結算',displayRate(rule.rate??rule)]]:
-      sources.map(([key,r])=>[env.monsters[key],displayRate(r.rate)]);
-    return {id,name,img:images[id],custom,detail:'#'+id,keywords:sources.map(([key])=>key+' '+env.monsters[key]).join(' '),
-      facts:facts.length?facts:[['無原始來源','0%']]};
-  });
-}
-function nativeCardRates(id){return Object.entries(env.cardSources).filter(([,r])=>String(r.id)===String(id))}
-function editDrop(kind,item){
-  edit(item,body=>{
-    const current=env.settings[kind][item.id],parent=body;
-    if(kind==='drops'){
-      $('editor').classList.add('equipment-editor');
-      $('edit-title').dataset.context='裝備掉落 / #'+item.id;
-      body=el('details',null,'common-drop-rule');
-      body.append(el('summary','共用掉落規則（所有品級）'));
-    }
-    const isCard=kind==='cardRates',sources=isCard?nativeCardRates(item.id):[],rates=[...new Set(sources.map(([,r])=>r.rate))];
-    if(isCard){
-      const section=el('section',null,'source-ledger'),facts=el('dl',null,'catalog-facts');
-      for(const [key,r] of sources)facts.append(el('dt',env.monsters[key]),el('dd',displayRate(r.rate)));
-      if(!sources.length)facts.append(el('dt','無原始來源'),el('dd','0%'));
-      section.append(el('h3','原始掉落來源'),facts,el('p','一般難度、無尋寶加成。','help'));parent.append(section);
-      body=el('section',null,'editor-fields');body.append(el('h3','掉落設定'));parent.append(body);
-    }
-    const label=el('label','判定時機'),scope=el('select');
-    const baseline=isCard&&rates.length===1?rates[0]:0;
-    scope.add(new Option('遊戲預設','native'));scope.add(new Option('每場結算','run'));scope.add(new Option('每隻來源怪物','kill'));
-    scope.value=current==null?'native':current?.scope??'run';label.append(scope);body.append(label);
-    const rate=inputField(body,isCard&&rates.length<=1?'掉落機率（%）':'共用自訂機率（%）',current?.rate??current??baseline,{name:'rate',min:0,max:100,required:true});
-    const quality=kind==='drops'?qualityField(body,current?.quality,true):null;
-    if(!isCard)body.append(el('p','遊戲預設依來源與品級判定掉落。額外每場掉落預設為 0%。','help'));
-    const resetCommon=()=>{scope.value='native';rate.value=baseline;if(quality)quality.value=''};
-    rate.oninput=()=>{if(scope.value==='native')scope.value=isCard?'kill':'run'};
-    if(quality)quality.onchange=()=>{if(scope.value==='native'&&quality.value!=='')scope.value='run';grades?.refresh()};
-    scope.onchange=()=>{if(scope.value==='native')resetCommon();grades?.refresh()};
-    const rule=()=>scope.value==='native'?null:{scope:scope.value,rate:Number(rate.value),...(quality&&quality.value!==''?{quality:Number(quality.value)}:{})};
-    const grades=kind==='drops'?equipmentRateEditor(parent,item.id,rule):null;
-    if(grades){
-      parent.append(body);
-      const footer=$('edit-form').querySelector('footer');
-      const reset=resetButton(footer,()=>{resetCommon();grades.reset()},'還原整件裝備');
-      reset.classList.add('equipment-reset-all');
-      reset.setAttribute('aria-label','恢復此裝備全部預設值');
-      footer.prepend(reset);
-    }else resetButton(body,resetCommon);
-    if(grades)for(const control of [scope,rate,quality])control.addEventListener('input',grades.refresh);
-    return ()=>save({[kind]:{[item.id]:rule()},...(grades?{equipmentRates:{[item.id]:grades.value()}}:{})});
-  });
 }
 function stageDefault(id){return id?(env.settings.difficulty??env.stageDefaults[id]):env.difficultyDefault}
 function stageEntries(){
@@ -192,21 +143,39 @@ function editStage(item){
     return ()=>save(id?{stages:{[id]:limit()},...(['mvp_arena','endless'].includes(id)?{}:{stageMonsters:{[id]:selected.size?[...selected]:null}})}:{difficulty:limit()});
   });
 }
-function showGiftChoices(recipient){
-  const host=$('gift-gallery'),pet={id:'dark_snake_lord',name:'墨蛇君',img:artBook.monsters.dark_snake_lord_pet,detail:'寵物'};
-  gallery(host,[pet,...Object.entries(env.items).map(([id,name])=>({id,name,img:artBook.items[id],detail:'裝備 · '+id}))],entry=>{
-    edit(entry,body=>{
-      body.append(el('p',$('recipient').textContent));
-      const qty=entry===pet?null:inputField(body,'派發數量',1,{name:'quantity',min:1,max:100,step:1,required:true});
-      const quality=qty?qualityField(body,0,false):null;
-      if(qty)resetButton(body,()=>{qty.value='1';quality.value='0'});
-      return async()=>{
-        const data=qty?{account:recipient,item:Number(entry.id),quantity:Number(qty.value),quality:Number(quality.value)}:{account:recipient,pet:entry.id};
-        const key=JSON.stringify(data);if(intent?.key!==key)intent={key,id:crypto.randomUUID()};
-        const res=await api('gifts',{...data,requestId:intent.id});intent=null;$('gift').hidden=true;status('已送至玩家信箱 · '+entry.name+(qty?' · '+env.qualities[Number(quality.value)]+' × '+qty.value:'')+' · 郵件編號 '+res.id);
-      };
-    });
-  },{label:'搜尋裝備、寵物名稱或編號'});
+function showGiftChoices(recipient,name,owned=[]){
+  edit({name:'派送至 '+name},body=>{
+    const tabs=el('div',null,'gallery-tools'),grid=el('div'),selection=el('p','請選擇贈禮');
+    body.append(tabs,grid,selection);
+    const quantity=inputField(body,'數量',1,{min:1,max:100,step:1,required:true}),quality=qualityField(body,0,false);
+    let kind,selected;
+    const destination=librarySelect(body,'寵物派送方式',[['mail','派送到信箱'],['collection','直接加入收藏（保留出戰設定）']],'mail');
+    const direct=()=>kind==='pets'&&destination.value==='collection';
+    const update=()=>{
+      destination.parentElement.hidden=kind!=='pets';
+      quantity.disabled=quantity.parentElement.hidden=direct();
+      $('edit-confirm').textContent=direct()?'加入寵物收藏':'派送到信箱';
+    };
+    destination.onchange=update;
+    function tab(k){
+      kind=k;update();selected=null;selection.textContent='請選擇贈禮';quality.parentElement.hidden=k!=='gear';
+      for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kind===k));
+      gallery(grid,resourceEntries(k).filter(e=>!e.rule.disabled),entry=>{selected=entry;selection.textContent='已選擇 '+entry.name+' · '+(entry.displayId??entry.id)+(kind==='pets'&&owned?.includes(entry.id)?' · 已收藏':'')},{label:'搜尋名稱或編號'});
+    }
+    for(const k of ['gear','pets','cards']){const b=el('button',collections[k][1]);b.type='button';b.dataset.kind=k;b.onclick=()=>tab(k);tabs.append(b)}
+    tab('gear');$('edit-confirm').textContent='派送到信箱';
+    return async()=>{
+      if(!selected)throw Error('請先選擇贈禮');
+      const data={account:recipient,quantity:direct()?1:Number(quantity.value),delivery:direct()?'collection':'mail',...(kind==='gear'?{item:Number(selected.id),quality:Number(quality.value)}:kind==='cards'?{card:Number(selected.id)}:{pet:selected.id})};
+      const key=JSON.stringify(data);if(intent?.key!==key)intent={key,id:crypto.randomUUID()};
+      const receipt=await api('gifts',{...data,requestId:intent.id});intent=null;
+      if(direct()){
+        status(name+' 已收藏 '+selected.name+(receipt.owned?' · 未重複派發':' · 紀錄 '+receipt.id));
+        await roster();return;
+      }
+      status(name+' 的信箱已收到 '+selected.name+' × '+quantity.value+' · 郵件 '+receipt.id);
+    };
+  });
 }
 function renderCatalogPage(page){
   if(page==='difficulty'){
@@ -215,10 +184,6 @@ function renderCatalogPage(page){
     if(!maps){defaults=el('div',null,'stage-default');maps=el('div',null,'stage-maps');host.append(defaults,maps)}
     defaults.replaceChildren(tile({...global,symbol:'×',detail:'單人難度上限',facts:[['目前倍率',String(env.settings.difficulty??env.difficultyDefault)+' ×']]},editStage));
     gallery(maps,stages,editStage,{label:'搜尋副本名稱或代號',filter:true});
-  }
-  if(page==='equipment'||page==='cards'){
-    const kind=page==='cards'?'cardRates':'drops';
-    gallery($(page==='cards'?'card-gallery':'equipment-gallery'),dropEntries(kind),x=>editDrop(kind,x),{filter:true});
   }
   if(page==='refine'){
     const entries=env.refineDefault.map((rate,i)=>({id:String(i+1),name:'精煉 +'+(i+1),img:artBook.ores[i<4?1010:i<7?1011:984],detail:(env.settings.refine[i+1]??rate)+'%',meter:env.settings.refine[i+1]??rate,custom:env.settings.refine[i+1]!=null}));
@@ -234,7 +199,31 @@ function renderCatalogPage(page){
       return ()=>save({refine:{[x.id]:Number(rate.value)===standard?null:Number(rate.value)}});
     }),{search:false});
   }
-  if(page==='skills')renderSkillPage();
-  if(page==='rewards')renderRewards();
 }
 document.addEventListener('DOMContentLoaded',()=>{for(const id of ['edit-close','edit-cancel'])$(id).onclick=()=>$('editor').close()});
+
+function librarySelect(host,label,options,value){
+  const wrap=el('label',label),select=el('select');select.setAttribute('aria-label',label);for(const [key,text] of options)select.add(new Option(text,key));
+  select.value=value;wrap.append(select);host.append(wrap);return select;
+}
+
+function pngField(host,label,original,onChange){
+  const wrap=el('label',label),file=el('input');file.type='file';file.accept='image/png';wrap.append(file);host.append(wrap);
+  const img=el('img');img.width=64;img.height=64;img.alt=label+'預覽';host.append(img);
+  function preview(src){img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src')}
+  preview(original);
+  let pending=Promise.resolve();
+  file.onchange=()=>{
+    const f=file.files[0];if(!f)return;
+    file.setCustomValidity('');
+    pending=(async()=>{
+      if(f.size>73728)throw Error('圖片上限為 72 KiB');
+      const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(Error('無法讀取圖片'));r.readAsDataURL(f)});
+      if(!data.startsWith('data:image/png;base64,iVBORw0KGgo'))throw Error('請選擇 PNG 檔');
+      const check=new Image();check.src=data;await check.decode();
+      if(check.width>512||check.height>512)throw Error('尺寸上限為 512 × 512');
+      preview(data);onChange(data);
+    })().catch(e=>{file.setCustomValidity(e.message);file.reportValidity()});
+  };
+  return {preview,clear:()=>{file.value='';file.setCustomValidity('')},check:async()=>{await pending;if(!file.validity.valid)throw Error(file.validationMessage)}};
+}

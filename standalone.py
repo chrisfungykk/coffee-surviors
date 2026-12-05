@@ -15,7 +15,8 @@ import time
 from aiohttp import web, WSMsgType
 import psycopg
 import tower
-from scripts import arena, party, party_loot, environment, admin
+from scripts import arena, party, party_loot, environment, admin, gear_affixes
+from scripts.dashboard import monitor
 from scripts.deployment import accepts_origin, public_origin
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -42,15 +43,16 @@ def rule_transaction():
 
 def native(doc,body,run=None):
     con=_rule_connection.get()
-    talents=environment.read(con)['settings']['talents'] if con is not None else {}
+    talents=environment.talent_snapshot(environment.read(con)['settings']) if con is not None else {}
     result=subprocess.run(['node',str(ROOT/'scripts/native-ledger.mjs')],input=json.dumps({'doc':doc,'body':body,'run':run,'talents':talents},default=str),capture_output=True,text=True,encoding='utf8',timeout=20)
     if result.returncode:
         detail=result.stderr.strip()
         loot_field=detail if detail in ('loot.monster','loot.drops','loot.card') else None
+        character_field=detail if body.get('op')=='secondJobsValidate' and detail in ('character.inventory','character.job','character.growth','character.specialization','character.talents') else None
         if detail=='staleTalents':raise Reject(detail,409)
-        code='bad' if loot_field else detail if detail in ('bad','missing','unsupported') else 'native'
+        code='bad' if loot_field or character_field else detail if detail in ('bad','missing','unsupported') else 'native'
         field={'storyValidate':'story.settlement','secondJobsValidate':'character.rules'}.get(body.get('op'))
-        field=loot_field or field
+        field=character_field or loot_field or field
         raise Reject(code,501 if code=='unsupported' else 400,**({'field':field} if field else {}))
     reply=json.loads(result.stdout)
     if body.get('op')=='secondJobsValidate' and (not isinstance(reply,dict) or type(reply.get('starterGrantsVersion')) is not int or reply['starterGrantsVersion']!=1):
@@ -62,7 +64,7 @@ def native(doc,body,run=None):
 def connect(): return psycopg.connect(DSN,row_factory=dict_row)
 
 def save_party_trip(trip,roster):
-    with connect() as con:
+    with rule_transaction() as con:
         settings=environment.read(con)['settings']
         for uid,member in roster.items():
             account=con.execute('SELECT doc FROM localro.accounts WHERE id=%s',(uid,)).fetchone()
@@ -73,10 +75,15 @@ def save_party_trip(trip,roster):
                     (trip['gk'],list(roster),trip['stage'],Jsonb(roster),Jsonb({**admission['options'],'rewardRules':environment.stage_rewards(settings,trip['stage']),'extraMonsters':settings['stageMonsters'].get(trip['stage'],[])})))
         return admission['diff']
 
-plaza=party.Plaza(save_party_trip,{s for s,v in RULES['stages'].items() if s!='endless' and not v.get('story')})
+plaza=party.Plaza(save_party_trip,{s for s,v in RULES['stages'].items() if s!='endless' and not v.get('story')},connect)
 def password_hash(password,salt=None):
     salt=salt or secrets.token_hex(16)
     return salt+':'+hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
+
+def recovery_answers(body):
+    answers=body.get('answers')
+    if not isinstance(answers,list) or len(answers)!=5 or any(not isinstance(a,str) or not 1<=len(a)<=80 for a in answers):raise Reject('bad')
+    return json.dumps(answers,ensure_ascii=False,separators=(',',':'))
 
 class Reject(Exception):
     def __init__(self,code,status=400,**extra): self.body={'error':code,**extra}; self.status=status
@@ -144,7 +151,7 @@ def validate_projection(old_doc,new_doc,story_items=(),wipe=False):
     story_grants={item['uid']:item for item in story_items}
     for uid,item in after.items():
         if uid in before:
-            for field in ('itemId','quality','affixes','ilvl','tier','refine','owner'):
+            for field in ('itemId','quality','affixes','coffeeAffixCount','ilvl','tier','refine','owner','unid'):
                 if item.get(field)!=before[uid].get(field):raise Reject('authority',403,field='inventory.'+field)
         else:
             if uid in story_grants:
@@ -188,6 +195,7 @@ def normalize_loaded_account(con,account):
     # The browser's first character-list read can migrate old affixes and grant
     # missed equipment. Perform those rolls once before handing out the save.
     if 'characters.v1' not in account['doc']:return account
+    account,_=gear_affixes.repair(con,account,environment.read(con)['settings'],'系統',once=True)
     first=con.execute('INSERT INTO localro.services(account,key,value) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING RETURNING key',
                       (account['id'],'save-load-1.0-v1',Jsonb(True))).fetchone()
     if not first:return account
@@ -234,14 +242,47 @@ def dispatch(method,action,b,token):
         if action=='health':
             count=con.execute('SELECT count(*) AS n FROM localro.environment_patches').fetchone()['n']
             return {'ok':True,'build':BUILD,'localVersion':LOCAL_VERSION,'database':'PostgreSQL','version':con.execute('SHOW server_version').fetchone()['server_version'],'patchesInstalled':count,'publicUrl':PUBLIC_ORIGIN}
-        if action in ('register','login'):
+        if action=='recover/check' and method=='POST':
+            name=b.get('name')
+            if not isinstance(name,str) or not re.fullmatch(r'\w{3,16}',name):raise Reject('credentials',401)
+            name_key=hashlib.sha256(name.casefold().encode()).hexdigest()
+            answers=recovery_answers(b)
+            # Failed checks roll back the main transaction. Count attempts in a
+            # separate transaction so retries and simultaneous clients share the limit.
+            with connect() as counter:
+                counter.execute('DELETE FROM localro.recovery_attempts WHERE expires<=now()')
+                budget=counter.execute("""INSERT INTO localro.recovery_attempts VALUES(%s,1,now()+interval '7 days')
+                    ON CONFLICT(name_key) DO UPDATE SET used=least(localro.recovery_attempts.used+1,4)
+                    RETURNING used,extract(epoch FROM expires)::bigint AS until""",(name_key,)).fetchone()
+            if budget['used']>3:raise Reject('recoverLimit',429,until=budget['until']*1000)
+            a=con.execute('SELECT id,answer_hash FROM localro.accounts WHERE lower(name)=lower(%s) FOR UPDATE',(name,)).fetchone()
+            saved=(a and a['answer_hash']) or ('0'*32+':'+'0'*128)
+            if not hmac.compare_digest(saved,password_hash(answers,saved.split(':')[0])) or not a:raise Reject('wrongAnswers',401,left=3-budget['used'])
+            con.execute('DELETE FROM localro.recovery_attempts WHERE name_key=%s',(name_key,))
+            ticket=secrets.token_urlsafe(32)
+            con.execute("INSERT INTO localro.recovery_tickets VALUES(%s,%s,now()+interval '5 minutes') ON CONFLICT(account) DO UPDATE SET digest=excluded.digest,expires=excluded.expires",(a['id'],hashlib.sha256(ticket.encode()).hexdigest()))
+            return {'ticket':ticket}
+        if action in ('register','login','recover'):
             if method!='POST':raise Reject('method',405)
             name=b.get('name','');password=b.get('password','')
-            if not isinstance(name,str) or not re.fullmatch(r'\w{3,16}',name) or not isinstance(password,str) or not 8<=len(password)<=128: raise Reject('bad')
-            if action=='register':
+            if action!='recover' and (not isinstance(name,str) or not re.fullmatch(r'\w{3,16}',name)):raise Reject('bad')
+            if not isinstance(password,str) or not 8<=len(password)<=128:raise Reject('bad')
+            if action=='recover':
+                ticket=b.get('ticket')
+                if not isinstance(ticket,str) or not 32<=len(ticket)<=100:raise Reject('ticket',401)
+                token_hash=hashlib.sha256(ticket.encode()).hexdigest()
+                row=con.execute('SELECT a.id FROM localro.accounts a JOIN localro.recovery_tickets t ON t.account=a.id WHERE t.digest=%s FOR UPDATE OF a',(token_hash,)).fetchone()
+                if not row or not con.execute('DELETE FROM localro.recovery_tickets WHERE digest=%s AND expires>now() RETURNING account',(token_hash,)).fetchone():raise Reject('ticket',401)
+                a=con.execute('UPDATE localro.accounts SET password_hash=%s WHERE id=%s RETURNING *',(password_hash(password),row['id'])).fetchone()
+                con.execute('DELETE FROM localro.sessions WHERE account=%s',(a['id'],))
+            elif action=='register':
                 doc=valid_doc(b.get('doc',{}))
                 try: a=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING *',(name,password_hash(password),Jsonb(doc))).fetchone()
                 except psycopg.errors.UniqueViolation: raise Reject('nameTaken',409)
+                if 'answers' in b:
+                    a=con.execute("UPDATE localro.accounts SET answer_hash=%s,recovery='set' WHERE id=%s RETURNING *",(password_hash(recovery_answers(b)),a['id'])).fetchone()
+                elif b.get('declined') is not True:
+                    a=con.execute("UPDATE localro.accounts SET recovery='none' WHERE id=%s RETURNING *",(a['id'],)).fetchone()
             else:
                 a=con.execute('SELECT * FROM localro.accounts WHERE lower(name)=lower(%s) FOR UPDATE',(name,)).fetchone()
                 saved=a['password_hash'] if a else '0'*32+':'+'0'*128
@@ -270,7 +311,16 @@ def dispatch(method,action,b,token):
         a=authenticate(con,token); aid=a['id']
         if action=='presence' and method=='POST':
             con.execute('UPDATE localro.sessions SET last_seen=now() WHERE token=%s',(hashlib.sha256(token.encode()).hexdigest(),))
-            return {'ok':True}
+            resets=environment.reset_state(con,aid)
+            if not resets:return {'ok':True}
+            seen=b.get('skillSeen',0)
+            ack=b.get('skillAck')
+            if type(ack) is int and ack>0:
+                for item in resets.values():
+                    if item['revision']<=ack:item['ack']=True
+                con.execute("UPDATE localro.services SET value=%s WHERE account=%s AND key='skill-resets'",(Jsonb(resets),aid))
+            characters={c['id']:c for c in json.loads(a['doc'].get('characters.v1','[]'))}
+            return {'ok':True,'skillResets':{cid:{**item,'talents':characters[cid].get('talents',{}),'spec':characters[cid].get('spec')} for cid,item in resets.items() if cid in characters and (not item.get('ack') or type(seen) is not int or item['revision']>seen)}}
         if action=='logout':
             con.execute('DELETE FROM localro.sessions WHERE token=%s',(hashlib.sha256(token.encode()).hexdigest(),));return {'ok':True}
         if action=='save' and method=='GET': return save_reply(normalize_loaded_account(con,a))
@@ -294,6 +344,7 @@ def dispatch(method,action,b,token):
                     if v is None: doc.pop(k,None)
                     else: doc[k]=v
                 valid_doc(doc)
+            environment.protect_allocations(doc,a['doc'],environment.reset_state(con,aid),b.get('skillSeen'))
             proof=None
             if b.get('run'):
                 if not isinstance(b['run'],str) or not 1<=len(b['run'])<=80:raise Reject('bad',field='save.run')
@@ -342,7 +393,16 @@ def dispatch(method,action,b,token):
             if proof and RULES['stages'][proof['stage']].get('story'):reply['storyItems']=story_items
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
-        if action in ('enter','env','questions/decline'):return {'ok':True}
+        if action=='questions' and method=='POST':
+            if a['recovery']=='declined':raise Reject('declined',403)
+            if a['recovery']=='set':raise Reject('authority',403)
+            con.execute("UPDATE localro.accounts SET answer_hash=%s,recovery='set' WHERE id=%s",(password_hash(recovery_answers(b)),aid))
+            con.execute('DELETE FROM localro.recovery_tickets WHERE account=%s',(aid,))
+            return {'ok':True}
+        if action=='questions/decline' and method=='POST':
+            con.execute("UPDATE localro.accounts SET recovery='declined' WHERE id=%s AND answer_hash IS NULL",(aid,))
+            return {'ok':True}
+        if action in ('enter','env'):return {'ok':True}
         if action=='name':
             name=b.get('name');cid=b.get('char')
             if not isinstance(name,str) or not 1<=len(name)<=24 or not isinstance(cid,str):raise Reject('bad')
@@ -386,6 +446,7 @@ def dispatch(method,action,b,token):
             rid=secrets.token_urlsafe(24)
             extra=(options or {}).get('extraMonsters',[]) if 'party' in b else settings['stageMonsters'].get(stage,[])
             rewards=(options or {}).get('rewardRules',{}) if 'party' in b else environment.stage_rewards(settings,stage)
+            character=next(c for c in chars if c['id']==cid)
             con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request,extra_monsters,reward_rules) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b),Jsonb(extra),Jsonb(rewards)))
             if 'inc' in b and type(b['inc']) is not bool:raise Reject('bad')
             run_cap(stage,b)
@@ -409,7 +470,7 @@ def dispatch(method,action,b,token):
                 return {'ok':True}
             character=next((c for c in json.loads(a['doc'].get('characters.v1','[]')) if c['id']==b.get('char')),None)
             if character is None:raise Reject('missing',404)
-            room={'char':character['id'],'ticket':secrets.token_urlsafe(24)}
+            room={'char':character['id'],'job':character['job'],'ticket':secrets.token_urlsafe(24)}
             con.execute('INSERT INTO localro.services VALUES(%s,%s,%s) ON CONFLICT(account,key) DO UPDATE SET value=EXCLUDED.value',(aid,key,Jsonb(room)))
             return {**room,**save_reply(a)}
         if action=='op':
@@ -450,11 +511,7 @@ def dispatch(method,action,b,token):
             if old:
                 if old['digest']!=digest:raise Reject('intent',409)
                 return client_reply(old['reply'])
-            if op=='trainingTalents':
-                closed=con.execute("DELETE FROM localro.services WHERE account=%s AND key='damage-training' AND value->>'ticket'=%s AND value->>'char'=%s RETURNING key",(aid,b.get('ticket'),b.get('char'))).fetchone()
-                if not closed:raise Reject('trainingClosed',409)
-                result=native(a['doc'],b)
-            elif op=='mail':
+            if op=='mail':
                 result=environment.mailbox(con,a,'claim',b,Reject,arena.mailbox)
             elif op=='refine':
                 result=native(a['doc'],b,{'refineRates':environment.read(con)['settings']['refine']})
@@ -540,8 +597,9 @@ async def api(request):
         origin=request.headers.get('Origin')
         if not accepts_origin(origin,request.host,PUBLIC_ORIGIN):raise Reject('origin',403)
         action=request.match_info['action']
+        if action.startswith('training/') and action not in ('training/open','training/close'):raise Reject('missing',404)
         if request.method not in ('GET','POST','PUT'):raise Reject('method',405)
-        if action in ('register','login'):
+        if action in ('register','login','recover/check','recover'):
             q=limits[request.remote];now=time.monotonic()
             while q and q[0]<now-60:q.popleft()
             if len(q)>=24:raise Reject('rate',429)
@@ -573,6 +631,7 @@ async def socket(request):
     if request.query.get('endless')=='1':return await tower.websocket(request,connect,authenticate,Reject)
     ws=web.WebSocketResponse(max_msg_size=1024*1024,heartbeat=30)
     await ws.prepare(request)
+    monitor.track(ws)
     uid=None
     try:
         async for msg in ws:
@@ -588,9 +647,13 @@ async def socket(request):
                 chars=json.loads(account['doc'].get('characters.v1','[]'))
                 char=next((c for c in chars if c['name']==data.get('name')),None)
                 if char and not data.get('run') and not data.get('away'):
-                    profile=await asyncio.to_thread(native,account['doc'],{'op':'partyAdmission','char':char['id']})
+                    def admission():
+                        with rule_transaction():
+                            return native(account['doc'],{'op':'partyAdmission','char':char['id']})
+                    profile=await asyncio.to_thread(admission)
                     char=char|profile
                 if not char or not await plaza.join(uid,ws,data,char):raise Reject('missing')
+                monitor.track(ws, 'party' if data.get('run') else 'lobby', uid)
             else:
                 await plaza.message(uid,ws,data)
     except (ValueError,TypeError,KeyError,Reject):
@@ -602,7 +665,7 @@ async def socket(request):
 async def index(request):return web.FileResponse(ROOT/'client/index.html',headers={'Cache-Control':'no-cache'})
 
 async def revalidate_client(request,response):
-    if request.path in ('/','/index.html','/sw.js','/build/main-B5fPZH1M.js','/build/soul_linker-JI7_ZzFw.js','/build/coffee-talents.mjs','/build/coffee-rewards.mjs','/training.css'):
+    if request.path in ('/','/index.html','/sw.js','/build/main-B5fPZH1M.js','/build/soul_linker-JI7_ZzFw.js','/build/coffee-talents.mjs','/build/coffee-skill-library.mjs','/build/coffee-rewards.mjs','/training.css'):
         response.headers['Cache-Control']='no-cache'
 
 def main():
@@ -612,6 +675,7 @@ def main():
         except environment.Invalid as exc:
             print(f'ENVIRONMENT_PATCH_ERROR {exc}',flush=True)
             raise
+    gear_affixes.migrate(connect)
     print(f'Environment patches verified: {len(installed)}',flush=True)
     app=web.Application(client_max_size=8*1024*1024)
     app.on_response_prepare.append(revalidate_client)

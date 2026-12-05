@@ -1,6 +1,57 @@
 // Each promoted skill has two mutually exclusive paths. Use the authored path and
 // row, since the hunter's named nodes do not follow the other jobs' ID scheme.
-export function completePromotionTrees(nodes, jobs) {
+export function completePromotionTrees(nodes, jobs, skills) {
+  // Each extra projectile can return, chain, double, or trigger from a basic attack.
+  // Retain the unmodified skill at entry and limit the extra volley on its A path.
+  for (const id of ['knight.1.s2a1','hunter.2.strafe_count','assassin.2.s2a1','blacksmith.0.s2a1']) {
+    nodes[id].maxRank=1;
+  }
+  const summon=nodes['alchemist.1.s1af'];
+  summon.mod={...summon.mod,per:{...summon.mod.per,duration:0.5}};
+  const summonDescription=summon.desc;
+  summon.desc=rank=>summonDescription(rank).replace('100','50');
+
+  // Replace the former generic bonus; derived MATK, HP, haste and cast time
+  // continue to use the same diminishing returns and caps as equipped stats.
+  const attributes={
+    'wizard.0.p0':['int',2],       // Hellfire: spell power over universal damage.
+    'sage.0.p2':['dex',2],         // Wisdom: quicker fields and a chance to repeat.
+    'priest.0.p6':['vit',1],       // Devotion: sustain for holding the sanctuary.
+    'crusader.1.p0':['vit',1],     // Faith: survivability scales with the character.
+    'monk.2.p6':['dex',2],         // Composure: a shorter window before Asura lands.
+    'rogue.2.p1':['luk',2],        // Rogue's Luck: trade some evasion for criticals.
+    'star_gladiator.1.p3':['agi',2], // Tides: quicker lunar follow-ups.
+    'soul_linker.0.p4':['int',2]   // Channeling: reliable magic over random criticals.
+  };
+  for(const [id,[key,step]] of Object.entries(attributes)){
+    const n=nodes[id];
+    n.stat=(stats,rank)=>{stats[key]+=step*rank};
+    n.desc=rank=>key.toUpperCase()+' +'+step*rank;
+  }
+  // The short fire spell helps recover after repositioning. The two long fields
+  // reward committing to a target area; their existing area-DEX formula applies.
+  const spells={
+    fire_pillar:{castTime:3,dmgScale:0.9},meteor_storm:{castTime:6.5,dmgScale:1.15},
+    magnus_exorcismus:{castTime:6.5,dmgScale:1.12}
+  };
+  for(const [id,settings] of Object.entries(spells)){
+    const create=skills[id].create;
+    skills[id].create=(...args)=>Object.assign(create(...args),settings);
+  }
+  const lightning=skills.lord_of_vermilion.create;
+  skills.lord_of_vermilion.create=(...args)=>{
+    const w=lightning(...args);
+    w.cfg={...w.cfg,tickRadius:62};
+    const radii=w.radii;
+    w.radii=function(game){
+      const result=radii.call(this,game);
+      // Growing the scatter disk also grows each strike's footprint proportionally.
+      const area=this.cfg.area(this.level);
+      result.tr=area>0?result.area*this.cfg.tickRadius/area:this.cfg.tickRadius;
+      return result;
+    };
+    return w;
+  };
   for (const job of jobs.filter(job => job.rank === 2)) {
     const paths = new Map();
     for (const node of Object.values(nodes).filter(node => node.job === job.id && node.path)) {
@@ -81,8 +132,10 @@ function adjustedStats(original, edits, defaults) {
   };
 }
 
-const originals = new Map();
+const talentSnapshots = new WeakMap();
 export function applyTalents(nodes, overrides = {}) {
+  if(!talentSnapshots.has(nodes))talentSnapshots.set(nodes,new Map());
+  const originals=talentSnapshots.get(nodes);
   for (const [id, original] of originals) Object.assign(nodes[id],original);
   originals.clear();
   for (const [id, edit] of Object.entries(overrides)) {

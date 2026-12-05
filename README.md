@@ -1,73 +1,134 @@
 # Coffee 1.0
 
-## Windows 安裝
+Coffee 是可自行架設的多人遊戲。**加入別人的遊戲，只要開啟房主給你的網址。**
 
-1. **[下載 Windows 安裝器 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/raw/refs/heads/master/installer/Coffee-1.0-Setup.exe)**。
-2. 雙擊下載的 EXE，選擇安裝資料夾，即可開始安裝。更新時選原專案資料夾。
+## 在 Windows 開服
 
-**直接下載 EXE 即可安裝，不需要先安裝 Git 或 clone 專案。** 安裝器已包含遊戲程式與管理後台。也可以在 GitHub 的 `installer/Coffee-1.0-Setup.exe` 檔案頁按 **Download raw file**。
+**[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/raw/refs/heads/master/installer/Coffee-1.0-Setup.exe)**
 
-若下載的 EXE 只有幾百個位元組，取得的是 Git LFS 索引，請改用上面的下載連結。完整安裝器約 202 MiB；GitHub 的 **Download ZIP** 不包含這個 EXE。
+用瀏覽器下載即可，無須安裝 Git 或 Git LFS。首次安裝需要網路。
 
-**開發者使用 Git 取得專案：**
+1. 雙擊 `Coffee-1.0-Setup.exe`。
+2. 選擇空資料夾。安裝器會檢查 Python、Docker 和 WSL。
+3. 依畫面提示完成安裝。
+4. 開啟啟動視窗顯示的網址。
+
+| 頁面 | 預設網址 | 第一次使用 |
+|---|---|---|
+| 遊戲 | [localhost:8788](http://localhost:8788/) | 註冊玩家帳號 |
+| 本機後台 | [127.0.0.1:8789](http://127.0.0.1:8789/) | 建立管理員帳號和密碼 |
+
+**下次開服**，雙擊安裝資料夾內的 `Start-Coffee.cmd`。
+
+**邀請朋友**，在後台選「臨時遊戲網址」→「開啟連線」。驗證成功後，複製網址給玩家。持有網址的人都能註冊。結束分享時，按「關閉連線」。
+
+## 用 Git 下載完整專案
+
+Git LFS 儲存大型檔案。本專案只用它存放 Windows 安裝器。原始碼 ZIP 會略過安裝器。
+
+1. 安裝 [Git for Windows](https://git-scm.com/download/win)。
+2. 開啟 PowerShell，執行 `git lfs version`。若找不到 LFS，安裝 [Git LFS](https://git-lfs.com/)，再重開 PowerShell。
+3. 在要存放專案的目錄執行以下指令。
 
 ```powershell
-git clone --branch master --single-branch https://github.com/hauserJr/coffee-surviors.git
+git lfs install
+git clone --branch master https://github.com/hauserJr/coffee-surviors.git
+cd coffee-surviors
+git lfs pull
+git lfs ls-files
 ```
 
-Clone 後，在專案資料夾內雙擊 `installer\Coffee-1.0-Setup.exe`，選擇剛才 clone 的專案資料夾。安裝器透過 Git LFS 取得；若 EXE 只有幾百個位元組，請在專案資料夾執行 `git lfs pull`，或使用上面的直接下載連結。
+**成功時**，清單會顯示 `* installer/Coffee-1.0-Setup.exe`。雙擊該檔案，選擇目前的專案資料夾。
 
-首次安裝需要網路。若 Windows 要求授權或重新開機，請依畫面提示操作。看到「啟動完成」後，開啟視窗顯示的網址。
+<details>
+<summary><strong>安裝器太小、下載失敗或無法啟動</strong></summary>
 
-| 入口 | 本機預設網址 | 首次操作 |
-| --- | --- | --- |
-| 遊戲 | <http://localhost:8788/> | 註冊玩家帳號，登入遊戲。 |
-| 管理後台 | <http://127.0.0.1:8789/> | 在主機上建立管理員帳號與密碼。 |
+| 狀況 | 做法 |
+|---|---|
+| EXE 只有幾百個位元組，或清單顯示 `-` | 這是 LFS 指標。用上方下載連結重抓。已有 Git 專案時，在根目錄執行 `git lfs install` 和 `git lfs pull`。 |
+| GitHub 顯示 403 或 404 | 登入有權讀取此專案的帳號。再開啟 [安裝器頁面](https://github.com/hauserJr/coffee-surviors/blob/master/installer/Coffee-1.0-Setup.exe)，選 **Download raw file**。 |
+| LFS 回報找不到物件 | 請維護者從保有完整 EXE 的電腦補傳物件。 |
+| 安裝器找不到 Python | 在 Windows 修復或安裝 Python 3.10 以上版本，再執行安裝器。 |
 
-下次開啟服務，雙擊專案內的 `Start-Coffee.cmd`。更新時執行新版 EXE，選原專案資料夾。保留原本的 `.env`、自訂補丁及 PostgreSQL 資料卷。
+要核對下載內容，在專案根目錄執行以下指令。兩個 SHA-256 值應相同，字母大小寫可忽略。
 
-## 用 AI 設計地圖、怪物與職業
+```powershell
+git show HEAD:installer/Coffee-1.0-Setup.exe
+(Get-FileHash .\installer\Coffee-1.0-Setup.exe -Algorithm SHA256).Hash
+```
 
-用 Codex 或 GitHub Copilot 開啟整個 Coffee 專案資料夾。遊戲設計顧問隨專案提供；只做設計時可以直接開始對話，遊戲和資料庫都不用啟動。使用其他可讀取專案檔案的 AI 時，請它先讀 [遊戲設計顧問的 SKILL.md](.agents/skills/coffee-game-designer/SKILL.md)。
+第一個指令顯示 Git 指標。比對 `oid sha256:` 後面的值。
 
-**設計一張海洞地圖**
+</details>
 
-> 使用 coffee-game-designer。我想做一張退潮時可以走捷徑的海洞。請參考同階地圖，建議普通怪要有幾種、每一波生幾隻、場上最多幾隻。再設計 MVP 的技能、出招預警，以及近戰可以怎麼躲。
+<details>
+<summary><strong>維護者如何上傳新版 EXE</strong></summary>
 
-**設計一個新職業**
+專案已用 [Git LFS 追蹤安裝器](.gitattributes)。請保留檔名和路徑。
 
-> 使用 coffee-game-designer。我想做一個施法就能替隊友加護盾的二轉補師。請選一個同階職業比較，建議六素質配點、起手技能、護盾量與疊加上限，並說明怎麼測試四人隊會不會太強。
+### 上傳新版安裝器
 
-只有一句「我想做海洞」也可以開始。顧問會先提出一版設計，再問你想讓玩家做哪個選擇。你也可以接著說「我想讓低移速近戰也有路可走」，請它沿用前面的設定調整地圖與王招。
+1. 使用上方從 GitHub 複製的專案。執行 `git remote -v`，確認 `origin` 指向本頁的 GitHub 專案。
+2. 切到 `master`，再執行 `git pull --ff-only`。
+3. 用新版 EXE 取代 `installer/Coffee-1.0-Setup.exe`。
+4. 在專案根目錄執行以下指令。
 
-## 把玩家存檔移到另一台伺服器
+```powershell
+git lfs install --local
+git add -- installer/Coffee-1.0-Setup.exe
+git commit -m "Update Windows installer" -- installer/Coffee-1.0-Setup.exe
+git push origin master
+```
 
-1. 在目的地主機開啟 `Move-Coffee.cmd`。在搬家頁填入**來源伺服器**的遊戲網址。
-2. 依搬家頁指示將匯出工具加入書籤。在來源遊戲登入，停在角色列表，執行書籤並儲存 JSON 檔。
-3. 在目的地後台開啟「玩家與派發」，展開「匯入玩家存檔」。選擇 JSON，核對角色與裝備數量。
-4. 輸入未使用的新帳號與臨時密碼，按「建立帳號並匯入」。
-5. 請玩家登入目的地遊戲，更換臨時密碼，確認角色與裝備。
+推送時，Git LFS 會上傳 EXE。若分支受保護，請推送到新分支，再建立 Pull Request。
 
-此流程搬移單一玩家的存檔。整台主機搬遷還需另外備份及還原 PostgreSQL 資料庫、`.env` 與自訂補丁。
+**驗證發布**，從 GitHub 重新下載 EXE，核對 SHA-256。若遠端缺少物件，在有完整檔案的 GitHub 專案根目錄執行 `git lfs push --all origin master`。
 
-## 使用管理後台
 
-先以管理員帳號登入，再從選單開啟所需頁面。依序執行「操作」欄的步驟，用「確認結果」欄檢查變更。
+</details>
 
-| 頁面 | 操作 | 確認結果 |
-| --- | --- | --- |
-| 副本難度 | 選全部副本或一張地圖。設定難度上限。需要時，在指定地圖加入怪物。按「確認套用」。 | 重新開啟地圖設定，核對倍率與怪物名單。下次進場使用新設定。 |
-| 裝備掉落 | 搜尋裝備。選擇來源，設定各品級機率。按「確認套用」。 | 再次選擇同一來源，核對六個品級的機率。 |
-| 卡片掉落 | 選卡片。選擇每場結算或每隻來源怪物判定。輸入機率並套用。 | 卡片列表顯示判定時機與機率。 |
-| 精煉成功率 | 選精煉階段。輸入成功率並套用。 | 核對指定階段的百分比。 |
-| 職業技能樹 | 選職業與轉職階段。設定職業開放狀態，或點選技能修改等級上限、前置條件與效果。 | 重新開啟該職業或技能，核對已儲存的設定。 |
-| 副本獎勵 | 選副本與獎勵類型。選項目，修改數值並套用。 | 核對所選副本的生效值。指定副本的設定優先於全域設定。 |
-| 跑馬燈 | 輸入文字，查看預覽，按「儲存公告」。下架時清空文字，再儲存。 | 在線上的遊戲頁面於 20 秒內更新。 |
-| 玩家與派發 | 搜尋玩家。核對帳號後按「派發」，選擇物品並確認。 | 後台顯示郵件編號。玩家可到遊戲信箱領取。 |
-| 環境補丁 | 選擇新版本的補丁檔。按「上傳並套用」。 | 在安裝紀錄核對檔名、狀態與安裝時間。 |
+## 管理與開發
 
-## 在遊戲內試配
+<details>
+<summary><strong>更新伺服器或搬移玩家</strong></summary>
 
-向主城隊長開啟副本清單，選「傷害測試副本」。進場後按「副本等級與選擇」調整等級。每升一級可選一次技能。持有適用技能時，技能神祇從 Lv.20 開放，之後每 10 級提升一階。開箱前先確認剩餘寶箱數與金幣。
+1. 停止遊戲服務。
+2. 備份 PostgreSQL 資料庫、`.env` 和自訂補丁。
+3. 執行新版安裝器，選擇原專案資料夾。
+4. 啟動後，登入並核對角色與裝備。
 
-按「重置副本選擇」可保留測試等級，重新分配本場額度。回到場內後，可用相同目標比較傷害。
+保留 Docker 資料卷。只複製專案資料夾，無法搬移資料庫。
+
+單一玩家搬家時，在目的地主機雙擊 `Move-Coffee.cmd`。詳見 [玩家搬移步驟](CHARACTER-TRANSFER.md)。
+
+</details>
+
+後台的「遊戲設定」提供裝備目錄、卡片目錄、寵物目錄、怪物目錄、精煉成功率與副本難度。
+
+要比較裝備傷害，在主城選「傷害測試副本」。調整裝備或精鍊後，查看總傷害和 DPS。離場時，系統會丟棄本場試配。
+
+[開發說明](DEVELOPMENT.md) · [地圖與職業設計範例](.agents/skills/coffee-game-designer/SKILL.md)
+
+<details>
+<summary>English · Windows quick start</summary>
+
+1. Download the EXE from the link at the top of this page.
+2. Open the EXE and select an empty folder.
+3. Follow the instructions on the screen.
+4. Open the game or admin address shown in the startup window.
+
+To start the server again, open `Start-Coffee.cmd`. To join a game, open the host’s link. For a Git clone, install Git LFS and run the commands above.
+
+</details>
+
+<details>
+<summary>日本語 · Windows で始める</summary>
+
+1. このページ上部のリンクから EXE をダウンロードします。
+2. EXE を開き、空のフォルダーを選びます。
+3. 画面の案内に従います。
+4. 起動画面に表示されたゲームまたは管理画面の URL を開きます。
+
+次回は `Start-Coffee.cmd` で起動します。参加するだけなら、ホストから届いた URL を開きます。Git で取得する場合は Git LFS をインストールし、上記のコマンドを実行します。
+
+</details>

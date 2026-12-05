@@ -12,6 +12,9 @@ const {chromium}=require('../var/qa/node_modules/playwright');
   const browser=await chromium.launch({channel:'chrome',headless:true});
   try{
     const page=await browser.newPage({viewport:{width:1480,height:1050},locale:'zh-TW'});
+    // New disposable accounts see the normal optional recovery-question prompt.
+    page.on('dialog',dialog=>dialog.accept());
+    await page.addLocatorHandler(page.locator('#acc-decline'),button=>button.click());
     const api=[],errors=[],runs=[];
     await page.addLocatorHandler(page.getByRole('button',{name:'現在不要',exact:true}),b=>b.click());
     page.on('pageerror',e=>errors.push(e.stack));
@@ -31,7 +34,17 @@ const {chromium}=require('../var/qa/node_modules/playwright');
     if(process.env.COFFEE_CREATE_GENDER==='f')await page.getByRole('button',{name:'♀ 女性',exact:true}).click();
     await page.locator('#cc-name').fill(characterName);await page.locator('#cc-ok').click();await page.waitForTimeout(800);
     const start=page.getByRole('button',{name:'開始遊戲',exact:true});if(await start.isVisible())await start.click();
-    await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).waitFor({timeout:20000});
+    // The live plaza starts near Ms008. Walk to the visible captain through normal input.
+    const captain=page.getByText('遠征隊長',{exact:true});
+    await captain.waitFor();
+    const marker=await captain.boundingBox();
+    assert.ok(marker,'Captain nameplate was not rendered');
+    await page.mouse.click(marker.x+marker.width/2,marker.y+80);
+    await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).waitFor({timeout:20000}).catch(async error=>{
+      await page.screenshot({path:path.resolve(__dirname,'../var/new-character-lobby-failure.png')});
+      console.log('LOBBY_FAILURE',JSON.stringify({api,errors,text:(await page.locator('body').innerText()).slice(-5000)}));
+      throw error;
+    });
     await page.getByRole('button',{name:'與隊長交談 空格',exact:true}).click();
     await page.getByRole('button',{name:/普隆德拉原野/}).click();
     const started=page.waitForResponse(r=>r.url().endsWith('/api/run')&&r.request().method()==='POST',{timeout:15000}).catch(()=>null);

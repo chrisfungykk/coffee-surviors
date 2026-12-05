@@ -30,6 +30,45 @@ class SaveAuthority(unittest.TestCase):
         body = dict(doc=doc, rev=account['rev'], wid=secrets.token_hex(12), **extra)
         return game.dispatch('PUT','save',body,account['token'])
 
+    def test_old_wizard_settlement_then_refine_with_retries(self):
+        # The player kept a previously accepted high-row build after a rules change.
+        fixture=json.loads((ROOT/'var/gameplay-builds.json').read_text('utf8'))
+        doc=next(row['after'] for row in fixture if row['job']=='wizard' and row['branch']==0).copy()
+        c=json.loads(doc['characters.v1'])[0]
+        c.update(level=35,jobLevel=5,jobExp=0,spec=0,talents={'wizard.0.s2af':1})
+        doc['characters.v1']=json.dumps([c])
+        bag=json.loads(doc['account.v1'])
+        for i in range(639-len(bag['inventory'])):
+            bag['inventory'].append(dict(itemId=1602,uid='vault-'+str(i),cards=[],affixes=[],tier=2,ilvl=35))
+        bag['inventory'][-1]['refine']=8
+        target=bag['inventory'][-1]['uid']
+        bag['materials']['984']=9
+        doc['account.v1']=json.dumps(bag)
+        _,account=self.imported(doc)
+        token=account['token']
+        run_id=secrets.token_hex(12)
+        with game.connect() as con:
+            con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request) VALUES(%s,%s,%s,%s,%s,%s)',
+                        (run_id,account['id'],run_id,c['id'],'prontera',Jsonb({})))
+        next_doc=account['doc'].copy()
+        c=json.loads(next_doc['characters.v1'])[0]
+        c.update(jobLevel=6,jobExp=1)
+        next_doc['characters.v1']=json.dumps([c])
+        body=dict(rev=account['rev'],wid=secrets.token_hex(12),doc=next_doc,run=run_id)
+        receipt=game.dispatch('PUT','save',body,token)
+        self.assertEqual(receipt,game.dispatch('PUT','save',body,token))
+        self.assertEqual(receipt['rev'],account['rev']+1)
+        intent=dict(op='refine',uid=target,wid=secrets.token_hex(12))
+        result=game.dispatch('POST','op',intent,token)
+        self.assertEqual(result,game.dispatch('POST','op',intent,token))
+        saved=game.dispatch('GET','save',{},token)
+        self.assertEqual(saved['rev'],receipt['rev']+1)
+        final=json.loads(saved['doc']['account.v1'])
+        self.assertEqual(final['materials']['984'],8)
+        refined=next((i for i in final['inventory'] if i['uid']==target),None)
+        if result['ok']:self.assertEqual(refined['refine'],9)
+        else:self.assertIsNone(refined)
+
     def test_import_normalization_precedes_browser_save(self):
         doc = self.starters[0]['after'].copy()
         char = json.loads(doc['characters.v1'])[0]
