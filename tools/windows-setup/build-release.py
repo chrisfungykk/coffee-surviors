@@ -59,7 +59,7 @@ def build(output):
         exe_path = Path(folder) / 'Coffee-1.0-Setup.exe'
         make_archive(zip_path)
         subprocess.run([str(compiler), '/nologo', '/target:exe', '/optimize+', '/codepage:65001',
-                        '/reference:System.IO.Compression.dll', '/reference:System.Windows.Forms.dll',
+                        '/reference:System.IO.Compression.dll', '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',
                         '/resource:' + str(zip_path) + ',coffee.zip', '/out:' + str(exe_path),
                         str(ROOT / 'tools/windows-setup/Setup.cs')], check=True)
         exe_path.replace(output / exe_path.name)

@@ -4,16 +4,18 @@ Coffee 是可自行架設的多人遊戲。**加入別人的遊戲，只要開�
 
 ## 在 Windows 開服
 
-**[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06/Coffee-1.0-Setup.exe)**
+**[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.1/Coffee-1.0-Setup.exe)**
 
-**[完整安裝包與後台功能說明](https://github.com/hauserJr/coffee-surviors/releases/tag/coffee-1.0-2026.12.06)** · **[下載完整 ZIP（安裝器＋離線說明）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06/Coffee-1.0-Windows-Full.zip)**
+**[完整安裝包與後台功能說明](https://github.com/hauserJr/coffee-surviors/releases/tag/coffee-1.0-2026.12.06.1)** · **[下載完整 ZIP（安裝器＋離線說明）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.1/Coffee-1.0-Windows-Full.zip)**
 
 用瀏覽器下載即可，無須安裝 Git 或 Git LFS。首次安裝需要網路。
 
 1. 雙擊 `Coffee-1.0-Setup.exe`。
-2. 選擇空資料夾。安裝器會檢查 Python、Docker 和 WSL。
+2. 在安裝視窗按「開始安裝」。預設位置為 `%LOCALAPPDATA%\Coffee 1.0`，資料夾會自動建立。
 3. 依畫面提示完成安裝。
 4. 開啟啟動視窗顯示的網址。
+
+**安裝位置不是來源檔案：**EXE 已內含遊戲、素材與管理後台。不需要先下載程式碼或準備資料夾。需要換位置時，按「變更位置」；例如安裝到 `D:\Games\Coffee 1.0`。更新舊版時，改選原本的安裝資料夾。
 
 | 頁面 | 預設網址 | 第一次使用 |
 |---|---|---|
@@ -115,7 +117,7 @@ git push origin master
 <summary>English · Windows quick start</summary>
 
 1. Download the EXE from the link at the top of this page.
-2. Open the EXE and select an empty folder.
+2. Open the EXE and click 「開始安裝」. The installer creates the default folder automatically.
 3. Follow the instructions on the screen.
 4. Open the game or admin address shown in the startup window.
 
@@ -127,7 +129,7 @@ To start the server again, open `Start-Coffee.cmd`. To join a game, open the hos
 <summary>日本語 · Windows で始める</summary>
 
 1. このページ上部のリンクから EXE をダウンロードします。
-2. EXE を開き、空のフォルダーを選びます。
+2. EXE を開き、「開始安裝」を押します。既定のインストール先は自動で作成されます。
 3. 画面の案内に従います。
 4. 起動画面に表示されたゲームまたは管理画面の URL を開きます。
 

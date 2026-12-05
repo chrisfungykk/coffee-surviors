@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import subprocess
+import shutil
 import sys
 import tempfile
 import zipfile
@@ -34,7 +35,7 @@ def check_archive(package, embedded):
     required = ['admin/index.html', 'admin/admin.js', 'admin/art.json',
                 'Dockerfile', '.dockerignore', 'admin/share.js', 'scripts/quick_tunnel.py',
                 'client/build/coffee-rewards.mjs', 'client/training.css', 'scripts/damage-training.js',
-                'scripts/admin.py', 'scripts/prepare-client.py', 'reference/main.js', 'client/rules.json',
+                'scripts/admin.py', 'scripts/prepare-client.py', 'scripts/test-installer-destination.ps1', 'reference/main.js', 'client/rules.json',
                 'patches/0001_environment.py', 'Start-Coffee.cmd', 'Start-Coffee.ps1', 'Move-Coffee.cmd']
     skill = '.agents/skills/coffee-game-designer/'
     required.extend(skill + name for name in (
@@ -53,11 +54,21 @@ def check_archive(package, embedded):
 
 def extract(exe, folder, success=True):
     result = subprocess.run([str(exe), '--extract', str(folder)], capture_output=True,
-                            timeout=420, encoding='utf8', errors='replace')
+                            timeout=420, cwd=exe.parent, encoding='utf8', errors='replace')
     assert (result.returncode == 0) == success, result.stderr or result.stdout
 
 
 def check_install(exe, archive, temp):
+    downloads = temp / 'Downloads'
+    downloads.mkdir()
+    standalone = downloads / exe.name
+    shutil.copyfile(exe, standalone)
+    exe = standalone
+    assert list(downloads.iterdir()) == [exe]
+    subprocess.run(['powershell.exe', '-STA', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+                    str(ROOT / 'scripts/test-installer-destination.ps1'), '-Exe', str(exe),
+                    '-Artifacts', str(ROOT / 'var/installer-destination-verification')],
+                   check=True, timeout=120)
     target = temp / '測試 game'
     extract(exe, target)
     for entry in archive.infolist():
@@ -98,7 +109,9 @@ def main():
         with tempfile.TemporaryDirectory(prefix='coffee-install-') as temp:
             check_install(args.exe.resolve(), package, Path(temp))
     print(json.dumps({'sourceCommit':commit,'exeSha256':sha256(args.exe),'zipSha256':sha256(args.zip) if args.zip else None,
-                      'freshInstall':True,'upgrade':True,'preservedData':True,'preparedClient':True}))
+                      'standaloneExeOnly':True,'destinationWindow':True,
+                      'freshExtraction':True,'upgradeExtraction':True,'preservedData':True,'preparedClient':True,
+                      'fullSystemInstallTested':False}))
 
 
 if __name__ == '__main__':

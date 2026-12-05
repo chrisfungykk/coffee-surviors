@@ -9547,6 +9547,7 @@ scripts/test-geffen-jewels.mjs
 scripts/test-incense-entry-ui.cjs
 scripts/test-item-modifiers.mjs
 scripts/test-large-import-login.py
+scripts/test-installer-destination.ps1
 scripts/test-local-media.cjs
 scripts/test-local-retry.cjs
 scripts/test-loot-recovery-rules.mjs

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Drawing;
 using System.Text;
 using System.Windows.Forms;
 
@@ -11,6 +12,68 @@ using System.Windows.Forms;
 
 internal static class CoffeeSetup
 {
+    private static string DefaultInstallFolder()
+    {
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Coffee 1.0");
+    }
+
+    private static string InstallFolder(string folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) throw new IOException("請輸入要存放遊戲的安裝位置。");
+        string full = Path.GetFullPath(folder.Trim());
+        string root = full.TrimEnd(Path.DirectorySeparatorChar);
+        if (root.Length == 0 || root.Equals(Path.GetPathRoot(full).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            throw new IOException("請選擇遊戲資料夾，例如 D:\\Games\\Coffee 1.0，不要直接選磁碟根目錄。");
+        CheckDirectory(root);
+        if (File.Exists(root)) throw new IOException("安裝位置必須是資料夾，不能選擇檔案。");
+        if (Directory.Exists(root) && !IsGame(root))
+        {
+            string self = Path.GetFullPath(Assembly.GetExecutingAssembly().Location);
+            foreach (string file in Directory.GetFileSystemEntries(root))
+                if (!file.Equals(self, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("這個位置已有其他檔案。請使用新的遊戲資料夾，或選擇原本的 Coffee 1.0 安裝資料夾。");
+        }
+        return root;
+    }
+
+    private static Form SetupWindow(string initialFolder)
+    {
+        var form = new Form {
+            Text = "Coffee 1.0 安裝程式", ClientSize = new Size(650, 355),
+            StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false, MinimizeBox = false, BackColor = Color.White,
+            Font = new Font("Microsoft JhengHei", 10F), AutoScaleMode = AutoScaleMode.Dpi
+        };
+        var title = new Label { Text = "安裝 Coffee 1.0", AutoSize = true, Location = new Point(26, 22), Font = new Font(form.Font.FontFamily, 18F, FontStyle.Bold), ForeColor = Color.FromArgb(36, 54, 83) };
+        var explanation = new Label { Text = "遊戲、素材與管理後台已包含在這個 EXE。\r\n不需要先下載程式碼，也不用準備來源資料夾。", AutoSize = false, Size = new Size(598, 52), Location = new Point(28, 70) };
+        var label = new Label { Text = "安裝位置（遊戲會存放在這裡）", AutoSize = true, Location = new Point(28, 134) };
+        var folder = new TextBox { Name = "install-folder", Text = initialFolder, Location = new Point(28, 164), Size = new Size(472, 28), TabIndex = 0 };
+        var browse = new Button { Name = "browse-folder", Text = "變更位置…", Location = new Point(510, 162), Size = new Size(110, 32), TabIndex = 1 };
+        var note = new Label { Text = "資料夾不存在時會自動建立。更新舊版時，請改選原本的遊戲資料夾。\r\n按「開始安裝」後，程式會解壓檔案、檢查必要元件，並啟動服務。", AutoSize = false, Size = new Size(598, 52), Location = new Point(28, 204), ForeColor = Color.FromArgb(80, 95, 120) };
+        var error = new Label { Name = "destination-error", AutoSize = false, Size = new Size(598, 38), Location = new Point(28, 260), ForeColor = Color.DarkRed };
+        var install = new Button { Name = "start-install", Text = "開始安裝", Location = new Point(384, 308), Size = new Size(118, 34), TabIndex = 2, BackColor = Color.FromArgb(53, 93, 177), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+        var cancel = new Button { Text = "取消", Location = new Point(512, 308), Size = new Size(108, 34), DialogResult = DialogResult.Cancel, TabIndex = 3 };
+        form.Controls.AddRange(new Control[] { title, explanation, label, folder, browse, note, error, install, cancel });
+        form.AcceptButton = install;
+        form.CancelButton = cancel;
+        browse.Click += delegate {
+            using (var picker = new FolderBrowserDialog())
+            {
+                picker.Description = "選擇存放遊戲的資料夾。新安裝會使用 Coffee 1.0 子資料夾；更新時請選原遊戲資料夾。";
+                picker.SelectedPath = Directory.Exists(folder.Text) ? folder.Text : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (picker.ShowDialog(form) != DialogResult.OK) return;
+                string selected = picker.SelectedPath;
+                folder.Text = IsGame(selected) || Path.GetFileName(selected).Equals("Coffee 1.0", StringComparison.OrdinalIgnoreCase)
+                    ? selected : Path.Combine(selected, "Coffee 1.0");
+            }
+        };
+        folder.TextChanged += delegate { error.Text = ""; };
+        install.Click += delegate {
+            try { form.Tag = InstallFolder(folder.Text); form.DialogResult = DialogResult.OK; }
+            catch (Exception problem) { error.Text = problem.Message; folder.Focus(); }
+        };
+        return form;
+    }
 
 
     private static bool IsGame(string folder)
@@ -194,23 +257,25 @@ internal static class CoffeeSetup
         bool extract = args.Length == 2 && args[0] == "--extract";
         bool install = args.Length == 2 && args[0] == "--install";
         if (args.Length != 0 && !extract && !install) return 2;
+        bool started = false;
         try
         {
             string folder;
             if (args.Length == 0)
             {
-                using (var picker = new FolderBrowserDialog())
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                using (var window = SetupWindow(DefaultInstallFolder()))
                 {
-                    picker.Description = "選擇新的空資料夾，或選擇既有的 Coffee 1.0 專案資料夾";
-                    if (picker.ShowDialog() != DialogResult.OK) return 0;
-                    folder = picker.SelectedPath;
+                    if (window.ShowDialog() != DialogResult.OK) return 0;
+                    folder = (string)window.Tag;
                 }
             }
             else folder = args[1];
-            string root = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar);
-            if (root.Length == 0 || root.Equals(Path.GetPathRoot(Path.GetFullPath(folder)).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
-                throw new IOException("請選擇專案資料夾。");
+            string root = InstallFolder(folder);
+            started = true;
             Console.WriteLine("正在安裝 Coffee 1.0 到 " + root);
+            Console.WriteLine("正在解開 EXE 內含的遊戲檔案。不需要另外選擇來源檔案。");
             Install(root);
             if (extract) return 0;
             if (args.Length == 0) Environment.SetEnvironmentVariable("COFFEE_OPEN_ADMIN", "1");
@@ -233,7 +298,7 @@ internal static class CoffeeSetup
         }
         finally
         {
-            if (args.Length == 0 && !Console.IsInputRedirected)
+            if (args.Length == 0 && started && !Console.IsInputRedirected)
             {
                 Console.WriteLine("按 Enter 關閉。");
                 Console.ReadLine();
