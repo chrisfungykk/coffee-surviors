@@ -9513,6 +9513,8 @@ scripts/second-jobs.js
 scripts/setup-environment.py
 scripts/story-save.js
 scripts/test-admin-gallery.cjs
+scripts/test-admin-art.py
+scripts/test-admin-art.cjs
 scripts/test-admin-ui.cjs
 scripts/test-asset-mirror.py
 scripts/test-assets-ui.cjs

@@ -121,7 +121,7 @@ def application(connect, rules, catalog, hash_password):
             **NO_STORE, 'X-Frame-Options': 'DENY', 'Content-Security-Policy':
             "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; frame-src 'self'; base-uri 'none'; form-action 'self'"})
 
-    @routes.get('/art/{group:items|icons|stages|fxtex}/{name}')
+    @routes.get('/art/{group:items|icons|stages|fxtex|cards}/{name}')
     async def art(request):
         name=request.match_info['name']
         if not re.fullmatch(r'[a-zA-Z0-9_-]+\.(png|jpg|webp)',name):raise web.HTTPNotFound()

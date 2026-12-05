@@ -4,15 +4,16 @@ Coffee 是可自行架設的多人遊戲。**加入別人的遊戲，只要開�
 
 ## 在 Windows 開服
 
-**[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.1/Coffee-1.0-Setup.exe)**
+**[下載 Coffee-1.0-Setup.exe（約 202 MiB）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.2/Coffee-1.0-Setup.exe)**
 
-**[完整安裝包與後台功能說明](https://github.com/hauserJr/coffee-surviors/releases/tag/coffee-1.0-2026.12.06.1)** · ** [下載完整 ZIP（安裝器＋離線說明）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.1/Coffee-1.0-Windows-Full.zip)**
+**[完整安裝包與後台功能說明](https://github.com/hauserJr/coffee-surviors/releases/tag/coffee-1.0-2026.12.06.2)** · ** [下載完整 ZIP（安裝器＋離線說明）](https://github.com/hauserJr/coffee-surviors/releases/download/coffee-1.0-2026.12.06.2/Coffee-1.0-Windows-Full.zip)**
 
 用瀏覽器下載即可，無須安裝 Git 或 Git LFS。首次安裝需要網路。
 
 **這個安裝包提供：** 遊戲、素材、獨立管理後台、安裝工具及服務啟動設定。可自行開服、邀請玩家、調整遊戲內容及匯入相容玩家存檔。
-**本次修正：** 安裝視窗預填目的地，提供「開始安裝」按鈕，並自動建立資料夾。不需要尋找來源檔案。
-**完整操作說明：** [本版變更與後台逐項操作程序](docs/releases/coffee-1.0-2026.12.06.1.md)。各功能均列出目的、操作步驟、預期結果及注意事項。
+**本次修正：** 補上後台卡片圖片路由，修正卡片目錄、標題與編輯預覽圖片全部 404 的問題。安裝視窗保留預填目的地與自動建立資料夾功能。
+**安裝器簽章：** 目前 EXE 尚未取得受信任的程式碼簽章，Windows 可能顯示 SmartScreen 提示。這項提示尚未解決；SHA-256 只驗證下載檔案一致性，不能代替簽章或安全判定。
+**完整操作說明：** [本版變更與後台逐項操作程序](docs/releases/coffee-1.0-2026.12.06.2.md)。各功能均列出目的、操作步驟、預期結果及注意事項。
 
 1. 雙擊 `Coffee-1.0-Setup.exe`。
 2. 在安裝視窗按「開始安裝」。預設位置為 `%LOCALAPPDATA%\Coffee 1.0`，資料夾會自動建立。
