@@ -18,7 +18,7 @@ main=client/'build/main-B5fPZH1M.js'
 source=(ROOT/'reference/main.js').read_text('utf8')
 old='function Zc(){return uy===null&&(uy=c_.includes(d_(location.hostname))),uy}'
 assert source.count(old)==1
-source=source.replace(old,'function Zc(){return !!document.querySelector(\'meta[name="local-build"][content="7e733d390"]\')||["127.0.0.1","localhost","[::1]"].includes(location.hostname)||c_.includes(d_(location.hostname))}')
+source=source.replace(old,'function Zc(){return !!document.querySelector(\'meta[name="local-build"][content="7e733d390"]\')||["127.0.0.1","localhost","[::1]","coffee-surviors.onrender.com"].includes(location.hostname)||c_.includes(d_(location.hostname))}')
 def patch_once(old,new):
     global source
     assert source.count(old)==1,old[:100]
