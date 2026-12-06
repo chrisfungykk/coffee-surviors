@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" translate="no">
+<html lang="en" translate="no" class="login-gate-locked">
   <head>
     <meta charset="UTF-8" />
     <!-- el juego trae su propio inglés: el traductor del navegador rompía textos («+1 VIT» salía como «+1 years») -->
@@ -31,14 +31,34 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="module" crossorigin src="./build/main-B5fPZH1M.js"></script>
-    <link rel="modulepreload" crossorigin href="./build/soul_linker-JI7_ZzFw.js">
-    <link rel="modulepreload" crossorigin href="./build/CanvasPool-bLqDWbUq.js">
-    <link rel="modulepreload" crossorigin href="./build/TextStyle-CK9MK7vO.js">
-    <link rel="modulepreload" crossorigin href="./build/getPo2TextureFromSource-BiHw05bk.js">
     <link rel="stylesheet" crossorigin href="./build/main-hOcO6pzu.css">
+    <link rel="stylesheet" href="./login-gate.css">
+    <script src="./login-gate.js"></script>
   <style>#coffee-bulletin{position:fixed;inset:0 0 auto;height:26px;overflow:hidden;pointer-events:none;background:#172636ed;color:white;font:15px/26px system-ui;z-index:2147483000}#coffee-bulletin span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin span{animation:none;padding-left:1em}}</style><link rel="stylesheet" href="./training.css"></head>
   <body>
+    <div id="login-gate" role="dialog" aria-modal="true" aria-labelledby="login-gate-title">
+      <div class="login-gate-card">
+        <div class="login-gate-title" id="login-gate-title">RO Survivors · Login</div>
+        <form class="login-gate-body" id="login-gate-form" autocomplete="off" novalidate>
+          <p class="login-gate-desc">Enter the password to continue to the game.</p>
+          <label class="login-gate-label" for="login-gate-password">
+            Password
+            <input
+              class="login-gate-input"
+              id="login-gate-password"
+              name="password"
+              type="password"
+              placeholder="Enter password"
+              autocomplete="current-password"
+              autofocus
+              required
+            />
+          </label>
+          <div class="login-gate-error" id="login-gate-error" role="alert" aria-live="assertive"></div>
+          <button class="login-gate-submit" id="login-gate-submit" type="submit">Log In</button>
+        </form>
+      </div>
+    </div>
     <!-- Cloudflare no cifra los correos de la página (su script no corre en la ventana del aviso legal del juego) -->
     <!--email_off-->
     <div id="stage"></div>
