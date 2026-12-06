@@ -26,7 +26,7 @@ function showAccess(setup){
   $('access-submit').textContent=setup?'建立帳號並登入':'登入';
   $('access-note').textContent=setup?'第一次使用，請設定帳號與至少 8 個字的密碼。':'使用這台伺服器的管理員帳號登入。';
   $('auth-status').textContent='';$('status').textContent='';
-  document.title=$('access-title').textContent+'｜Coffee 1.0';
+  document.title=$('access-title').textContent+'｜Coffee 2.0';
 }
 async function api(path,body,signal){
   const response=await fetch('/api/'+path,{signal,method:body?'POST':'GET',cache:'no-store',credentials:'same-origin',
@@ -116,7 +116,7 @@ async function showConsole(username){
   const path='/console/'+activePage;
   if(location.pathname!==path)history.replaceState(null,'',path);
   const [group,title]=pages[activePage];
-  $('operator').textContent=username;$('group').textContent=group;$('page-title').textContent=title;document.title=title+'｜Coffee 1.0';
+  $('operator').textContent=username;$('group').textContent=group;$('page-title').textContent=title;document.title=title+'｜Coffee 2.0';
   document.querySelectorAll('[data-page]').forEach(el=>el.hidden=el.dataset.page!==activePage);
   document.querySelectorAll('nav a').forEach(a=>{if(a.pathname===path)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('page-icon').src=document.querySelector('nav a[aria-current="page"] img').src;

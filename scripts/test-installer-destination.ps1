@@ -24,7 +24,7 @@ function Press-Install($Form) {
 }
 try {
     $default=$defaultMethod.Invoke($null,@())
-    $expected=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Coffee 1.0'
+    $expected=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Coffee 2.0'
     if ($default -ne $expected) {throw 'Default destination does not use the current user application folder'}
     $form=Open-TestWindow $default
     try {
@@ -34,7 +34,7 @@ try {
         try {$form.DrawToBitmap($bitmap,(New-Object Drawing.Rectangle(0,0,$form.Width,$form.Height)));$bitmap.Save((Join-Path $Artifacts 'installer-destination.png'))}
         finally {$bitmap.Dispose()}
     } finally {$form.Dispose()}
-    $new=Join-Path $temp '中文使用者\Coffee 1.0'
+    $new=Join-Path $temp '中文使用者\Coffee 2.0'
     $form=Open-TestWindow $new
     try {
         Press-Install $form

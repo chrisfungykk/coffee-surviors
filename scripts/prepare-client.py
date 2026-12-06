@@ -279,6 +279,7 @@ shared+='\n'+affinity_cards+'\ncoffeeInstallAffinityCards(Df);\n'+(ROOT/'scripts
 pyramid_script='pyramid:{map:"payon_cave",bgm:"payon_cave",waves:[{from:0,to:120,pool:["zombie","orc_skeleton"],perSecond:1.6,maxAlive:60},{from:120,to:270,pool:["zombie","orc_skeleton"],perSecond:2.8,maxAlive:120},{from:270,to:420,pool:["zombie","orc_skeleton"],perSecond:4.2,maxAlive:200},{from:420,to:540,pool:["zombie","orc_skeleton"],perSecond:5.8,maxAlive:300}],runLength:540,jobCap:50,jobExp:3,mood:"cave",bosses:[{t:180,id:"ghostring"},{t:360,id:"deviling"},{t:540,id:"osiris"}],ramp:{hp:.104,damage:.3,gems:.25,full:450,early:{hp:.24,until:60}},climb:2.059,hpClimb:2.091,mobHp:.791,mobAtk:.857,mobDmg:.75,gemExp:.42,mobCurve:{like:"payon_cave",mult:2.1},bossHp:{ghostring:1200000,deviling:2400000,osiris:8000000}},'
 assert shared.count('prt_castle:{map:"prt_throne"')==1
 shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+'prt_castle:{map:"prt_throne"')
+shared=shared.replace('Coffee 1.0','Coffee 2.0')
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
     shared_path.write_bytes(shared.encode('utf8'))
@@ -447,6 +448,9 @@ patch_once('{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc"
 # Include Taekwon 2nd jobs (Star Gladiator, Soul Linker) in the Endless Tower ladder filter.
 patch_once('p9=new Set(["taekwon"])','p9=new Set')
 patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a){const e=new Set,t=new Set,s=(n,o)=>{if(typeof n==="string"&&coffeeMonsterEdits[n]?.template){s(Xe[n].sprite,0);return}')
+patch_once('mn("sp-version").textContent=`v\u2060\u200b\u200b\u200c\u200b\u200b\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u2060${Z$.date.slice(0,10).replaceAll("-",".")} · ${Z$.commit}`',
+           'mn("sp-version").textContent=`v2.0 · ${Z$.commit}`')
+source=source.replace('Coffee 1.0','Coffee 2.0')
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')
 end=source.index(';export{',start)
@@ -487,4 +491,4 @@ for line in retired:
         empty_candidates.add(parent)
 for folder in sorted(empty_candidates,key=lambda p:len(p.parts),reverse=True):
     with suppress(OSError):folder.rmdir()
-print('Prepared Coffee 1.0 game client and server rules')
+print('Prepared Coffee 2.0 game client and server rules')

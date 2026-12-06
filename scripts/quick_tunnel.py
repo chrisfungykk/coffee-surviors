@@ -155,7 +155,7 @@ class QuickTunnel:
                 code = await asyncio.wait_for(proc.wait(), 2)
                 message = f'{phase}失敗（連線工具結束碼 {code}）。' + (self._reason or 'Cloudflare 連線工具已停止。')
         except FileNotFoundError:
-            message = '找不到連線工具。請用新版 Coffee 1.0 安裝器更新此專案。'
+            message = '找不到連線工具。請用新版 Coffee 2.0 安裝器更新此專案。'
         except asyncio.TimeoutError:
             message = '外網驗證逾時，已停止分享。請確認網路允許對外連接 TCP 443 與 7844，再試一次。'
         except Exception:

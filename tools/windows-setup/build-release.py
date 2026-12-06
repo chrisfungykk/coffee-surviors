@@ -1,4 +1,4 @@
-"""Build the complete source ZIP and Windows installer from this 1.0 project."""
+"""Build the complete source ZIP and Windows installer from this 2.0 project."""
 import argparse
 import hashlib
 import json
@@ -55,8 +55,8 @@ def build(output):
     if compiler is None:
         raise SystemExit('The .NET Framework C# compiler is required to build this installer.')
     with tempfile.TemporaryDirectory(dir=output) as folder:
-        zip_path = Path(folder) / 'Coffee-1.0.zip'
-        exe_path = Path(folder) / 'Coffee-1.0-Setup.exe'
+        zip_path = Path(folder) / 'Coffee-2.0.zip'
+        exe_path = Path(folder) / 'Coffee-2.0-Setup.exe'
         make_archive(zip_path)
         subprocess.run([str(compiler), '/nologo', '/target:exe', '/optimize+', '/codepage:65001',
                         '/reference:System.IO.Compression.dll', '/reference:System.Windows.Forms.dll', '/reference:System.Drawing.dll',

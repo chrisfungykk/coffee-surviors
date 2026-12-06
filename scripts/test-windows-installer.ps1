@@ -3,7 +3,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
 $temp=Join-Path ([IO.Path]::GetTempPath()) ('coffee-installer-test-'+[guid]::NewGuid().ToString('N'))
 $bin=Join-Path $temp 'bin'
-$project=Join-Path $temp 'Coffee 1.0'
+$project=Join-Path $temp 'Coffee 2.0'
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 New-Item -Type Directory -Path $bin,$project | Out-Null
 try {

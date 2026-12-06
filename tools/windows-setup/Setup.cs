@@ -14,7 +14,7 @@ internal static class CoffeeSetup
 {
     private static string DefaultInstallFolder()
     {
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Coffee 1.0");
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Coffee 2.0");
     }
 
     private static string InstallFolder(string folder)
@@ -23,7 +23,7 @@ internal static class CoffeeSetup
         string full = Path.GetFullPath(folder.Trim());
         string root = full.TrimEnd(Path.DirectorySeparatorChar);
         if (root.Length == 0 || root.Equals(Path.GetPathRoot(full).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
-            throw new IOException("請選擇遊戲資料夾，例如 D:\\Games\\Coffee 1.0，不要直接選磁碟根目錄。");
+            throw new IOException("請選擇遊戲資料夾，例如 D:\\Games\\Coffee 2.0，不要直接選磁碟根目錄。");
         CheckDirectory(root);
         if (File.Exists(root)) throw new IOException("安裝位置必須是資料夾，不能選擇檔案。");
         if (Directory.Exists(root) && !IsGame(root))
@@ -31,7 +31,7 @@ internal static class CoffeeSetup
             string self = Path.GetFullPath(Assembly.GetExecutingAssembly().Location);
             foreach (string file in Directory.GetFileSystemEntries(root))
                 if (!file.Equals(self, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("這個位置已有其他檔案。請使用新的遊戲資料夾，或選擇原本的 Coffee 1.0 安裝資料夾。");
+                    throw new IOException("這個位置已有其他檔案。請使用新的遊戲資料夾，或選擇原本的 Coffee 2.0 安裝資料夾。");
         }
         return root;
     }
@@ -39,12 +39,12 @@ internal static class CoffeeSetup
     private static Form SetupWindow(string initialFolder)
     {
         var form = new Form {
-            Text = "Coffee 1.0 安裝程式", ClientSize = new Size(650, 355),
+            Text = "Coffee 2.0 安裝程式", ClientSize = new Size(650, 355),
             StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false, MinimizeBox = false, BackColor = Color.White,
             Font = new Font("Microsoft JhengHei", 10F), AutoScaleMode = AutoScaleMode.Dpi
         };
-        var title = new Label { Text = "安裝 Coffee 1.0", AutoSize = true, Location = new Point(26, 22), Font = new Font(form.Font.FontFamily, 18F, FontStyle.Bold), ForeColor = Color.FromArgb(36, 54, 83) };
+        var title = new Label { Text = "安裝 Coffee 2.0", AutoSize = true, Location = new Point(26, 22), Font = new Font(form.Font.FontFamily, 18F, FontStyle.Bold), ForeColor = Color.FromArgb(36, 54, 83) };
         var explanation = new Label { Text = "遊戲、素材與管理後台已包含在這個 EXE。\r\n不需要先下載程式碼，也不用準備來源資料夾。", AutoSize = false, Size = new Size(598, 52), Location = new Point(28, 70) };
         var label = new Label { Text = "安裝位置（遊戲會存放在這裡）", AutoSize = true, Location = new Point(28, 134) };
         var folder = new TextBox { Name = "install-folder", Text = initialFolder, Location = new Point(28, 164), Size = new Size(472, 28), TabIndex = 0 };
@@ -59,12 +59,12 @@ internal static class CoffeeSetup
         browse.Click += delegate {
             using (var picker = new FolderBrowserDialog())
             {
-                picker.Description = "選擇存放遊戲的資料夾。新安裝會使用 Coffee 1.0 子資料夾；更新時請選原遊戲資料夾。";
+                picker.Description = "選擇存放遊戲的資料夾。新安裝會使用 Coffee 2.0 子資料夾；更新時請選原遊戲資料夾。";
                 picker.SelectedPath = Directory.Exists(folder.Text) ? folder.Text : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                 if (picker.ShowDialog(form) != DialogResult.OK) return;
                 string selected = picker.SelectedPath;
-                folder.Text = IsGame(selected) || Path.GetFileName(selected).Equals("Coffee 1.0", StringComparison.OrdinalIgnoreCase)
-                    ? selected : Path.Combine(selected, "Coffee 1.0");
+                folder.Text = IsGame(selected) || Path.GetFileName(selected).Equals("Coffee 2.0", StringComparison.OrdinalIgnoreCase)
+                    ? selected : Path.Combine(selected, "Coffee 2.0");
             }
         };
         folder.TextChanged += delegate { error.Text = ""; };
@@ -274,7 +274,7 @@ internal static class CoffeeSetup
             else folder = args[1];
             string root = InstallFolder(folder);
             started = true;
-            Console.WriteLine("正在安裝 Coffee 1.0 到 " + root);
+            Console.WriteLine("正在安裝 Coffee 2.0 到 " + root);
             Console.WriteLine("正在解開 EXE 內含的遊戲檔案。不需要另外選擇來源檔案。");
             Install(root);
             if (extract) return 0;
