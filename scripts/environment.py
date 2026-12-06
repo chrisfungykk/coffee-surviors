@@ -23,7 +23,7 @@ TALENT_NODES = json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['n
 JOBS = {job['id']: job for job in json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['jobs']}
 REWARDS = json.loads((PATCHES.parent/'admin/rewards.json').read_bytes())
 SKILL_BOOK = json.loads((PATCHES.parent/'admin/skill-library.json').read_bytes())
-DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': ''}
+DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'jobSkills': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': ''}
 
 class Invalid(ValueError):
     pass
@@ -154,7 +154,8 @@ def resource_rule(group,key,rule):
         if not isinstance(v,dict) or not 1<=len(v)<=64:raise Invalid('卡片掉落版本錯誤')
         for weight in v.values():number(weight,0.001,100000)
 
-EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine'}
+ENGINE_OVERRIDES = {'jobs','talents','jobSkills','skillLibrary','skillSlots','treeLayout','rewardRules','equipmentRates','drops','cardRates','gradeAffixCounts'}
+EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine'} | ENGINE_OVERRIDES
 
 def validate(changes, rules):
     if not isinstance(changes,dict) or changes.keys()-EDITABLE:
@@ -163,6 +164,16 @@ def validate(changes, rules):
         if key in LIBRARIES:
             if not isinstance(value,dict):raise Invalid('目錄格式錯誤')
             for item,rule in value.items():resource_rule(key,item,rule)
+        elif key=='jobs':
+            if not isinstance(value,dict) or set(value)-set(JOBS):raise Invalid('職業設定錯誤')
+            for v in value.values():
+                if v is not None and type(v) is not bool:raise Invalid('職業開關須為布林值')
+        elif key=='gradeAffixCounts':
+            if not isinstance(value,dict) or set(value)-set(map(str,range(len(ITEMS['qualities'])))):raise Invalid('品級詞綴數設定錯誤')
+            for v in value.values():
+                if v is not None and (type(v) is not int or not 0<=v<=15):raise Invalid('系統隨機可抽 0 到 15 條')
+        elif key in ENGINE_OVERRIDES:
+            if not isinstance(value,dict) or any(not isinstance(k,str) for k in value):raise Invalid('設定格式錯誤')
         elif key=='stageMonsters':
             if not isinstance(value,dict):raise Invalid('設定格式錯誤')
             for identifier,rule in value.items():

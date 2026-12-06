@@ -75,7 +75,7 @@ def save_party_trip(trip,roster):
                     (trip['gk'],list(roster),trip['stage'],Jsonb(roster),Jsonb({**admission['options'],'rewardRules':environment.stage_rewards(settings,trip['stage']),'extraMonsters':settings['stageMonsters'].get(trip['stage'],[])})))
         return admission['diff']
 
-plaza=party.Plaza(save_party_trip,{s for s,v in RULES['stages'].items() if s!='endless' and not v.get('story')},connect)
+plaza=party.Plaza(save_party_trip,{s for s,v in RULES['stages'].items() if s!='endless' and not v.get('story')},connect,RULES['items'])
 def password_hash(password,salt=None):
     salt=salt or secrets.token_hex(16)
     return salt+':'+hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
@@ -462,7 +462,19 @@ def dispatch(method,action,b,token):
         if action=='arena-prize' and method=='POST':
             run=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
             return arena.award(con,a,run,b.get('kills'),RULES['stages'][arena.STAGE],Reject)
-        if action=='rare':return {'rare':False}
+        if action=='rare':
+            run_id=b.get('run')
+            run=con.execute('SELECT id,stage FROM localro.runs WHERE id=%s AND account=%s',(run_id,aid)).fetchone() if isinstance(run_id,str) else None
+            rare_def=RULES['stages'].get(run['stage'],{}).get('rare') if run else None
+            if not rare_def:return {'rare':False}
+            key='run-rare:'+run['id']
+            row=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',(aid,key)).fetchone()
+            if row is not None:return {'rare':bool(row['value'])}
+            chance=float(rare_def.get('chance',0))
+            triggered=chance>0 and (secrets.randbelow(1000000)/1000000.0)<chance
+            con.execute('INSERT INTO localro.services VALUES(%s,%s,%s) ON CONFLICT(account,key) DO NOTHING',(aid,key,Jsonb(triggered)))
+            row=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',(aid,key)).fetchone()
+            return {'rare':bool(row['value']) if row is not None else triggered}
         if method=='POST' and action in ('training/open','training/close'):
             key='damage-training'
             if action=='training/close':
@@ -560,7 +572,53 @@ def dispatch(method,action,b,token):
             reply=save_reply(row)|result
             con.execute('INSERT INTO localro.writes VALUES(%s,%s,%s,%s)',(aid,wid,digest,Jsonb(reply)))
             return reply
-        if action=='ladder':return {'rows':[],'me':[],'season':'local'}
+        if action=='ladder':
+            season_param=b.get('season','current')
+            job_param=b.get('job','all')
+            if season_param=='all':season='all'
+            elif isinstance(season_param,str) and re.fullmatch(r'\d{4}-\d{2}',season_param):season=season_param
+            else:season=time.strftime('%Y-%m',time.gmtime())
+            sql=("SELECT tr.account,tr.character_id,tr.status,tr.initial->>'characters.v1' AS init_chars,"
+                 "a.doc->>'characters.v1' AS curr_chars,extract(epoch FROM tr.created_at) AS ts "
+                 "FROM localro.tower_runs tr JOIN localro.accounts a ON a.id=tr.account "
+                 "WHERE tr.status IS NOT NULL AND tr.status->>'status'='pending' "
+                 "AND coalesce((tr.status->>'cleared')::int,0)>0")
+            params=()
+            if season!='all':
+                sql+=" AND to_char(tr.created_at AT TIME ZONE 'UTC','YYYY-MM')=%s"
+                params=(season,)
+            best={}
+            for r in con.execute(sql,params).fetchall():
+                st_obj=r['status'] or {}
+                score=int(st_obj.get('score') or 0)
+                wave=int(st_obj.get('bestWave') or st_obj.get('wave') or 0)
+                if wave<=0:continue
+                cid=r['character_id']
+                char_info=None
+                for raw_chars in (r['curr_chars'],r['init_chars']):
+                    if not raw_chars:continue
+                    try:
+                        for c in json.loads(raw_chars):
+                            if isinstance(c,dict) and c.get('id')==cid:
+                                char_info=c;break
+                    except (ValueError,TypeError):pass
+                    if char_info:break
+                if not char_info:continue
+                c_job=char_info.get('job','')
+                if c_job=='bard' and (char_info.get('look') or {}).get('gender')=='f':c_job='dancer'
+                c_name=char_info.get('name') or '?'
+                key=(r['account'],cid)
+                prev=best.get(key)
+                if prev is None or (score,wave,-r['ts'])>(prev['score'],prev['wave'],-prev['ts']):
+                    best[key]={'account':r['account'],'name':c_name,'job':c_job,'score':score,'wave':wave,'ts':r['ts']}
+            entries=[e for e in best.values() if job_param=='all' or e['job']==job_param]
+            entries.sort(key=lambda e:(-e['score'],-e['wave'],e['ts']))
+            rows=[];me=[]
+            for rank,e in enumerate(entries,1):
+                item={'rank':rank,'name':e['name'],'job':e['job'],'score':e['score'],'wave':e['wave'],'mine':e['account']==aid}
+                if rank<=100:rows.append(item)
+                if e['account']==aid:me.append(item)
+            return {'rows':rows,'me':me,'season':season}
         raise Reject('unsupported',501)
 
 def run_cap(stage,request):
@@ -628,7 +686,7 @@ def api_error(request,error):
 async def socket(request):
     if not accepts_origin(request.headers.get('Origin'),request.host,PUBLIC_ORIGIN):
         raise web.HTTPForbidden()
-    if request.query.get('endless')=='1':return await tower.websocket(request,connect,authenticate,Reject)
+    if request.query.get('endless')=='1':return await tower.websocket(request,connect,authenticate,Reject,PUBLIC_ORIGIN)
     ws=web.WebSocketResponse(max_msg_size=1024*1024,heartbeat=30)
     await ws.prepare(request)
     monitor.track(ws)

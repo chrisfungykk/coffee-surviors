@@ -1,5 +1,6 @@
 from scripts import environment as game_environment
 from scripts.dashboard import monitor
+from scripts.deployment import accepts_origin
 """Authenticated tower transport backed by the original deterministic engine."""
 import asyncio
 import json
@@ -29,9 +30,8 @@ class Worker:
             try:await asyncio.wait_for(self.process.wait(),3)
             except asyncio.TimeoutError:self.process.kill();await self.process.wait()
 
-async def websocket(request,connect,authenticate,Reject):
-    origin=request.headers.get('Origin')
-    if origin and origin!=f'{request.scheme}://{request.host}':return web.json_response({'error':'origin'},status=403)
+async def websocket(request,connect,authenticate,Reject,published_origin=None):
+    if not accepts_origin(request.headers.get('Origin'),request.host,published_origin):return web.json_response({'error':'origin'},status=403)
     ws=web.WebSocketResponse(max_msg_size=256*1024,heartbeat=30)
     await ws.prepare(request)
     monitor.track(ws)

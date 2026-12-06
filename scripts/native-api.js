@@ -1,7 +1,7 @@
 // Runs only in the server-side Node process, using the preserved build's rules.
 export function nativeRunMonsterPool(stageId, extra=[]) {
   const stage=pt[stageId];if(!stage)throw new Error('bad');
-  const pool=new Set([...extra,...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id)]);
+  const pool=new Set([...extra,...stage.waves.flatMap(w=>w.pool),...stage.bosses.map(b=>b.id),...(stage.rare?.id?[stage.rare.id]:[])]);
   // Summon targets are registered by the original skill constructors (Kt/Lg).
   // Iterate the closure so summons that summon other monsters are also covered.
   for(const mob of pool) {
@@ -101,7 +101,7 @@ export function nativeTransaction(doc, b, run=null) {
     }
     return {
       difficultyDefault:MN,partyDifficultyDefault:Number(DT(Object.fromEntries(Fi.map(axis=>[axis.key,axis.max]))).toFixed(3)),
-      jobDefaults:Object.fromEntries([...Wt,...za].map(job=>[job.id,job.rank===2?'轉職時開放':job.tier==='extended'?'須達成解鎖條件':'開放建立'])),
+      jobDefaults:Object.fromEntries([...Wt,...za].map(job=>[job.id,job.rank===2?'轉職時開放':'開放建立'])),
       stageDefaults:Object.fromEntries(Object.entries(pt).map(([id,s])=>[id,s.story||s.arena?1:s.season?Number(DT(BT(An)).toFixed(3)):MN])),
       cardSources:Object.fromEntries(Object.entries(dg).map(([mob,id])=>[mob,{id,rate:100*(Xe[mob]?.boss?kl.boss:kl.mob)}])),
       equipmentSources:sources,qualityWeights:Ue.map(q=>q.weight),relicTier:Oi,
@@ -537,11 +537,18 @@ export function nativeTransaction(doc, b, run=null) {
         if(ncard&&!Object.hasOwn(cardOverrides,card))awardCards(card,ncard);
       }
       const owned=Bc().pets;
+      let mvpKills=0;
       for(const [id,killsOfMob] of Object.entries(kills)){
+        if(killsOfMob&&Xe[id]?.boss==='mvp')mvpKills+=killsOfMob;
         const pet=$n[id];
-        if(!killsOfMob||!pet||coffeePetEdits[pet.id]?.disabled||pet.secret||pet.from||owned[pet.id])continue;
+        if(!killsOfMob||!pet||coffeePetEdits[pet.id]?.disabled||(pet.secret&&pet.id!=='dark_snake_lord')||pet.from||owned[pet.id])continue;
         const chance=Math.min(1,un(!!Xe[id].boss)*(run.request.mult??1));
         if(Math.random() < -Math.expm1(killsOfMob*Math.log1p(-chance)))granted.eggs.push(pet.egg);
+      }
+      const princess=$n.npc_princess;
+      if(mvpKills&&princess&&!coffeePetEdits.npc_princess?.disabled&&!owned.npc_princess){
+        const chance=Math.min(1,0.005*(run.request.mult??1));
+        if(Math.random() < -Math.expm1(mvpKills*Math.log1p(-chance)))granted.eggs.push(princess.egg);
       }
       if(!run.groupPool&&granted.eggs.length)z_(null,0,granted.eggs);
       if(stage.season){

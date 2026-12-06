@@ -108,10 +108,7 @@ def application(connect, rules, catalog, hash_password):
 
     def console_settings(state):
         settings = state['settings']
-        visible = {k: settings[k] for k in env.EDITABLE}
-        # Existing gear uses these counts and labels even after an upgrade.
-        visible['gradeAffixCounts'] = settings.get('gradeAffixCounts', {})
-        visible['skillLibrary'] = {k: {'name': row['name']} for k, row in settings.get('skillLibrary', {}).items() if row.get('name')}
+        visible = {k: settings.get(k, {}) for k in env.EDITABLE}
         return {'revision': state['revision'], 'settings': visible}
 
     @routes.get('/console/{page:dashboard|difficulty|refine|broadcast|players|patches|gearbook|cardbook|petbook|mobbook|share}')

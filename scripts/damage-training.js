@@ -4,7 +4,7 @@ let coffeeTraining=null;
 function coffeeJobGate(job){
   const policy=coffeeRules?.jobs?.[job.id];
   if(policy===false)return false;
-  if(policy===true||job.rank===2)return undefined;
+  if(policy===true||job.rank===2||job.tier==='extended')return undefined;
   return ox(job.id);
 }
 function coffeePromotionOptions(base){return sr(base).filter(job=>coffeeJobGate(job)===undefined)}

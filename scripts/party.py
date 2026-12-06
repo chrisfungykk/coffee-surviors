@@ -1,7 +1,27 @@
 """City parties, expedition ready checks and the native host/replica transport."""
 import asyncio
+import json
 import secrets
 from dataclasses import dataclass, field
+from psycopg.types.json import Jsonb
+
+
+@dataclass
+class Trade:
+    a: int
+    b: int
+    allows: dict
+    invs: dict
+    offers: dict = field(default_factory=dict)
+    states: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        for uid in (self.a, self.b):
+            self.offers.setdefault(uid, {'gear': [], 'cards': [], 'ores': [], 'kafra': 0})
+            self.states.setdefault(uid, {'lock': False, 'ok': False})
+
+    def other(self, uid):
+        return self.b if uid == self.a else self.a
 
 
 @dataclass
@@ -19,17 +39,21 @@ class Party:
 
 
 class Plaza:
-    def __init__(self, save_trip, stages, connect=None):
+    def __init__(self, save_trip, stages, connect=None, items=None):
         self.connect = connect
         self.save_trip = save_trip
         self.stages = stages
+        self.items = items or {}
         self.characters = {}
         self.expiry = {}
         self.lobby = {}
         self.runs = {}
         self.people = {}
+        self.profiles = {}
         self.groups = {}
         self.invites = {}
+        self.trade_asks = {}
+        self.trades = {}
 
     async def send(self, sockets, recipients, message):
         for member in list(recipients):
@@ -121,6 +145,8 @@ class Plaza:
         if group and self.characters.get(uid) != char['id']:
             await self.leave_group(uid)
             group = None
+        if self.characters.get(uid) != char['id']:
+            self.profiles.pop(uid, None)
         self.characters[uid] = char['id']
         self.people[uid] = {'name': char['name'], 'job': char['job'], 'level': char.get('level', 1),
                             'jobLevel': char.get('jobLevel', 1), 'gender': char.get('look', {}).get('gender', 'm'),
@@ -171,6 +197,7 @@ class Plaza:
         if uid not in self.lobby and uid not in self.runs:
             await self.leave_group(uid)
             self.people.pop(uid, None)
+            self.profiles.pop(uid, None)
             self.characters.pop(uid, None)
 
     async def leave_group(self, mid):
@@ -209,6 +236,7 @@ class Plaza:
                     await self.send(self.runs, active, {'t':'runHost','mid':group.host})
         if self.lobby.get(uid) is ws:
             del self.lobby[uid]
+            await self.cancel_trades_for(uid, 'gone')
             await self.friends(uid,True)
             await self.send(self.lobby, self.lobby, {'t':'leave','id':uid})
             if group and group.trip and not group.running:
@@ -268,6 +296,7 @@ class Plaza:
         elif kind=='profile' and isinstance(data.get('p'),dict):
             # Display the latest equipment change. Admission reads the saved character again.
             profile=data['p']
+            self.profiles[uid]=profile
             changed=False
             for key in ('gs','level','jobLevel'):
                 value=profile.get(key)
@@ -275,6 +304,85 @@ class Plaza:
                     self.people[uid][key]=value
                     changed=True
             if changed and group:await self.update(group)
+        elif kind=='look' and isinstance(data.get('look'),dict):
+            self.people[uid]['look']=data['look']
+        elif kind=='inspect':
+            target=data.get('id')
+            if type(target) is int and target in self.people and target in self.profiles:
+                await ws.send_json({'t':'profile','id':target,'p':self.profiles[target],'name':self.people[target]['name'],'look':self.people[target]['look']})
+            else:
+                await ws.send_json({'t':'profile','id':target,'p':None})
+        elif kind=='tradeReq':
+            target=data.get('id')
+            if not self.connect:
+                await ws.send_json({'t':'tradeEnd','why':'unavailable'})
+            elif type(target) is not int or target==uid:
+                await ws.send_json({'t':'tradeEnd','why':'same' if target==uid else 'unavailable'})
+            elif target not in self.lobby:
+                await ws.send_json({'t':'tradeEnd','why':'gone'})
+            elif uid in self.trades or target in self.trades or target in self.trade_asks:
+                await ws.send_json({'t':'tradeEnd','why':'busy'})
+            else:
+                self.trade_asks[target]=uid
+                await self.send(self.lobby,[target],{'t':'tradeAsk','id':uid,'name':self.people[uid]['name']})
+        elif kind=='tradeReply':
+            requester=self.trade_asks.pop(uid,None)
+            if requester is None or requester!=data.get('id'):
+                return
+            if data.get('ok') is not True:
+                await self.send(self.lobby,[requester],{'t':'tradeEnd','why':'declined'})
+                return
+            if requester not in self.lobby or requester in self.trades or uid in self.trades:
+                why='gone' if requester not in self.lobby else 'busy'
+                await self.send(self.lobby,[uid,requester],{'t':'tradeEnd','why':why})
+                return
+            allows,invs=await asyncio.to_thread(self.trade_allowances,requester,uid)
+            if requester not in self.lobby or uid not in self.lobby or requester in self.trades or uid in self.trades:
+                await self.send(self.lobby,[uid,requester],{'t':'tradeEnd','why':'gone'})
+                return
+            trade=Trade(requester,uid,allows,invs)
+            self.trades[requester]=trade
+            self.trades[uid]=trade
+            await self.send(self.lobby,[requester],{'t':'tradeOpen','name':self.people[uid]['name'],'allow':allows[requester]})
+            await self.send(self.lobby,[uid],{'t':'tradeOpen','name':self.people[requester]['name'],'allow':allows[uid]})
+        elif kind=='tradeOffer' and uid in self.trades and isinstance(data.get('o'),dict):
+            trade=self.trades[uid]
+            if trade.states[uid]['lock']:
+                return
+            offer=self.sanitize_offer(trade,uid,data['o'])
+            trade.offers[uid]=offer
+            for side in (trade.a,trade.b):
+                trade.states[side]={'lock':False,'ok':False}
+            other=trade.other(uid)
+            await self.send(self.lobby,[other],{'t':'tradeOffer','o':offer,'free':[]})
+            await self.send_trade_state(trade)
+        elif kind=='tradeLock' and uid in self.trades:
+            trade=self.trades[uid]
+            trade.states[uid]['lock']=True
+            await self.send_trade_state(trade)
+        elif kind=='tradeConfirm' and uid in self.trades:
+            trade=self.trades[uid]
+            other=trade.other(uid)
+            if not (trade.states[uid]['lock'] and trade.states[other]['lock']):
+                return
+            trade.states[uid]['ok']=True
+            await self.send_trade_state(trade)
+            if trade.states[uid]['ok'] and trade.states[other]['ok']:
+                self.trades.pop(trade.a,None)
+                self.trades.pop(trade.b,None)
+                settled=await asyncio.to_thread(self.commit_trade,trade)
+                if settled:
+                    await self.send(self.lobby,[trade.a],{'t':'tradeDone','give':trade.offers[trade.a],'get':trade.offers[trade.b]})
+                    await self.send(self.lobby,[trade.b],{'t':'tradeDone','give':trade.offers[trade.b],'get':trade.offers[trade.a]})
+                else:
+                    await self.send(self.lobby,[trade.a,trade.b],{'t':'tradeEnd','why':'missing'})
+        elif kind=='tradeCancel' and uid in self.trades:
+            await self.cancel_trades_for(uid,'cancel')
+        elif kind=='tradeChat' and uid in self.trades:
+            text=data.get('text')
+            if isinstance(text,str) and text.strip() and len(text)<=500:
+                trade=self.trades[uid]
+                await self.send(self.lobby,[trade.a,trade.b],{'t':'tradeChat','id':uid,'name':self.people[uid]['name'],'text':text})
         elif kind=='move' and all(type(data.get(k)) in (int,float) for k in ('x','y','f')):
             coords={k:data[k] for k in ('x','y','f')}
             self.people[uid].update(coords)
@@ -354,3 +462,129 @@ class Plaza:
             group.entered.clear()
             group.returned.clear()
             await self.send(self.lobby,group.members,{'t':'partyStart','trip':group.trip})
+
+    async def cancel_trades_for(self, uid, why):
+        removed = self.trade_asks.pop(uid, None)
+        if removed is not None:
+            await self.send(self.lobby, [removed], {'t': 'tradeEnd', 'why': why})
+        for target, req in list(self.trade_asks.items()):
+            if req == uid:
+                del self.trade_asks[target]
+                await self.send(self.lobby, [target], {'t': 'tradeEnd', 'why': why})
+        trade = self.trades.pop(uid, None)
+        if trade is not None:
+            other = trade.other(uid)
+            self.trades.pop(other, None)
+            await self.send(self.lobby, [uid, other], {'t': 'tradeEnd', 'why': why})
+
+    async def send_trade_state(self, trade):
+        await self.send(self.lobby, [trade.a], {'t': 'tradeState', 'me': trade.states[trade.a], 'them': trade.states[trade.b], 'mv': 0, 'tv': 0})
+        await self.send(self.lobby, [trade.b], {'t': 'tradeState', 'me': trade.states[trade.b], 'them': trade.states[trade.a], 'mv': 0, 'tv': 0})
+
+    def trade_allowances(self, a, b):
+        allows, invs = {}, {}
+        with self.connect() as con:
+            rows = con.execute('SELECT id,doc FROM localro.accounts WHERE id IN (%s,%s)', (a, b)).fetchall()
+            by_id = {row['id']: row['doc'] for row in rows}
+        for uid in (a, b):
+            doc = by_id.get(uid, {})
+            acc = json.loads(doc.get('account.v1', '{}'))
+            chars = json.loads(doc.get('characters.v1', '[]'))
+            equipped = {u for c in chars for u in (c.get('equipped') or {}).values() if u}
+            uids = []
+            inv_map = {}
+            for item in acc.get('inventory', []):
+                iuid = item.get('uid')
+                if not iuid or iuid in equipped:
+                    continue
+                if self.items.get(str(item.get('itemId')), {}).get('starter'):
+                    continue
+                uids.append(iuid)
+                inv_map[iuid] = item
+            cards = [[int(k), int(v)] for k, v in (acc.get('cards') or {}).items() if str(k).isdigit() and type(v) is int and v > 0]
+            kafra = max(0, int(acc.get('kafra') or 0))
+            allows[uid] = {'uids': uids, 'cards': cards, 'kafra': kafra}
+            invs[uid] = inv_map
+        return allows, invs
+
+    def sanitize_offer(self, trade, uid, raw):
+        allow = trade.allows[uid]
+        allowed_uids = set(allow['uids'])
+        inv = trade.invs[uid]
+        gear = []
+        seen_uids = set()
+        for entry in (raw.get('gear') if isinstance(raw.get('gear'), list) else []):
+            iuid = entry.get('uid') if isinstance(entry, dict) else None
+            if isinstance(iuid, str) and iuid in allowed_uids and iuid not in seen_uids and iuid in inv:
+                seen_uids.add(iuid)
+                gear.append(inv[iuid])
+                if len(gear) >= 20:
+                    break
+        card_caps = {cid: cnt for cid, cnt in allow['cards']}
+        cards = []
+        seen_cards = set()
+        for entry in (raw.get('cards') if isinstance(raw.get('cards'), list) else []):
+            if isinstance(entry, list) and len(entry) == 2 and type(entry[0]) is int and type(entry[1]) is int:
+                cid, cnt = entry
+                if cid in card_caps and cid not in seen_cards and 1 <= cnt <= card_caps[cid]:
+                    seen_cards.add(cid)
+                    cards.append([cid, cnt])
+        raw_kafra = raw.get('kafra', 0)
+        kafra = raw_kafra if type(raw_kafra) is int and 0 <= raw_kafra <= allow['kafra'] else 0
+        return {'gear': gear, 'cards': cards, 'ores': [], 'kafra': kafra}
+
+    def commit_trade(self, trade):
+        with self.connect() as con:
+            rows = con.execute('SELECT id,doc FROM localro.accounts WHERE id IN (%s,%s) ORDER BY id FOR UPDATE', (trade.a, trade.b)).fetchall()
+            if len(rows) != 2:
+                return False
+            docs = {r['id']: dict(r['doc']) for r in rows}
+            accs = {uid: json.loads(docs[uid].get('account.v1', '{}')) for uid in (trade.a, trade.b)}
+            chars_by = {uid: json.loads(docs[uid].get('characters.v1', '[]')) for uid in (trade.a, trade.b)}
+            moving = {trade.a: [], trade.b: []}
+            for uid in (trade.a, trade.b):
+                offer = trade.offers[uid]
+                acc = accs[uid]
+                equipped = {u for c in chars_by[uid] for u in (c.get('equipped') or {}).values() if u}
+                inv_by_uid = {item['uid']: item for item in acc.get('inventory', []) if isinstance(item, dict) and 'uid' in item}
+                for item in offer['gear']:
+                    iuid = item['uid']
+                    live = inv_by_uid.get(iuid)
+                    if live is None or iuid in equipped or self.items.get(str(live.get('itemId')), {}).get('starter'):
+                        return False
+                    moving[uid].append(live)
+                cards = acc.get('cards') or {}
+                for cid, cnt in offer['cards']:
+                    if int(cards.get(str(cid), 0)) < cnt:
+                        return False
+                if int(acc.get('kafra') or 0) < offer['kafra']:
+                    return False
+            for giver, receiver in ((trade.a, trade.b), (trade.b, trade.a)):
+                offer = trade.offers[giver]
+                g_acc, r_acc = accs[giver], accs[receiver]
+                give_uids = {item['uid'] for item in moving[giver]}
+                if give_uids:
+                    g_acc['inventory'] = [i for i in g_acc.get('inventory', []) if i.get('uid') not in give_uids]
+                    r_inv = r_acc.setdefault('inventory', [])
+                    for item in moving[giver]:
+                        transferred = dict(item)
+                        transferred.pop('owner', None)
+                        r_inv.append(transferred)
+                if offer['cards']:
+                    g_cards = g_acc.setdefault('cards', {})
+                    r_cards = r_acc.setdefault('cards', {})
+                    for cid, cnt in offer['cards']:
+                        k = str(cid)
+                        rem = int(g_cards.get(k, 0)) - cnt
+                        if rem <= 0:
+                            g_cards.pop(k, None)
+                        else:
+                            g_cards[k] = rem
+                        r_cards[k] = int(r_cards.get(k, 0)) + cnt
+                if offer['kafra']:
+                    g_acc['kafra'] = int(g_acc.get('kafra') or 0) - offer['kafra']
+                    r_acc['kafra'] = int(r_acc.get('kafra') or 0) + offer['kafra']
+            for uid in (trade.a, trade.b):
+                docs[uid]['account.v1'] = json.dumps(accs[uid], ensure_ascii=False, separators=(',', ':'))
+                con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s', (Jsonb(docs[uid]), uid))
+            return True

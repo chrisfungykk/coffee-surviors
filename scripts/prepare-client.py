@@ -275,6 +275,10 @@ assert shared.count(revive)==1
 shared=shared.replace(revive,'n=>Math.round(n)===1?"Revives una vez por partida con toda la vida":"每局可滿血復活 "+Math.round(n)+" 次"')
 affinity_cards,affinity_combat=(ROOT/'scripts/combat-affinities.js').read_text('utf8').split('function coffeeTargetMultiplier')
 shared+='\n'+affinity_cards+'\ncoffeeInstallAffinityCards(Df);\n'+(ROOT/'scripts/item-library.js').read_text('utf8')
+# Add Morroc Pyramids stage (Lv 41-50, GS 1200, MVP Osiris) reusing payon_cave map and T3 scaling template.
+pyramid_script='pyramid:{map:"payon_cave",bgm:"payon_cave",waves:[{from:0,to:120,pool:["zombie","orc_skeleton"],perSecond:1.6,maxAlive:60},{from:120,to:270,pool:["zombie","orc_skeleton"],perSecond:2.8,maxAlive:120},{from:270,to:420,pool:["zombie","orc_skeleton"],perSecond:4.2,maxAlive:200},{from:420,to:540,pool:["zombie","orc_skeleton"],perSecond:5.8,maxAlive:300}],runLength:540,jobCap:50,jobExp:3,mood:"cave",bosses:[{t:180,id:"ghostring"},{t:360,id:"deviling"},{t:540,id:"osiris"}],ramp:{hp:.104,damage:.3,gems:.25,full:450,early:{hp:.24,until:60}},climb:2.059,hpClimb:2.091,mobHp:.791,mobAtk:.857,mobDmg:.75,gemExp:.42,mobCurve:{like:"payon_cave",mult:2.1},bossHp:{ghostring:1200000,deviling:2400000,osiris:8000000}},'
+assert shared.count('prt_castle:{map:"prt_throne"')==1
+shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+'prt_castle:{map:"prt_throne"')
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
     shared_path.write_bytes(shared.encode('utf8'))
@@ -427,6 +431,21 @@ patch_once('function Aa(a){','function Aa(a){if(coffeePetEdits[a]?.name)return c
 patch_once('return a.pet&&mg(a.pet)?a.pet:null','return a.pet&&!coffeePetEdits[a.pet]?.disabled&&mg(a.pet)?a.pet:null')
 patch_once('return Fo.filter(e=>!e.secret||!!a.pets[e.id])','return Fo.filter(e=>(!coffeePetEdits[e.id]?.disabled||!!a.pets[e.id])&&(!e.secret||!!a.pets[e.id]))')
 patch_once('const h=$n[e.def.id];h&&','const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&')
+# Allow secret pets (dark_snake_lord and Ms008 / npc_princess) to hatch and drop in gameplay.
+patch_once('B5=Object.fromEntries(Fo.filter(a=>!a.from&&!a.secret).map(a=>[a.egg,a.id]))',
+           'B5=Object.fromEntries(Fo.filter(a=>!a.from).map(a=>[a.egg,a.id]))')
+patch_once('const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&!h.from&&!h.secret&&!l&&!this.noEgg.has(h.id)&&ge()<un(!!e.def.boss)*c&&(this.noEgg.add(h.id),this.dropPickup("egg",e.x+14,e.y+4,0,h.egg,Gn));',
+           'const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&!h.from&&(!h.secret||h.id==="dark_snake_lord")&&!l&&!this.noEgg.has(h.id)&&ge()<un(!!e.def.boss)*c&&(this.noEgg.add(h.id),this.dropPickup("egg",e.x+14,e.y+4,0,h.egg,Gn));if(e.def.boss==="mvp"&&$n.npc_princess&&!coffeePetEdits.npc_princess?.disabled&&!l&&!this.noEgg.has("npc_princess")&&!Ln().pets.npc_princess&&ge()<.005*c){this.noEgg.add("npc_princess");this.dropPickup("egg",e.x-14,e.y+4,0,$n.npc_princess.egg,Gn)}')
+# Unlock the three locked stylist dyes on Endless Tower floor milestones and unlock all newly reached dyes.
+patch_once('const Dg=[{name:"Blood Savage",towerFloor:50}];',
+           'const Dg=[{name:"Bronze Sentry",towerFloor:15},{name:"Black Guard",towerFloor:30},{name:"Blood Savage",towerFloor:50},{name:"Shadow",towerFloor:75}];')
+patch_once('function _1(a){const e=Dg.find(t=>a>=t.towerFloor&&!sC().includes(t.name));return e&&MI(e.name),e}',
+           'function _1(a){let last;for(const t of Dg)if(a>=t.towerFloor&&!sC().includes(t.name)){MI(t.name);last=t}return last}')
+# Wire Morroc Pyramids stage entry in We to its stage script.
+patch_once('{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,monsters:["zombie","orc_skeleton"],minis:[{id:"ghostring"},{id:"deviling"}],mvp:{id:"osiris"},gsMin:1200}',
+           '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,gsMin:1200,...sn("pyramid")}')
+# Include Taekwon 2nd jobs (Star Gladiator, Soul Linker) in the Endless Tower ladder filter.
+patch_once('p9=new Set(["taekwon"])','p9=new Set')
 patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a){const e=new Set,t=new Set,s=(n,o)=>{if(typeof n==="string"&&coffeeMonsterEdits[n]?.template){s(Xe[n].sprite,0);return}')
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')
