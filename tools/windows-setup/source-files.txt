@@ -9600,3 +9600,10 @@ tools/windows-setup/Setup.cs
 tools/windows-setup/build-release.py
 tower.py
 transfer_archive.py
+client/config.html
+client/config-panel.css
+client/config-panel.js
+scripts/config_panel.py
+scripts/v2-content-patches.js
+scripts/wiki-30.js
+patches/0002_release_2_0_features.py

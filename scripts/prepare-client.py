@@ -212,6 +212,23 @@ patch_once(prefix,prefix+'const localRequestAccount=se;if(e==="run"&&pt[t?.stage
 patch_once('if(!o.ok)throw new Rt(o.status,i);return i}',
            'if(!o.ok)throw new Rt(o.status,i);if(e==="run"){coffeeRunSpawn={stage:t.stage,ids:i.extraMonsters??[],rewards:i.rewardRules};localCaptureStoryOffer(localRequestAccount,t,i)}return i}')
 source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
+patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
+           'function D0(){return coffeeWikiEntries()}')
+v2_news = """## Coffee 2.0 — 2026 年 12 月
+
+### 重點更新與新關卡
+- [新增] **古城巴風特聖域（Lv 51–60，Tier 3 巔峰）：** 擊敗夢羅克金字塔 MVP 俄塞里斯且達 GS 460 後，向廣場「遠征隊長」報名挑戰獸人英雄與巴風特，支援單人與 3 人組隊及綠寶石掉落。
+- [調整] **夢羅克金字塔（Lv 41–50）全面翻新：** 入場門檻調整為 **GS 380**，補齊俄塞里斯與獸人戰士長骨的經驗、專屬裝備掉落與第 3 階頭目綠寶石。
+- [調整] **x2／x3 倍速模式無損掉落：** 單人出發前選擇 x2 或 x3 倍速時，**不再扣減基礎裝備、卡片與寵物蛋掉落率**，保留 100% 難度戰利品倍率！
+
+### 職業、二轉、社交與終局玩法
+- [新增] **忍者與神槍手宗師突破：** 達 Job Lv 50 通關普隆德拉城後可晉升二階職等，解鎖第 5 技能欄、專精天賦與**無盡之塔／排行榜**入場資格。
+- [新增] **全職業專屬武器納入掉落表：** 書本、拳套、樂器、鞭子、高階拳刃、風魔手裡劍、來福槍／霰彈槍與跆拳武器已全面加入怪物掉落；跆拳新增初始武器，拳聖可裝備書本、悟靈士可裝備魔杖與短劍。
+- [新增] **玩家交易支援精煉礦石與傷害測試副本 2.0：** 交易支援神之金屬、鋁、強化金屬 I/II；訓練室新增木樁切換、各技能 DPS 佔比與試裝寵物；Ms008 競技場新增每週重複通關賞金；無盡之塔開放 F15/30/50/75/100 染色里程碑。
+
+"""
+patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v2_news)
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
 # Use the shipped character panel tree renderer for the game.
 shared=(ROOT/'reference/shared.js').read_text('utf8')
