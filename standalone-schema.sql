@@ -162,3 +162,15 @@ CREATE TABLE IF NOT EXISTS localro.config_audit (
  changed_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS config_audit_recent ON localro.config_audit(id DESC);
+
+CREATE TABLE IF NOT EXISTS localro.debug_audit (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ account_id bigint NOT NULL REFERENCES localro.accounts(id) ON DELETE CASCADE,
+ character_id text NOT NULL,
+ ip text NOT NULL,
+ before_state jsonb NOT NULL,
+ after_state jsonb NOT NULL,
+ note text NOT NULL DEFAULT '',
+ changed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS debug_audit_recent ON localro.debug_audit(id DESC);
