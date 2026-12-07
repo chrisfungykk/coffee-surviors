@@ -1,10 +1,14 @@
 // The server publishes revisioned settings. Keep a single fetch in flight.
 var coffeeRules, coffeeStage, coffeeFlight, coffeeRevision, coffeeRunSpawn, coffeeTowerActive, coffeeTowerRewardRules;
 var coffeeMarqueeStorageKey='coffee-marquee-hidden';
+var coffeeLootBeamsStorageKey='coffee-loot-beams';
 var coffeeMarqueeAutoHidden=false;
 var coffeeMarqueeAutoHideTimer=null;
 function coffeeMarqueeHidden(){
   try{return localStorage.getItem(coffeeMarqueeStorageKey)==='1'}catch{return false}
+}
+function coffeeLootBeamsEnabled(){
+  try{return localStorage.getItem(coffeeLootBeamsStorageKey)!=='0'}catch{return true}
 }
 function coffeeArmMarqueeAutoHide(){
   if(coffeeMarqueeAutoHideTimer){clearTimeout(coffeeMarqueeAutoHideTimer);coffeeMarqueeAutoHideTimer=null;}
@@ -31,6 +35,15 @@ function coffeeSyncMarquee(){
   }
   const toggle=document.getElementById('opt-marquee-toggle');
   if(toggle)toggle.checked=!coffeeMarqueeHidden();
+  const beamToggle=document.getElementById('opt-loot-beams-toggle');
+  if(beamToggle)beamToggle.checked=coffeeLootBeamsEnabled();
+}
+function coffeeSetLootBeamsEnabled(enabled){
+  try{
+    if(enabled)localStorage.removeItem(coffeeLootBeamsStorageKey);
+    else localStorage.setItem(coffeeLootBeamsStorageKey,'0');
+  }catch{}
+  coffeeSyncMarquee();
 }
 function coffeeSetMarqueeHidden(hidden){
   try{
@@ -43,6 +56,8 @@ function coffeeSetMarqueeHidden(hidden){
 if(typeof window!=='undefined'){
   window.coffeeMarqueeHidden=coffeeMarqueeHidden;
   window.coffeeSetMarqueeHidden=coffeeSetMarqueeHidden;
+  window.coffeeLootBeamsEnabled=coffeeLootBeamsEnabled;
+  window.coffeeSetLootBeamsEnabled=coffeeSetLootBeamsEnabled;
 }
 function coffeeBindMarqueeClose(){
   if(typeof document==='undefined')return;

@@ -99,11 +99,11 @@ Eggs should feel warm and organic rather than sharp or weapon-like:
 
 ## 6. Options Toggle, Performance & Server Loading
 
-### 6.1 Options Menu Toggle
-Add a client-side selector in the Options panel following the `scripts/game-environment.js` `localStorage` pattern (e.g., key `coffee-loot-beams`):
-- **All (default)**: Beams on for 稀有+ gear, chests, plus dedicated card & egg effects.
-- **Epic+ only**: Beams only for 史詩+ gear (`quality >= 3`), plus cards & eggs (chests and 稀有 gear omit beams).
+### 6.1 Options Menu Toggle (Updated to 2-State per User Sign-Off)
+Add a client-side 2-state toggle in the Options panel following the `scripts/game-environment.js` `localStorage` pattern (key `coffee-loot-beams`):
+- **On (default)**: Beams on for 史詩+ gear (`quality >= 3`), chests, plus dedicated card & egg effects.
 - **Off**: Disables all loot beams (ground sprites and hover labels remain intact).
+*(Note: The original 3-state proposal of All / Epic+ only / Off was simplified to 2 states because the user selected 史詩+ (`quality >= 3`) as the gear threshold, making the middle state redundant.)*
 
 ### 6.2 Server Loading: Zero Network Impact
 - Beams, card/egg effects, ground labels, and chimes spawn **100% client-side** inside existing `dropPickup()` / `netPickup()` calls.
@@ -126,11 +126,12 @@ Add a client-side selector in the Options panel following the `scripts/game-envi
 
 ---
 
-## 8. Open Decisions (Pending User Sign-Off)
+## 8. Decisions (Signed Off)
 
-1. **Default gear beam threshold**: **稀有+ (`quality >= 2`, recommended)** vs **史詩+ (`quality >= 3`)** as the default for the `All` setting?
-2. **Card & egg visual details**: Confirm **violet-gold + floating card silhouette** for cards and **soft sky-cream oval halo** for eggs (and whether cards should linger slightly longer at `3.5s`).
-3. **Drop sound chime**: **On for 史詩+ gear & cards/eggs (recommended, with `250ms` throttle)** vs **Off**?
+1. **Default gear beam threshold — DECIDED: 史詩+ (`quality >= 3`, purple and above)**. Gear of quality 0–2 (`普通` / `優良` / `稀有`) gets no beam — small sprite + hover-only name. Replaces the earlier recommended default of `稀有+` (`quality >= 2`).
+2. **Card & egg visual details — DECIDED: Confirmed as designed**. Cards use violet-gold (`#a040ff` + `#ffd266`) with a floating card silhouette and violet-gold name label (`3.3s` fade); eggs use a soft sky-cream oval halo (`#b8e8ff` + `#fff1c4`, `2.8s` fade).
+3. **Drop sound chime — DECIDED: ON for 史詩+ gear, cards, and eggs** with the `250ms` per-tier throttle.
+4. **Options toggle — DECIDED: 2-state toggle (`On` default / `Off`)**. Because 史詩+ is the gear threshold, the middle `Epic+ only` mode from the original 3-state proposal is redundant and removed.
 
 ---
 
