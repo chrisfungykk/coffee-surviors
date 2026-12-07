@@ -287,13 +287,16 @@ for old,new in [
     ('taekwon:[2301]', 'taekwon:[1801,2301]'),
     ('{from:0,to:90,pool:["poring","lunatic","fabre"],perSecond:1.2,maxAlive:40},{from:90,to:180,pool:["poring","lunatic","drops","picky","roda_frog"],perSecond:2,maxAlive:70}',
      '{from:0,to:90,pool:["poring","lunatic","fabre","pupa"],perSecond:1.2,maxAlive:40},{from:90,to:180,pool:["poring","lunatic","drops","picky","roda_frog","peco_egg","chonchon"],perSecond:2,maxAlive:70}'),
+    ('id:"soul_linker",base:"taekwon",name:"Soul Linker",desc:"Conjuros de espíritu y protecciones Ka.",hp:220,speed:160,armor:0,start:"tornado_kick",castAction:"cast",tier:"extended",scaling:"magic",rank:2}]',
+     'id:"soul_linker",base:"taekwon",name:"Soul Linker",desc:"Conjuros de espíritu y protecciones Ka.",hp:220,speed:160,armor:0,start:"tornado_kick",castAction:"cast",tier:"extended",scaling:"magic",rank:2},{id:"ninja_master",base:"ninja",name:"Ninja Master",desc:"Maestría shinobi de rango 2: acceso a la Torre Infinita y 5 ranuras de skill.",hp:235,speed:165,armor:0,start:"shuriken",castAction:"attack",tier:"extended",scaling:"ranged",rank:2},{id:"gunslinger_master",base:"gunslinger",name:"Gunslinger Master",desc:"Maestría pistolera de rango 2: acceso a la Torre Infinita y 5 ranuras de skill.",hp:245,speed:155,armor:0,start:"triple_action",castAction:"attack",tier:"extended",scaling:"ranged",rank:2}]'),
     ('goblin_camp:{map:"gef_fild09_sur",bgm:"geffen",start:[200,186],waves:_O,runLength:540,jobCap:20,jobExp:3,bosses:[{t:180,id:"goblin_leader"},{t:390,id:"goblin_king"}],',
      'goblin_camp:{map:"gef_fild09_sur",bgm:"geffen",start:[200,186],waves:_O,runLength:540,jobCap:20,jobExp:3,bosses:[{t:180,id:"goblin_leader"},{t:285,id:"goblin_steamrider"},{t:390,id:"goblin_king"}],')]:
     assert shared.count(old)==1,old
     shared=shared.replace(old,new)
 pyramid_script='pyramid:{map:"payon_cave",bgm:"payon_cave",waves:[{from:0,to:120,pool:["zombie","skeleton","skel_archer"],perSecond:1.6,maxAlive:60},{from:120,to:270,pool:["skel_soldier","orc_skeleton","munak","whisper"],perSecond:2.8,maxAlive:120},{from:270,to:420,pool:["orc_skeleton","pirate_skel","bon_gun","horong"],perSecond:4.2,maxAlive:200},{from:420,to:540,pool:["orc_skeleton","skel_archer","pirate_skel","sohee","nine_tail"],perSecond:5.8,maxAlive:300}],runLength:540,jobCap:50,jobExp:3,mood:"cave",bosses:[{t:150,id:"ghostring"},{t:270,id:"wanderer"},{t:390,id:"deviling"},{t:540,id:"osiris"}],ramp:{hp:.104,damage:.3,gems:.25,full:450,early:{hp:.24,until:60}},climb:2.059,hpClimb:2.091,mobHp:.791,mobAtk:.857,mobDmg:.75,gemExp:.42,mobCurve:{like:"payon_cave",mult:2.1},bossHp:{ghostring:1200000,wanderer:1800000,deviling:2400000,osiris:8000000}},'
+glast_heim_script='glast_heim:{map:"geffen_field",bgm:"geffen",waves:[{from:0,to:150,pool:["orc_skeleton","skel_archer","whisper"],perSecond:2.0,maxAlive:80},{from:150,to:330,pool:["orc_skeleton","pirate_skel","sohee","nine_tail"],perSecond:3.5,maxAlive:150},{from:330,to:480,pool:["orc_skeleton","pirate_skel","kobold","kobold_3"],perSecond:5.0,maxAlive:240},{from:480,to:600,pool:["orc_skeleton","kobold_3","sohee","nine_tail","wanderer"],perSecond:6.4,maxAlive:320}],runLength:600,jobCap:50,jobExp:3.5,mood:"gloom",bosses:[{t:150,id:"ghostring"},{t:330,id:"orc_hero"},{t:600,id:"baphomet"}],ramp:{hp:.11,damage:.32,gems:.25,full:500,early:{hp:.24,until:60}},climb:2.1,hpClimb:2.12,mobHp:.85,mobAtk:.9,mobDmg:.8,gemExp:.45,mobCurve:{like:"payon_cave",mult:2.65},bossHp:{ghostring:1800000,orc_hero:4200000,baphomet:12500000}},'
 assert shared.count('prt_castle:{map:"prt_throne"')==1
-shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+'prt_castle:{map:"prt_throne"')
+shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+glast_heim_script+'prt_castle:{map:"prt_throne"')
 shared=shared.replace('Coffee 1.0','Coffee 2.0')
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
@@ -441,7 +444,7 @@ patch_once('spawnEnemy(e,t,s=!0,n,o=!1){','spawnEnemy(e,t,s=!0,n,o=!1){if(coffee
 # Keep the existing save key and egg identifier. Only the pet uses Ms008's
 # composed eight-direction avatar, leaving the castle NPC unchanged.
 patch_once('const $n=Object.fromEntries(Fo.map',
-           'Ft("npc_princess",99008,void 0,[eg(3),ar(.01)],void 0,{secret:true,scale:.68,sprite:"pet_ms008",label:"Ms008"});const $n=Object.fromEntries(Fo.map')
+           'Ft("npc_princess",99008,void 0,[eg(3),ar(.01)],void 0,{secret:true,scale:.68,sprite:"pet_ms008",label:"Ms008"});Ft("osiris",99009,void 0,[wh(.04),Hv(.04)],void 0,{secret:true,scale:.75,label:"Osiris"});Ft("baphomet",99010,void 0,[wh(.06),SE(.05),ar(.03)],void 0,{secret:true,scale:.75,label:"Baphomet"});const $n=Object.fromEntries(Fo.map')
 patch_once('function Wo(a){','function Wo(a){if($n[a]?.sprite)return $n[a].sprite;if(coffeePetEdits[a]?.monster)return Xe[coffeePetEdits[a].monster]?.sprite??coffeePetEdits[a].monster;')
 patch_once('function Aa(a){','function Aa(a){if(coffeePetEdits[a]?.name)return coffeePetEdits[a].name;if($n[a]?.label)return d($n[a].label);')
 patch_once('return a.pet&&mg(a.pet)?a.pet:null','return a.pet&&!coffeePetEdits[a.pet]?.disabled&&mg(a.pet)?a.pet:null')
@@ -459,9 +462,12 @@ patch_once('Av=[["Blood Savage",""],["Bronze Sentry","Se desbloquea en la Endles
            'Av=[["Blood Savage",""],["Bronze Sentry",""],["Black Guard",""],["Shadow",""]]')
 patch_once('function _1(a){const e=Dg.find(t=>a>=t.towerFloor&&!sC().includes(t.name));return e&&MI(e.name),e}',
            'function _1(a){let last;for(const t of Dg)if(a>=t.towerFloor&&!sC().includes(t.name)){MI(t.name);last=t}return last}')
-# Wire Morroc Pyramids stage entry in We to its stage script (GS 380).
+# Wire Morroc Pyramids (GS 380) and Glast Heim Sanctum (GS 460) stage entries in We.
 patch_once('{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,monsters:["zombie","orc_skeleton"],minis:[{id:"ghostring"},{id:"deviling"}],mvp:{id:"osiris"},gsMin:1200}',
-           '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,gsMin:380,...sn("pyramid")}')
+           '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,gsMin:380,...sn("pyramid")},{id:"glast_heim",name:"Glast Heim Sanctum",place:"Glast Heim",levels:"51–60",tier:3,gsMin:460,...sn("glast_heim")}')
+# Refresh account save rev immediately after a completed player trade.
+patch_once('case"tradeDone":case"tradeEnd":case"tradeChat":this.on.trade(s);break;',
+           'case"tradeDone":if(typeof fl==="function")fl();case"tradeEnd":case"tradeChat":this.on.trade(s);break;')
 # Include Taekwon 2nd jobs (Star Gladiator, Soul Linker) in the Endless Tower ladder filter.
 patch_once('p9=new Set(["taekwon"])','p9=new Set')
 patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a){const e=new Set,t=new Set,s=(n,o)=>{if(typeof n==="string"&&coffeeMonsterEdits[n]?.template){s(Xe[n].sprite,0);return}')

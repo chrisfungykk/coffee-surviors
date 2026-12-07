@@ -52,6 +52,24 @@ export function completePromotionTrees(nodes, jobs, skills) {
     };
     return w;
   };
+  // Populate 75-node specialization trees for Extended Class Awakening (ninja_master, gunslinger_master).
+  const awakenedSpecs = [
+    { id: 'ninja_master', template: 'assassin' },
+    { id: 'gunslinger_master', template: 'hunter' },
+  ];
+  for (const def of awakenedSpecs) {
+    if (!Object.values(nodes).some(n => n.job === def.id)) {
+      const srcNodes = Object.values(nodes).filter(n => n.job === def.template);
+      const remapId = id => id.startsWith(def.template + '.') ? def.id + id.slice(def.template.length) : id;
+      for (const n of srcNodes) {
+        const newId = remapId(n.id);
+        const clone = { ...n, id: newId, job: def.id };
+        if (typeof n.req === 'string') clone.req = remapId(n.req);
+        else if (Array.isArray(n.req)) clone.req = n.req.map(remapId);
+        nodes[newId] = clone;
+      }
+    }
+  }
   for (const job of jobs.filter(job => job.rank === 2)) {
     const paths = new Map();
     for (const node of Object.values(nodes).filter(node => node.job === job.id && node.path)) {

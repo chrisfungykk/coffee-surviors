@@ -502,8 +502,10 @@ class Plaza:
                 uids.append(iuid)
                 inv_map[iuid] = item
             cards = [[int(k), int(v)] for k, v in (acc.get('cards') or {}).items() if str(k).isdigit() and type(v) is int and v > 0]
+            ALLOWED_ORES = {984, 985, 1010, 1011}
+            ores = [[int(k), min(999, int(v))] for k, v in (acc.get('materials') or {}).items() if str(k).isdigit() and int(k) in ALLOWED_ORES and type(v) is int and v > 0]
             kafra = max(0, int(acc.get('kafra') or 0))
-            allows[uid] = {'uids': uids, 'cards': cards, 'kafra': kafra}
+            allows[uid] = {'uids': uids, 'cards': cards, 'ores': ores, 'kafra': kafra}
             invs[uid] = inv_map
         return allows, invs
 
@@ -529,9 +531,18 @@ class Plaza:
                 if cid in card_caps and cid not in seen_cards and 1 <= cnt <= card_caps[cid]:
                     seen_cards.add(cid)
                     cards.append([cid, cnt])
+        ore_caps = {oid: cnt for oid, cnt in allow.get('ores', [])}
+        ores = []
+        seen_ores = set()
+        for entry in (raw.get('ores') if isinstance(raw.get('ores'), list) else []):
+            if isinstance(entry, list) and len(entry) == 2 and type(entry[0]) is int and type(entry[1]) is int:
+                oid, cnt = entry
+                if oid in ore_caps and oid not in seen_ores and 1 <= cnt <= min(999, ore_caps[oid]):
+                    seen_ores.add(oid)
+                    ores.append([oid, cnt])
         raw_kafra = raw.get('kafra', 0)
         kafra = raw_kafra if type(raw_kafra) is int and 0 <= raw_kafra <= allow['kafra'] else 0
-        return {'gear': gear, 'cards': cards, 'ores': [], 'kafra': kafra}
+        return {'gear': gear, 'cards': cards, 'ores': ores, 'kafra': kafra}
 
     def commit_trade(self, trade):
         with self.connect() as con:
@@ -557,6 +568,10 @@ class Plaza:
                 for cid, cnt in offer['cards']:
                     if int(cards.get(str(cid), 0)) < cnt:
                         return False
+                mats = acc.get('materials') or {}
+                for oid, cnt in offer.get('ores', []):
+                    if oid not in {984, 985, 1010, 1011} or int(mats.get(str(oid), 0)) < cnt:
+                        return False
                 if int(acc.get('kafra') or 0) < offer['kafra']:
                     return False
             for giver, receiver in ((trade.a, trade.b), (trade.b, trade.a)):
@@ -581,10 +596,25 @@ class Plaza:
                         else:
                             g_cards[k] = rem
                         r_cards[k] = int(r_cards.get(k, 0)) + cnt
+                if offer.get('ores'):
+                    g_mats = g_acc.setdefault('materials', {})
+                    r_mats = r_acc.setdefault('materials', {})
+                    for oid, cnt in offer['ores']:
+                        k = str(oid)
+                        rem = int(g_mats.get(k, 0)) - cnt
+                        if rem <= 0:
+                            g_mats.pop(k, None)
+                        else:
+                            g_mats[k] = rem
+                        r_mats[k] = int(r_mats.get(k, 0)) + cnt
                 if offer['kafra']:
                     g_acc['kafra'] = int(g_acc.get('kafra') or 0) - offer['kafra']
                     r_acc['kafra'] = int(r_acc.get('kafra') or 0) + offer['kafra']
             for uid in (trade.a, trade.b):
                 docs[uid]['account.v1'] = json.dumps(accs[uid], ensure_ascii=False, separators=(',', ':'))
                 con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s', (Jsonb(docs[uid]), uid))
+            con.execute(
+                'INSERT INTO localro.trade_history(party_a,party_b,offer_a,offer_b) VALUES(%s,%s,%s,%s)',
+                (trade.a, trade.b, Jsonb(trade.offers[trade.a]), Jsonb(trade.offers[trade.b]))
+            )
             return True

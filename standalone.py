@@ -581,7 +581,7 @@ def dispatch(method,action,b,token):
             sql=("SELECT tr.account,tr.character_id,tr.status,tr.initial->>'characters.v1' AS init_chars,"
                  "a.doc->>'characters.v1' AS curr_chars,extract(epoch FROM tr.created_at) AS ts "
                  "FROM localro.tower_runs tr JOIN localro.accounts a ON a.id=tr.account "
-                 "WHERE tr.status IS NOT NULL AND tr.status->>'status'='pending' "
+                 "WHERE tr.status IS NOT NULL AND tr.status->>'status' IN ('pending','claimed') "
                  "AND coalesce((tr.status->>'cleared')::int,0)>0")
             params=()
             if season!='all':

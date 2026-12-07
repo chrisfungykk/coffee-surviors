@@ -15,7 +15,14 @@ function coffeeCastleLocked(stage,c){
 function coffeeTrainingScript(){
   return {...pt.prontera,map:'endless',waves:[{...pt.prontera.waves[0],to:1e12,pool:['poring'],perSecond:0,maxAlive:10}],bosses:[],runLength:1e12};
 }
-function coffeePlaceTargets(game){
+const coffeeTrainingPresets={
+  swarm:{label:'群怪（10× 波利）',mobs:Array(10).fill('poring')},
+  mvp_neutral:{label:'單體 MVP — 無屬性（波利之王）',mobs:['mastering']},
+  mvp_undead:{label:'單體 MVP — 不死／暗（俄塞里斯）',mobs:['osiris']},
+  mvp_demon:{label:'單體 MVP — 惡魔／大型（巴風特）',mobs:['baphomet']},
+  t3_pack:{label:'T3 菁英群（5× 犬妖 + 犬妖首領）',mobs:['kobold','kobold','kobold','kobold','kobold','kobold_leader']},
+};
+function coffeePlaceTargets(game,presetKey='swarm'){
   const gap=42, bounds=game.bounds,midX=(bounds.x0+bounds.x1)/2,midY=(bounds.y0+bounds.y1)/2;
   const valid=(x,y)=>x>=bounds.x0&&x<=bounds.x1&&y>=bounds.y0&&y<=bounds.y1&&(!game.walk||game.walk.walkable(x,y));
   let best=null,distance=Infinity;
@@ -37,8 +44,13 @@ function coffeePlaceTargets(game){
     if(game.hp<=game.stats.maxHp*.1)game.healPlayer(game.stats.maxHp);
     receiveHit(Math.max(1,Math.floor(game.stats.maxHp*.08)),attacker);
   };
-  for(let i=0;i<10;i++){
-    const x=best.x+(i-4.5)*gap,y=best.y,enemy=game.spawnEnemy('poring',1,false,{x,y});
+  const preset=coffeeTrainingPresets[presetKey]??coffeeTrainingPresets.swarm;
+  const mobs=preset.mobs;
+  const half=(mobs.length-1)/2;
+  for(let i=0;i<mobs.length;i++){
+    const mobId=Xe[mobs[i]]?mobs[i]:'poring';
+    const x=best.x+(i-half)*gap,y=best.y,enemy=game.spawnEnemy(mobId,1,false,{x,y});
+    if(!enemy)continue;
     enemy.coffeeDummy=true;
     // Keep ordinary maximum health for percentage-based skills, but never consume hit points.
     for(const [key,value] of Object.entries({x,y,hp:enemy.maxHp})){
@@ -66,7 +78,8 @@ function coffeeMakeGame(room){
   game.look={look:c.look,equip:Qs(c),promotion:c.promotion};
   game.perksLeft={...room.perks};game.perksMax={...room.perks};
   game.charExp=new Iw(c,{count:1});game.recomputeStats();game.hp=game.stats.maxHp;
-  coffeePlaceTargets(game);
+  coffeePlaceTargets(game,room.targetPreset??'swarm');
+  room.meterStart=0;
   room.startLevel=game.level;
   room.level=Math.max(room.startLevel,room.level??game.level);
   room.skillPicks=0;room.emptyChests=0;room.offer=null;room.credit=null;
@@ -103,7 +116,8 @@ async function coffeeEnterTraining(id){
       if((room.nextRead??0)<=room.game.time){
         const game=room.game;let damage=0;
         for(const parts of game.dmgLog.values())for(const amount of parts.values())damage+=amount;
-        room.meter.textContent='總傷害 '+Math.round(damage).toLocaleString()+'　DPS '+Math.round(damage/Math.max(.01,game.time)).toLocaleString();
+        const elapsed=Math.max(.01,game.time-(room.meterStart??0));
+        room.meter.textContent='總傷害 '+Math.round(damage).toLocaleString()+'　DPS '+Math.round(damage/elapsed).toLocaleString();
         room.nextRead=game.time+.25;
       }
     };
@@ -125,7 +139,14 @@ function coffeeTrainingHud(room){
   const hud=room.hud=coffeeElement('section',null,'coffee-training-hud');hud.setAttribute('aria-label','傷害測試副本');
   room.meter=coffeeElement('output','總傷害 0　DPS 0');room.meter.setAttribute('aria-live','off');
   room.levelReadout=coffeeElement('strong','Lv.'+room.level,'coffee-level-readout');
-  hud.append(room.levelReadout,room.meter,coffeeButton('副本等級與選擇',()=>coffeeRunEditor(room)),coffeeButton('裝備與精鍊',()=>coffeeEditor(room)),coffeeButton('離開副本',()=>coffeeExitPrompt(room)));
+  hud.append(room.levelReadout,room.meter,
+    coffeeButton('重置傷害統計',()=>{if(!room.game)return;room.game.dmgLog.clear();room.meterStart=room.game.time;room.meter.textContent='總傷害 0　DPS 0';}),
+    coffeeButton('技能 DPS 明細',()=>coffeeDpsBreakdown(room)),
+    coffeeButton('測試目標設定',()=>coffeeTargetPresetDialog(room)),
+    coffeeButton('試裝寵物',()=>coffeePetTrialDialog(room)),
+    coffeeButton('副本等級與選擇',()=>coffeeRunEditor(room)),
+    coffeeButton('裝備與精鍊',()=>coffeeEditor(room)),
+    coffeeButton('離開副本',()=>coffeeExitPrompt(room)));
   const dialog=room.dialog=coffeeElement('dialog',null,'coffee-training-dialog');
   hud.append(coffeeButton('模擬受擊',()=>{if(!room.paused)room.game.trainingHit()}));
   dialog.addEventListener('cancel',event=>{event.preventDefault();if(!room.busy){dialog.close();coffeeResume(room)}});
@@ -327,4 +348,71 @@ function coffeeRunEditor(room){
   const rules=coffeeElement('details');rules.append(coffeeElement('summary','額度如何計算'),
     coffeeElement('p','每升一級可選一次技能。技能神祇從 Lv.'+Hu.level+' 開放，之後每 '+Hu.every+' 級提升。寶箱與 Zeny 依普隆德拉一般波次的擊殺掉落估算，開箱使用本場實際價格。'));
   panel.append(levelRow,limits,controls,picks,coffeeElement('h3','目前配置'),owned,rules,coffeeElement('p','降低等級或重置會清除本場選擇，並還原該等級的測試資源。'),message,actions);draw();
+}
+
+function coffeeDpsBreakdown(room){
+  const panel=coffeeDialog(room,'技能 DPS 明細');
+  const game=room.game;
+  const elapsed=Math.max(.01,(game?.time??0)-(room.meterStart??0));
+  const rows=[];let total=0;
+  if(game?.dmgLog){
+    for(const [src,parts] of game.dmgLog.entries()){
+      let sum=0;for(const v of parts.values())sum+=v;
+      if(sum>0){rows.push({src,sum});total+=sum;}
+    }
+  }
+  rows.sort((a,b)=>b.sum-a.sum);
+  const table=document.createElement('table');table.className='coffee-dps-table';
+  table.innerHTML='<thead><tr><th>技能 / 來源</th><th>總傷害</th><th>DPS</th><th>佔比</th></tr></thead><tbody></tbody>';
+  const tb=table.querySelector('tbody');
+  if(!rows.length){
+    const tr=document.createElement('tr');tr.innerHTML='<td colspan="4">尚無傷害紀錄</td>';tb.append(tr);
+  }else{
+    for(const r of rows){
+      const tr=document.createElement('tr');
+      const label=we[r.src]?.name??r.src;
+      const pct=total>0?(r.sum/total*100).toFixed(1)+'%':'0%';
+      tr.innerHTML=`<td>${Hs(String(label))}</td><td>${Math.round(r.sum).toLocaleString()}</td><td>${Math.round(r.sum/elapsed).toLocaleString()}</td><td>${pct}</td>`;
+      tb.append(tr);
+    }
+  }
+  panel.append(table,coffeeButton('重置統計',()=>{game?.dmgLog.clear();room.meterStart=game?.time??0;coffeeDpsBreakdown(room)}),coffeeButton('返回測試',()=>coffeeResume(room)));
+}
+function coffeeTargetPresetDialog(room){
+  const panel=coffeeDialog(room,'測試目標設定');
+  const cur=room.targetPreset??'swarm';
+  panel.append(coffeeElement('p','切換測試目標以驗證種族、屬性與體型增傷卡片效果。'));
+  for(const [key,preset] of Object.entries(coffeeTrainingPresets)){
+    const btn=coffeeButton((key===cur?'✓ ':'')+preset.label,async()=>{
+      room.targetPreset=key;
+      try{
+        const mobSprites=[...new Set(preset.mobs.map(id=>Xe[id]?.sprite??id))];
+        await re.loadSheets(mobSprites);
+      }catch{}
+      room.game?.destroy();
+      coffeeMakeGame(room);
+      await room.game.world3d.whenReady();
+      coffeeResume(room);
+    });
+    panel.append(btn);
+  }
+  panel.append(coffeeButton('返回測試',()=>coffeeResume(room)));
+}
+function coffeePetTrialDialog(room){
+  const panel=coffeeDialog(room,'試裝寵物（離開後復原）');
+  const cur=room.draft.pet??'';
+  panel.append(coffeeElement('p','選擇任意寵物進行試裝測試，不影響正式存檔。'));
+  const noneBtn=coffeeButton((!cur?'✓ ':'')+'不攜帶寵物',async()=>{
+    delete room.draft.pet;
+    room.game?.destroy();coffeeMakeGame(room);await room.game.world3d.whenReady();coffeeResume(room);
+  });
+  panel.append(noneBtn);
+  for(const pet of Fo){
+    const btn=coffeeButton((cur===pet.id?'✓ ':'')+(Aa(pet.id)||pet.id),async()=>{
+      room.draft.pet=pet.id;
+      room.game?.destroy();coffeeMakeGame(room);await room.game.world3d.whenReady();coffeeResume(room);
+    });
+    panel.append(btn);
+  }
+  panel.append(coffeeButton('返回測試',()=>coffeeResume(room)));
 }

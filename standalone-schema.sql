@@ -134,3 +134,13 @@ ALTER TABLE localro.runs ADD COLUMN IF NOT EXISTS reward_rules jsonb NOT NULL DE
 ALTER TABLE localro.runs ADD COLUMN IF NOT EXISTS extra_monsters jsonb NOT NULL DEFAULT '[]';
 ALTER TABLE localro.tower_runs ADD COLUMN IF NOT EXISTS reward_rules jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE localro.tower_runs ADD COLUMN IF NOT EXISTS talent_rules jsonb NOT NULL DEFAULT '{}';
+
+CREATE TABLE IF NOT EXISTS localro.trade_history (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ party_a bigint NOT NULL REFERENCES localro.accounts(id),
+ party_b bigint NOT NULL REFERENCES localro.accounts(id),
+ offer_a jsonb NOT NULL,
+ offer_b jsonb NOT NULL,
+ traded_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS trade_history_by_party ON localro.trade_history(party_a, party_b, traded_at);

@@ -96,4 +96,23 @@
     { id: 1913, rate: 70 }, { id: 1964, rate: 70 }, { id: 13160, rate: 70 },
     { id: 2357, rate: 60 }, { id: 2678, rate: 60 }, { id: 2679, rate: 60 }
   ]);
+
+  // Glast Heim Sanctum MVPs (orc_hero & baphomet)
+  if (Xe.baphomet) Xe.baphomet.lootRolls = 3;
+  addDrops('orc_hero', [
+    { id: 2299, rate: 180 }, { id: 1363, rate: 100 }, { id: 2357, rate: 70 },
+    { id: 2115, rate: 70 }, { id: 2678, rate: 60 }
+  ]);
+  addDrops('baphomet', [
+    { id: 2256, rate: 200 }, { id: 1466, rate: 120 }, { id: 2357, rate: 90 },
+    { id: 2524, rate: 80 }, { id: 2421, rate: 80 }, { id: 2678, rate: 80 },
+    { id: 2679, rate: 80 }, { id: 1262, rate: 70 }, { id: 1558, rate: 70 }
+  ]);
+
+  // Extended Class Awakening weapon eligibility (ninja_master & gunslinger_master)
+  for (const item of Object.values(Ae)) {
+    if (!item || !Array.isArray(item.jobs)) continue;
+    if (item.jobs.includes('ninja') && !item.jobs.includes('ninja_master')) item.jobs.push('ninja_master');
+    if (item.jobs.includes('gunslinger') && !item.jobs.includes('gunslinger_master')) item.jobs.push('gunslinger_master');
+  }
 })();
