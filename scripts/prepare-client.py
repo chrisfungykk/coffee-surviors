@@ -222,7 +222,7 @@ v2_ui_news_zh = """## Coffee 2.0 介面與管理更新 — 2026 年 12 月 7 日
 - [新增] **遊戲內管理與除錯面板：** 整合至普隆德拉廣場底部介面列（設定齒輪旁），輸入 1234 通行碼即可在遊戲內使用滑桿與按鈕調整設定、逐分頁套用，無需編輯原始 JSON。
 
 ### 介面改善與修正
-- [新增] **公告走馬燈可手動關閉：** 頂部走馬燈新增關閉（✕）按鈕，並可隨時於「設定 → 遊戲」重新開啟，偏好設定會自動保存。
+- [新增] **公告走馬燈可手動關閉：** 底部公告列新增關閉（✕）按鈕，並可隨時於「設定 → 遊戲」重新開啟，偏好設定會自動保存。
 - [修正] **設定面板解鎖與行動版介面修正：** 修正跨來源驗證（accepts_origin）導致 /config 無法解鎖的問題，並修正管理面板按鈕邊距與行動裝置觸控體驗。
 
 """
@@ -233,7 +233,7 @@ v2_ui_news_en = """## Coffee 2.0 UI & Admin Update — December 7, 2026
 - [New] **In-Game Admin & Debug Panel:** Integrated into the Prontera Plaza bottom interface bar (next to the settings gear). Unlock with 1234 to tune settings via sliders and buttons with per-tab Apply — no raw JSON editing needed.
 
 ### UI Improvements & Fixes
-- [New] **Closable Announcement Marquee:** Added a close (✕) button on the top marquee banner with a toggle in Options → Game to re-enable it anytime (saved across reloads).
+- [New] **Closable Announcement Marquee:** Added a close (✕) button on the bottom announcement banner with a toggle in Options → Game to re-enable it anytime (saved across reloads).
 - [Fix] **Config Unlock & Mobile UI Fixes:** Fixed cross-origin verification (accepts_origin) that blocked /config unlock, and refined admin button spacing for mobile touch.
 
 """
