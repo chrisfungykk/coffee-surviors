@@ -216,7 +216,12 @@ source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
            'function D0(){return coffeeWikiEntries()}')
-v2_ui_news_zh = """## Coffee 2.0 完整更新日誌 — 2026 年 12 月 7 日
+v2_ui_news_zh = """## Coffee 2.1 完整更新日誌 — 2026 年 12 月 7 日
+
+### 版本 2.1
+- [新增] **精準掉落系統：** 地下顯示就係你會收到嘅嘢——開場派一個每場專用 seed，打怪嗰陣即刻 roll 定跌邊件、咩品階，地下直接顯示真物品、真品質同對應顏色光柱；埋單嗰陣 server 用同一個 seed 計返同一件，100% 一致。
+- [新增] **要執先有：** 裝備、卡片、寵物蛋要行過去執到先至係你嘅，埋單只派返你執過嗰啲，冇執過嘅唔會派（同寶箱一樣）。
+- [調整] **掉寶光柱加長加高：** 光柱加長到過頂，愈高階愈長愈光；取消同畫面 10 支上限；有光柱嗰陣地面光暈會減淡，唔再重疊。
 
 ### 版本 2.0
 - [新增] **Coffee 2.0：** 遊戲標題、頁尾與各頁面全面更新為 2.0，基於官方 0.9.1 版本。
@@ -260,7 +265,12 @@ v2_ui_news_zh = """## Coffee 2.0 完整更新日誌 — 2026 年 12 月 7 日
 - [修正] **設定面板解鎖修正：** 修正跨來源驗證導致 /config 無法解鎖的問題。
 
 """
-v2_ui_news_en = """## Coffee 2.0 Full Changelog — December 7, 2026
+v2_ui_news_en = """## Coffee 2.1 Full Changelog — December 7, 2026
+
+### Version 2.1
+- [New] **Accurate drop system:** What you see on the ground is what you get — each run gets a unique seed, the drop (item and quality) is rolled the moment the monster dies, and the ground shows the real item, real quality, and matching beam color; at settlement the server recomputes the same item from the same seed, 100% identical.
+- [New] **Pick it up to keep it:** Gear, cards, and pet eggs are yours only if you walk over and pick them up; settlement grants only what you collected, uncollected drops are lost (same as chests).
+- [Change] **Taller loot beams:** Beams are taller (past the top of the screen) and brighter for higher tiers; the 10-beam on-screen cap is removed; the ground glow dims while a beam is active so they no longer overlap.
 
 ### Version 2.0
 - [New] **Coffee 2.0:** Title, footer, and all pages updated to 2.0, based on official build 0.9.1.
@@ -569,7 +579,7 @@ patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a)
 patch_once('rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")',
            'rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")+`<label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"顯示公告走馬燈":"Show announcement marquee"}</b><small>${Be.lang==="zh-TW"?"底部半透明公告列（15 秒後自動消失，關閉後可在此重新開啟）":"Bottom translucent announcement banner (auto-hides after 15 s; re-enable anytime)"}</small></span><input type="checkbox" id="opt-marquee-toggle"${window.coffeeMarqueeHidden&&window.coffeeMarqueeHidden()?"":" checked"} onchange="window.coffeeSetMarqueeHidden&&window.coffeeSetMarqueeHidden(!this.checked)"></label><label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"掉落光柱":"Loot drop beams"}</b><small>${Be.lang==="zh-TW"?"史詩以上裝備、卡片、寵物蛋與寶箱顯示光柱特效":"Show light beams for Epic+ gear, cards, pet eggs, and chests"}</small></span><input type="checkbox" id="opt-loot-beams-toggle"${window.coffeeLootBeamsEnabled&&!window.coffeeLootBeamsEnabled()?"":" checked"} onchange="window.coffeeSetLootBeamsEnabled&&window.coffeeSetLootBeamsEnabled(this.checked)"></label>`')
 patch_once('mn("sp-version").textContent=`v\u2060\u200b\u200b\u200c\u200b\u200b\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u2060${Z$.date.slice(0,10).replaceAll("-",".")} · ${Z$.commit}`',
-           'mn("sp-version").textContent=`v2.0 · ${Z$.commit}`')
+           'mn("sp-version").textContent=`v2.1 · ${Z$.commit}`')
 # Seeded deterministic ground drops + pickup-gating (gear, cards, eggs, Tab 7 kill overrides).
 patch_once('return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}',
            'return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null,dropEconomy:u.dropEconomy??null,dropOverrides:u.dropOverrides??null}')
