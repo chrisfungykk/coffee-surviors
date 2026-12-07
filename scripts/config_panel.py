@@ -10,7 +10,7 @@ import time
 from aiohttp import web
 from psycopg.types.json import Jsonb
 
-from scripts import environment
+from scripts import debug_controller, environment
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT_DIR = ROOT / 'client'
@@ -238,3 +238,4 @@ def register(app, connect, rules, accepts_origin):
     app.router.add_get('/api/config-panel/state', state)
     app.router.add_post('/api/config-panel/update', update_config)
     app.router.add_post('/api/config-panel/reset', reset_config)
+    debug_controller.register(app, connect, accepts_origin, _require_session, _client_ip)
