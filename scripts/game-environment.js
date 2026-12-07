@@ -47,7 +47,7 @@ if(typeof window!=='undefined'){
 function coffeeBindMarqueeClose(){
   if(typeof document==='undefined')return;
   const btn=document.getElementById('coffee-bulletin-close');
-  if(btn&&!btn.dataset.bound){
+  if(btn&&btn.dataset&&!btn.dataset.bound){
     btn.dataset.bound='1';
     btn.addEventListener('click',()=>coffeeSetMarqueeHidden(true));
   }
@@ -56,49 +56,6 @@ function coffeeBindMarqueeClose(){
 if(typeof document!=='undefined'){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',coffeeBindMarqueeClose,{once:true});
   else coffeeBindMarqueeClose();
-}
-// Latest News (最新消息) language tabs: Chinese by default, English second.
-// Spanish is not offered (user choice 2026-12-07).
-var coffeeNewsLangStorageKey='coffee-news-lang';
-var coffeeNewsLang='zh-TW';
-try{
-  const saved=localStorage.getItem(coffeeNewsLangStorageKey);
-  if(saved==='en'||saved==='zh-TW')coffeeNewsLang=saved;
-}catch{}
-function coffeeNewsChangelog(){
-  return coffeeNewsLang==='en'?hV:pV;
-}
-function coffeeNewsLangTabs(){
-  if(typeof document==='undefined')return;
-  const tabs=document.getElementById('news-tabs');
-  if(!tabs||document.getElementById('coffee-news-lang-tabs'))return;
-  const row=document.createElement('div');
-  row.className='news-tabs';
-  row.id='coffee-news-lang-tabs';
-  row.setAttribute('role','tablist');
-  const langs=[['zh-TW','中文'],['en','English']];
-  for(const [code,label] of langs){
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.setAttribute('role','tab');
-    btn.textContent=label;
-    btn.dataset.newsLang=code;
-    btn.classList.toggle('active',code===coffeeNewsLang);
-    btn.addEventListener('click',()=>{
-      if(coffeeNewsLang===code)return;
-      coffeeNewsLang=code;
-      try{localStorage.setItem(coffeeNewsLangStorageKey,code)}catch{}
-      row.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.newsLang===code));
-      const newsBtn=document.getElementById('news-btn');
-      if(newsBtn)newsBtn.click();
-    });
-    row.appendChild(btn);
-  }
-  tabs.parentNode.insertBefore(row,tabs);
-}
-if(typeof document!=='undefined'){
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',coffeeNewsLangTabs,{once:true});
-  else coffeeNewsLangTabs();
 }
 function coffeeRefresh(){
   if(!coffeeFlight)coffeeFlight=fetch(new URL('api/environment',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)})

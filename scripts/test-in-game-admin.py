@@ -94,23 +94,21 @@ class InGameAdminTests(unittest.TestCase):
                     Path(tmp_path).unlink(missing_ok=True)
                 self.assertEqual(res.returncode, 0, f'{bundle}: {name}: {res.stderr[:500]}')
 
-    def test_news_language_tabs(self):
+    def test_news_follows_game_language_no_lang_tabs(self):
+        # Reverted 2026-12-07: the news popup shows the changelog for the
+        # game language (Be.lang), with no language tabs of its own.
         env = (ROOT / 'scripts' / 'game-environment.js').read_text('utf8')
-        self.assertIn('coffeeNewsChangelog', env)
-        self.assertIn('coffee-news-lang-tabs', env)
-        self.assertIn('coffee-news-lang', env)
-        self.assertIn("['zh-TW','中文']", env)
-        self.assertIn("['en','English']", env)
-        self.assertNotIn('Español', env)
+        self.assertNotIn('coffeeNewsChangelog', env)
+        self.assertNotIn('coffee-news-lang-tabs', env)
+        self.assertNotIn('coffee-news-lang', env)
         import glob
         bundles = glob.glob(str(ROOT / 'client' / 'build' / 'main-*.js'))
         self.assertTrue(bundles, 'no generated main bundle found')
         for bundle in bundles:
             src = Path(bundle).read_text('utf8')
-            self.assertIn('coffeeNewsChangelog()', src)
-            self.assertIn('coffee-news-lang-tabs', src)
-            for label in ('中文', 'English'):
-                self.assertIn(label, src)
+            self.assertIn('Be.lang==="es"?g3:Be.lang==="zh-TW"?pV:hV', src)
+            self.assertNotIn('coffeeNewsChangelog', src)
+            self.assertNotIn('coffee-news-lang-tabs', src)
 
     def test_trigger_mounted_in_lobby_actions_not_fixed_overlay(self):
         js = (ROOT / 'client' / 'in-game-admin.js').read_text('utf8')
