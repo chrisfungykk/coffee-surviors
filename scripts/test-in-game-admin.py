@@ -110,6 +110,55 @@ class InGameAdminTests(unittest.TestCase):
             self.assertNotIn('coffeeNewsChangelog', src)
             self.assertNotIn('coffee-news-lang-tabs', src)
 
+    def test_language_zh_tw_default_english_only(self):
+        # User choice 2026-12-07: default zh-TW, only English besides it;
+        # other languages hidden from the selector.
+        import re
+        shared = (ROOT / 'reference' / 'shared.js').read_text('utf8')
+        qy = re.search(r'QY=\[.*?\]', shared).group(0)
+        self.assertIn('"zh-TW"', qy)
+        self.assertIn('"en"', qy)
+        self.assertNotIn('"es"', qy)
+        self.assertNotIn('"pt-BR"', qy)
+        self.assertNotIn('"ja"', qy)
+        # aD: English stays English, everything else defaults to zh-TW.
+        import tempfile
+        check = (
+            shared[shared.index('function aD(t)'):shared.index('const kA')] +
+            '\nfor (const [input, want] of [["en-US","en"],["en","en"],["zh-HK","zh-TW"],["zh-TW","zh-TW"],["es","zh-TW"],["ja","zh-TW"],["pt-BR","zh-TW"],["","zh-TW"]]) {'
+            ' if (aD(input) !== want) throw new Error("aD(" + input + ")=" + aD(input) + " want " + want); }\n'
+        )
+        with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tmp:
+            tmp.write(check)
+            tmp_path = tmp.name
+        try:
+            res = subprocess.run(['node', tmp_path], capture_output=True, text=True)
+        finally:
+            Path(tmp_path).unlink(missing_ok=True)
+        self.assertEqual(res.returncode, 0, res.stderr[:500])
+        # Saved settings with a hidden language fall back to zh-TW.
+        self.assertIn('if(s.lang!=="zh-TW"&&s.lang!=="en")s.lang="zh-TW"', shared)
+        # Built bundles carry the same restricted list (shared.js ships
+        # in the soul_linker chunk, not the main bundle).
+        import glob
+        chunks = glob.glob(str(ROOT / 'client' / 'build' / '*.js'))
+        self.assertTrue(chunks, 'no generated client chunks found')
+        joined = ''.join(Path(c).read_text('utf8') for c in chunks)
+        self.assertIn('QY=[{id:"zh-TW",name:"繁體中文"},{id:"en",name:"English"}]', joined)
+
+    def test_idle_timeout_removed(self):
+        # User choice 2026-12-07: no 5-minute idle kick in the plaza.
+        main_src = (ROOT / 'reference' / 'main.js').read_text('utf8')
+        self.assertNotIn('Dv=window.setInterval', main_src)
+        self.assertNotIn('XB()<CV', main_src)
+        import glob
+        bundles = glob.glob(str(ROOT / 'client' / 'build' / 'main-*.js'))
+        self.assertTrue(bundles, 'no generated main bundle found')
+        for bundle in bundles:
+            src = Path(bundle).read_text('utf8')
+            self.assertNotIn('Dv=window.setInterval', src)
+            self.assertNotIn('XB()<CV', src)
+
     def test_trigger_mounted_in_lobby_actions_not_fixed_overlay(self):
         js = (ROOT / 'client' / 'in-game-admin.js').read_text('utf8')
         css = (ROOT / 'client' / 'in-game-admin.css').read_text('utf8')
