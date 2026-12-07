@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#8fa8de" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Coffee 1.0" />
+    <meta name="apple-mobile-web-app-title" content="Coffee 2.0" />
     <!-- con credenciales: en staging (contraseña de nginx) el navegador lo pedía sin ella y salía un 401 en la consola -->
     <link rel="manifest" href="app-manifest.json" crossorigin="use-credentials" />
     <!-- Google pide el favicon en un múltiplo de 48 px (el de 192) y mira también /favicon.ico -->
@@ -21,12 +21,12 @@
     
     
     
-    <meta name="local-build" content="7e733d390"><title>Coffee 1.0</title>
+    <meta name="local-build" content="7e733d390"><title>Coffee 2.0</title>
     <!-- vista previa al compartir el enlace (Reddit, Discord, X...): URLs absolutas al dominio final -->
-    <meta name="description" content="Coffee 1.0: a free survival game. Play in your browser, no sign-up: pick a job, survive the hordes and meet other players in Prontera." />
+    <meta name="description" content="Coffee 2.0: a free survival game. Play in your browser, no sign-up: pick a job, survive the hordes and meet other players in Prontera." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Coffee 1.0" />
-    <meta property="og:title" content="Coffee 1.0" />
+    <meta property="og:site_name" content="Coffee 2.0" />
+    <meta property="og:title" content="Coffee 2.0" />
     <meta property="og:description" content="A free survival game in your browser. No sign-up, no ads." />
     <meta property="og:image" content="app-icons/app-ro-512.png" />
     <meta property="og:image:width" content="1200" />
@@ -35,7 +35,7 @@
     <link rel="stylesheet" crossorigin href="./build/main-hOcO6pzu.css">
     <link rel="stylesheet" href="./login-gate.css">
     <script src="./login-gate.js"></script>
-  <style>#coffee-bulletin{position:fixed;inset:0 0 auto;height:26px;overflow:hidden;pointer-events:none;background:#172636ed;color:white;font:15px/26px system-ui;z-index:2147483000}#coffee-bulletin span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin span{animation:none;padding-left:1em}}</style><link rel="stylesheet" href="./training.css"></head>
+  <style>#coffee-bulletin{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));height:26px;display:flex;align-items:center;overflow:hidden;pointer-events:none;background:rgba(23,38,54,.72);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:white;font:15px/26px system-ui;z-index:2147483000;padding-right:env(safe-area-inset-right,0px)}#coffee-bulletin[hidden]{display:none!important}#coffee-bulletin .cb-track{flex:1 1 auto;min-width:0;overflow:hidden;pointer-events:none}#coffee-bulletin .cb-track span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}#coffee-bulletin-close{flex:0 0 auto;pointer-events:auto;width:32px;height:26px;border:none;border-left:1px solid rgba(255,255,255,.18);background:rgba(15,23,42,.6);color:#e2e8f0;font:700 13px/1 system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}#coffee-bulletin-close:hover,#coffee-bulletin-close:focus-visible{background:#334155;color:#fff;outline:none}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin .cb-track span{animation:none;padding-left:1em}}.loot-labels{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}.loot-lbl{position:absolute;left:0;top:0;padding:1px 6px;border-radius:3px;background:rgba(12,16,24,.76);border:1px solid rgba(255,255,255,.3);font:600 11px/1.35 system-ui,-apple-system,sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 1px 4px rgba(0,0,0,.45);will-change:transform}</style><link rel="stylesheet" href="./training.css"><link rel="stylesheet" href="./in-game-admin.css"></head>
   <body>
     <div id="login-gate" role="dialog" aria-modal="true" aria-labelledby="login-gate-title">
       <div class="login-gate-card">
@@ -234,7 +234,7 @@
     </div>
 
     <div id="charselect" class="overlay menu hidden">
-      <div class="brand"><div class="brand-name"><span>Coffee</span> <b>1.0</b></div></div>
+      <div class="brand"><div class="brand-name"><span>Coffee</span> <b>2.0</b></div></div>
       <div class="ro-window select-window">
         <div class="ro-title">Selección de personaje</div>
         <div class="ro-body">
@@ -759,7 +759,7 @@
       <canvas id="sp-parade-fly"></canvas>
       <div class="sp-motes"></div>
       <div class="sp-logo">
-        <div class="sp-logo-name"><span>Coffee</span> <b>1.0</b></div>
+        <div class="sp-logo-name"><span>Coffee</span> <b>2.0</b></div>
         
         <div class="sp-tags"><span class="sp-tag">BETA</span></div>
       </div>
@@ -841,7 +841,7 @@
         </div>
       </div>
       <div class="sp-foot">
-        <p class="sp-legal">Coffee 1.0 es un fan game no oficial y gratuito, sin anuncios ni compras. No está afiliado, patrocinado ni respaldado por Gravity Co., Ltd. ni por Lee Myoung-Jin (studio DTDS). Ragnarok Online y sus personajes, gráficos y músicas son propiedad de sus respectivos dueños. © Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS).</p>
+        <p class="sp-legal">Coffee 2.0 es un fan game no oficial y gratuito, sin anuncios ni compras. No está afiliado, patrocinado ni respaldado por Gravity Co., Ltd. ni por Lee Myoung-Jin (studio DTDS). Ragnarok Online y sus personajes, gráficos y músicas son propiedad de sus respectivos dueños. © Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS).</p>
         <p class="sp-meta"><a href="legal.html" target="_blank" id="sp-legal-link">Aviso legal, normas y privacidad</a> · <a href="credits.html" target="_blank" id="sp-credits-link">Créditos</a></p>
       </div>
     </div>
@@ -861,5 +861,5 @@
     <div id="loading" class="overlay hidden"><div class="loading-ring"></div><div class="loading-text">Cargando assets de Ragnarok…</div></div>
 
     <!--/email_off-->
-  <aside id="coffee-bulletin" aria-live="polite" hidden><span></span></aside></body>
+  <aside id="coffee-bulletin" aria-live="polite" hidden><div class="cb-track"><span></span></div><button type="button" id="coffee-bulletin-close" aria-label="關閉公告走馬燈" title="關閉公告">✕</button></aside><script src="./in-game-admin.js" defer></script></body>
 </html>

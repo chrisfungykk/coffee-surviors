@@ -2152,7 +2152,8 @@
     "bard_lokis_veil": "sounds/bard_lokis_veil.wav",
     "bard_drum": "sounds/bard_drum.wav",
     "bard_siegfried": "sounds/bard_siegfried.wav",
-    "assasin_poisonreact": "sounds/assasin_poisonreact.wav"
+    "assasin_poisonreact": "sounds/assasin_poisonreact.wav",
+    "priest_resurrection": "sounds/priest_resurrection.wav"
   },
   "bgm": {
     "field": "bgm/field.mp3",
@@ -17148,6 +17149,8 @@
     "tex_music_note2": "fxtex/tex_music_note2.png",
     "tex_rune_volcano": "fxtex/tex_rune_volcano.png",
     "tex_rune_deluge": "fxtex/tex_rune_deluge.png",
-    "tex_rune_venom": "fxtex/tex_rune_venom.png"
+    "tex_rune_venom": "fxtex/tex_rune_venom.png",
+    "tex_thunder_center": "fxtex/tex_thunder_center.png",
+    "tex_thunder_pang": "fxtex/tex_thunder_pang.png"
   }
 }
