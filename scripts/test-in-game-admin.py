@@ -35,6 +35,14 @@ class InGameAdminTests(unittest.TestCase):
         self.assertIn('noindex, nofollow', html)
         self.assertIn('Coffee 2.0', html)
         self.assertIn('id="coffee-bulletin-close"', html)
+        self.assertIn('bottom:calc(64px', html)
+        self.assertIn('rgba(23,38,54,.72)', html)
+
+    def test_marquee_auto_hides_after_15s(self):
+        env = (ROOT / 'scripts' / 'game-environment.js').read_text('utf8')
+        self.assertIn('coffeeMarqueeAutoHideTimer', env)
+        self.assertIn('},15000)', env)
+        self.assertIn('coffeeMarqueeAutoHidden', env)
 
     def test_trigger_mounted_in_lobby_actions_not_fixed_overlay(self):
         js = (ROOT / 'client' / 'in-game-admin.js').read_text('utf8')

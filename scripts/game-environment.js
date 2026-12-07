@@ -1,17 +1,33 @@
 // The server publishes revisioned settings. Keep a single fetch in flight.
 var coffeeRules, coffeeStage, coffeeFlight, coffeeRevision, coffeeRunSpawn, coffeeTowerActive, coffeeTowerRewardRules;
 var coffeeMarqueeStorageKey='coffee-marquee-hidden';
+var coffeeMarqueeAutoHidden=false;
+var coffeeMarqueeAutoHideTimer=null;
 function coffeeMarqueeHidden(){
   try{return localStorage.getItem(coffeeMarqueeStorageKey)==='1'}catch{return false}
+}
+function coffeeArmMarqueeAutoHide(){
+  if(coffeeMarqueeAutoHideTimer){clearTimeout(coffeeMarqueeAutoHideTimer);coffeeMarqueeAutoHideTimer=null;}
+  if(typeof document==='undefined')return;
+  const banner=document.getElementById('coffee-bulletin');
+  if(banner&&!banner.hidden){
+    coffeeMarqueeAutoHideTimer=setTimeout(()=>{
+      coffeeMarqueeAutoHideTimer=null;
+      coffeeMarqueeAutoHidden=true;
+      if(banner)banner.hidden=true;
+    },15000);
+  }
 }
 function coffeeSyncMarquee(){
   if(typeof document==='undefined')return;
   const banner=document.getElementById('coffee-bulletin');
   const text=coffeeRules?.marquee||'';
   if(banner){
-    banner.hidden=!text||coffeeMarqueeHidden();
     const span=banner.querySelector('.cb-track span')||banner.firstElementChild;
-    if(span&&span.textContent!==text)span.textContent=text;
+    if(span&&span.textContent!==text){span.textContent=text;coffeeMarqueeAutoHidden=false;}
+    banner.hidden=!text||coffeeMarqueeHidden()||coffeeMarqueeAutoHidden;
+    if(!banner.hidden)coffeeArmMarqueeAutoHide();
+    else if(coffeeMarqueeAutoHideTimer){clearTimeout(coffeeMarqueeAutoHideTimer);coffeeMarqueeAutoHideTimer=null;}
   }
   const toggle=document.getElementById('opt-marquee-toggle');
   if(toggle)toggle.checked=!coffeeMarqueeHidden();
@@ -21,6 +37,7 @@ function coffeeSetMarqueeHidden(hidden){
     if(hidden)localStorage.setItem(coffeeMarqueeStorageKey,'1');
     else localStorage.removeItem(coffeeMarqueeStorageKey);
   }catch{}
+  if(!hidden)coffeeMarqueeAutoHidden=false;
   coffeeSyncMarquee();
 }
 if(typeof window!=='undefined'){
