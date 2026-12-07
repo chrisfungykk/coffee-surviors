@@ -35,6 +35,7 @@ export function configureDungeonRewards(settings){coffeeRules={...coffeeRules,re
 let configuredJobs = new Set();
 export function configureTalents(settings) {
   coffeeConfigure(settings);
+  if (settings.economyRules) coffeeApplyEconomyAndStages(settings);
   settings=coffeeJobSnapshot(settings,coffeeActiveJob);
   configuredJobs = new Set([...Object.keys(settings ?? {}),...Object.keys(settings?.$slots??{}),...Object.keys(settings?.$layout??{})].map(id => It[id]?.job).filter(Boolean));
 }

@@ -1285,16 +1285,39 @@
     sec1.append(g1);
     root.append(sec1);
 
-    const sec2 = makeSection('基礎掉落率 (0 – 1)');
+    const sec2 = makeSection('基礎掉落率', '卡片同寵物蛋嘅基礎掉落機率。下面四個數值係百分比（5 = 每 100 次擊殺大約跌 5 次）。上面嘅倍率會將打怪自然掉落（卡片、寵物蛋、裝備）一齊乘大；第 7 頁逐件設定嘅機率唔受倍率影響。');
+    const tagRow = el('div', 'iga-tags');
+    const multBadge = el('span', 'iga-badge', '掉寶率 ×1.0');
+    const effText = el('span', 'iga-field-meta', '');
+    tagRow.append(multBadge, effText);
+    sec2.append(tagRow);
+    function fmtPct(x){ return String(Math.round(x * 10) / 10); }
+    function updateDropTag(){
+      const mult = draft.dropRateMult != null ? draft.dropRateMult : 1;
+      multBadge.textContent = `掉寶率 ×${fmtPct(mult)}`;
+      multBadge.classList.toggle('online', mult > 1);
+      const parts = [['cardMobRate', '小怪卡片'], ['cardBossRate', '王怪卡片'], ['eggMobRate', '小怪寵物蛋'], ['eggBossRate', '王怪寵物蛋']].map(([k, lbl]) => {
+        const base = draft[k];
+        if (base == null) return `${lbl} 預設`;
+        return `${lbl} ${fmtPct(Math.min(100, base * 100 * mult))}%`;
+      });
+      effText.textContent = `實際：${parts.join(' · ')}`;
+    }
+    sec2.append(makeSliderField({
+      label: '掉寶率倍率', value: draft.dropRateMult != null ? draft.dropRateMult : 1,
+      min: 1, max: 5, step: 0.1, defaultVal: 1,
+      onChange: v => { draft.dropRateMult = v; updateDropTag(); },
+    }).el);
     const g2 = el('div', 'iga-grid-2');
     for (const [k, lbl] of [['cardMobRate', '小怪卡片率'], ['cardBossRate', '王怪卡片率'], ['eggMobRate', '小怪寵物蛋率'], ['eggBossRate', '王怪寵物蛋率']]) {
       g2.append(makeSliderField({
-        label: lbl, value: draft[k] != null ? draft[k] : null,
-        min: 0, max: 1, step: 0.01, nullable: true, defaultVal: null,
-        onChange: v => { if (v === null) draft[k] = null; else draft[k] = v; },
+        label: lbl + ' (%)', value: draft[k] != null ? Math.round(draft[k] * 1000) / 10 : null,
+        min: 0, max: 100, step: 0.1, nullable: true, defaultVal: null,
+        onChange: v => { if (v === null) draft[k] = null; else draft[k] = v / 100; updateDropTag(); },
       }).el);
     }
     sec2.append(g2);
+    updateDropTag();
     root.append(sec2);
 
     const sec3 = makeSection('礦石價格 (orePrices)');

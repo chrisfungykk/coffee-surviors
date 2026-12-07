@@ -42,7 +42,7 @@ def job_environment(settings,job):
 
 def talent_snapshot(settings,job=None):
     if job:settings=job_environment(settings,job)
-    return {**settings['talents'], '$jobSkills':{} if job else settings.get('jobSkills',{}), '$skills': settings.get('skillLibrary',{}), '$slots': settings.get('skillSlots',{}), '$layout': settings.get('treeLayout',{}), '$gradeCounts':settings.get('gradeAffixCounts',{}), '$gear':settings.get('gearLibrary',{}), '$cards':settings.get('cardLibrary',{}), '$monsters':settings.get('monsterLibrary',{}), '$pets':settings.get('petLibrary',{})}
+    return {**settings['talents'], '$jobSkills':{} if job else settings.get('jobSkills',{}), '$skills': settings.get('skillLibrary',{}), '$slots': settings.get('skillSlots',{}), '$layout': settings.get('treeLayout',{}), '$gradeCounts':settings.get('gradeAffixCounts',{}), '$gear':settings.get('gearLibrary',{}), '$cards':settings.get('cardLibrary',{}), '$monsters':settings.get('monsterLibrary',{}), '$pets':settings.get('petLibrary',{}), 'economyRules': settings.get('economyRules',{})}
 
 def builtin_skill(key):
     return key in SKILL_BOOK['skills'] or key.startswith('coffee_deity_') and 'deity.'+key.removeprefix('coffee_deity_') in REWARDS
@@ -266,7 +266,7 @@ def _validate_economy_rules(value):
     if not isinstance(value, dict): raise Invalid('經濟規則格式錯誤')
     int_keys = {'weaponPrice','specResetCost','towerResetCost','petAccCost','jewelCraftKafra','jewelCraftDust'}
     rate_keys = {'cardMobRate','cardBossRate','eggMobRate','eggBossRate'}
-    allowed = int_keys | rate_keys | {'orePrices','qualityWeights'}
+    allowed = int_keys | rate_keys | {'orePrices','qualityWeights','dropRateMult'}
     if set(value) - allowed: raise Invalid('未知的經濟參數')
     for k, v in value.items():
         if v is None: continue
@@ -274,6 +274,8 @@ def _validate_economy_rules(value):
             if type(v) is not int or not 0 <= v <= 1000000: raise Invalid(f'{k} 須為 0-1000000 整數')
         elif k in rate_keys:
             number(v, 0, 1)
+        elif k == 'dropRateMult':
+            number(v, 0, 10)
         elif k == 'orePrices':
             if not isinstance(v, dict) or set(v) - {'984','985','1010','1011'}: raise Invalid('礦石價格鍵錯誤')
             for pv in v.values():

@@ -159,9 +159,20 @@ function coffeeSpawnScript(stage) {
 }
 
 var coffeeBaseEconomy, coffeeBaseStages;
+// Drop-rate multiplier (economyRules.dropRateMult, default x1).
+// DT is the engine's difficulty drop factor: every kill roll multiplies
+// it (cards kl.*c, eggs un()*c, gear ry()*i, with c/i from DT), and the
+// run request mult is DT(difficulty) too, so wrapping DT scales all
+// natural drops on client and server. Output is clamped to [1,20]:
+// run_cap rejects a run mult outside 1..20.
+// un() is the egg base rate (mob 0.1%, boss 1%); the economyRules egg
+// rates were validated but never read, so route them through here.
+var coffeeDropMult=1, coffeeEggMobRate=0.001, coffeeEggBossRate=0.01;
+if(typeof DT==='function'){const coffeeOrigDT=DT;DT=function(a){return Math.min(20,Math.max(1,coffeeOrigDT(a)*coffeeDropMult))};}
+if(typeof un==='function'){const coffeeOrigUn=un;un=function(a){return a?coffeeEggBossRate:coffeeEggMobRate};}
 function coffeeApplyEconomyAndStages(settings){
   if(!coffeeBaseEconomy){
-    coffeeBaseEconomy={orePrices:{...hb},qualities:[...Ue],cardMob:kl.mob,cardBoss:kl.boss};
+    coffeeBaseEconomy={orePrices:{...hb},qualities:[...Ue],cardMob:kl.mob,cardBoss:kl.boss,eggMob:coffeeEggMobRate,eggBoss:coffeeEggBossRate};
   }
   if(!coffeeBaseStages){
     coffeeBaseStages={};
@@ -182,6 +193,9 @@ function coffeeApplyEconomyAndStages(settings){
   }
   kl.mob=eco.cardMobRate??coffeeBaseEconomy.cardMob;
   kl.boss=eco.cardBossRate??coffeeBaseEconomy.cardBoss;
+  coffeeDropMult=eco.dropRateMult!=null?Math.min(10,Math.max(0,eco.dropRateMult)):1;
+  coffeeEggMobRate=eco.eggMobRate??coffeeBaseEconomy.eggMob;
+  coffeeEggBossRate=eco.eggBossRate??coffeeBaseEconomy.eggBoss;
 
   const sRules=settings?.stageRules||{};
   for(const [sid,base] of Object.entries(coffeeBaseStages)){

@@ -172,6 +172,72 @@ class InGameAdminTests(unittest.TestCase):
         self.assertTrue((ROOT / 'client' / 'config-panel.js').is_file())
         self.assertTrue((ROOT / 'scripts' / 'config_panel.py').is_file())
 
+    def test_drop_rate_multiplier(self):
+        # Server validation: economyRules.dropRateMult is accepted 0-10,
+        # rejected outside that range or for non-numbers. environment.py
+        # imports psycopg (absent from the system python), so stub just
+        # the Jsonb name the validator never touches.
+        import importlib.util
+        import sys
+        import types
+        _psycopg = types.ModuleType('psycopg')
+        _psycopg_types = types.ModuleType('psycopg.types')
+        _psycopg_json = types.ModuleType('psycopg.types.json')
+        _psycopg_json.Jsonb = lambda v: v
+        _psycopg.types = _psycopg_types
+        _psycopg_types.json = _psycopg_json
+        sys.modules.setdefault('psycopg', _psycopg)
+        sys.modules.setdefault('psycopg.types', _psycopg_types)
+        sys.modules.setdefault('psycopg.types.json', _psycopg_json)
+        spec = importlib.util.spec_from_file_location(
+            'coffee_environment', ROOT / 'scripts' / 'environment.py')
+        env = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(env)
+        env._validate_economy_rules({'dropRateMult': 1})
+        env._validate_economy_rules({'dropRateMult': 2.5})
+        env._validate_economy_rules({'dropRateMult': 0})
+        env._validate_economy_rules({'cardMobRate': 0.05, 'dropRateMult': 5})
+        for bad in ({'dropRateMult': 11}, {'dropRateMult': -1},
+                    {'dropRateMult': 'x'}, {'dropRateMult': None, 'nope': 1}):
+            with self.assertRaises(env.Invalid, msg=str(bad)):
+                env._validate_economy_rules(bad)
+        # The multiplier must reach the node engine: the talent snapshot
+        # carries economyRules, and configureTalents applies them.
+        snap = env.talent_snapshot({'talents': {}, 'economyRules': {'dropRateMult': 2}})
+        self.assertEqual(snap.get('economyRules'), {'dropRateMult': 2})
+        native_api = (ROOT / 'scripts' / 'native-api.js').read_text('utf8')
+        self.assertIn('if (settings.economyRules) coffeeApplyEconomyAndStages(settings)', native_api)
+        # Engine: DT (the difficulty drop factor behind every kill roll
+        # and the run request mult) is wrapped by the multiplier, clamped
+        # to the 1..20 run_cap range; un() routes the egg base rates,
+        # which the settings previously validated but never read.
+        game_env = (ROOT / 'scripts' / 'game-environment.js').read_text('utf8')
+        self.assertIn('coffeeOrigDT=DT', game_env)
+        self.assertIn("if(typeof DT==='function'){const coffeeOrigDT=DT;DT=function(a){return Math.min(20,Math.max(1,coffeeOrigDT(a)*coffeeDropMult))};}", game_env)
+        self.assertIn('coffeeOrigUn=un', game_env)
+        self.assertIn("if(typeof un==='function'){const coffeeOrigUn=un;un=function(a){return a?coffeeEggBossRate:coffeeEggMobRate};}", game_env)
+        self.assertIn('coffeeDropMult=eco.dropRateMult!=null?Math.min(10,Math.max(0,eco.dropRateMult)):1', game_env)
+        self.assertIn('coffeeEggMobRate=eco.eggMobRate??coffeeBaseEconomy.eggMob', game_env)
+        # Admin UI: a multiplier slider with a live tag, and the four
+        # base rates shown as percent (stored 0-1), not bare 0-1 decimals.
+        js = (ROOT / 'client' / 'in-game-admin.js').read_text('utf8')
+        self.assertIn("label: '掉寶率倍率'", js)
+        self.assertIn('min: 1, max: 5, step: 0.1', js)
+        self.assertIn('掉寶率 ×', js)
+        self.assertIn('實際：', js)
+        self.assertIn("label: lbl + ' (%)'", js)
+        self.assertIn('draft[k] * 100', js)
+        self.assertIn('draft[k] = v / 100', js)
+        self.assertNotIn("makeSection('基礎掉落率 (0 – 1)')", js)
+        # Built bundle carries the wrapper and keeps the Dr declaration
+        # the speed-drop-rates test pins.
+        import glob
+        bundles = glob.glob(str(ROOT / 'client' / 'build' / 'main-*.js'))
+        self.assertTrue(bundles, 'no generated main bundle found')
+        joined = ''.join(Path(b).read_text('utf8') for b in bundles)
+        self.assertIn('coffeeOrigDT', joined)
+        self.assertIn('function Dr(a){return DT(a)}', joined)
+
 
 if __name__ == '__main__':
     unittest.main()
