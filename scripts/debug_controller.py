@@ -304,7 +304,7 @@ def recent_audit(con, limit=30):
     return [dict(r) for r in rows]
 
 
-def register(app, connect, accepts_origin, require_session, client_ip):
+def register(app, connect, accepts_origin, require_session, client_ip, public_origin):
     def _ensure_enabled():
         if not is_enabled():
             raise web.HTTPForbidden(
@@ -355,7 +355,7 @@ def register(app, connect, accepts_origin, require_session, client_ip):
 
     async def mutate_character(request):
         _ensure_enabled()
-        if not accepts_origin(request):
+        if not accepts_origin(request.headers.get('Origin'), request.host, public_origin):
             return web.json_response({'error': 'origin'}, status=403)
         try:
             body = await request.json()

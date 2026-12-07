@@ -737,7 +737,7 @@ def main():
     print(f'Environment patches verified: {len(installed)}',flush=True)
     app=web.Application(client_max_size=8*1024*1024)
     app.on_response_prepare.append(revalidate_client)
-    config_panel.register(app,connect,RULES,accepts_origin)
+    config_panel.register(app,connect,RULES,accepts_origin,PUBLIC_ORIGIN)
     app.router.add_route('*','/api/{action:.*}',api)
     app.router.add_get('/ws',socket)
     app.router.add_get('/ws-run',socket)

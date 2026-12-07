@@ -71,7 +71,7 @@ def _require_session(con, request):
         )
 
 
-def register(app, connect, rules, accepts_origin):
+def register(app, connect, rules, accepts_origin, public_origin):
     async def page(_request):
         resp = web.FileResponse(CLIENT_DIR / 'config.html')
         resp.headers['Cache-Control'] = 'no-cache'
@@ -96,7 +96,7 @@ def register(app, connect, rules, accepts_origin):
         return web.json_response({'unlocked': unlocked})
 
     async def unlock(request):
-        if not accepts_origin(request):
+        if not accepts_origin(request.headers.get('Origin'), request.host, public_origin):
             return web.json_response({'error': 'origin'}, status=403)
         ip = _client_ip(request)
         if _rate_limited(ip):
@@ -157,7 +157,7 @@ def register(app, connect, rules, accepts_origin):
         })
 
     async def update_config(request):
-        if not accepts_origin(request):
+        if not accepts_origin(request.headers.get('Origin'), request.host, public_origin):
             return web.json_response({'error': 'origin'}, status=403)
         try:
             body = await request.json()
@@ -188,7 +188,7 @@ def register(app, connect, rules, accepts_origin):
         return web.json_response({'revision': updated['revision'], 'settings': updated['settings']})
 
     async def reset_config(request):
-        if not accepts_origin(request):
+        if not accepts_origin(request.headers.get('Origin'), request.host, public_origin):
             return web.json_response({'error': 'origin'}, status=403)
         try:
             body = await request.json()
@@ -238,4 +238,4 @@ def register(app, connect, rules, accepts_origin):
     app.router.add_get('/api/config-panel/state', state)
     app.router.add_post('/api/config-panel/update', update_config)
     app.router.add_post('/api/config-panel/reset', reset_config)
-    debug_controller.register(app, connect, accepts_origin, _require_session, _client_ip)
+    debug_controller.register(app, connect, accepts_origin, _require_session, _client_ip, public_origin)
