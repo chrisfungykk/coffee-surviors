@@ -8,8 +8,8 @@ html.login-gate-locked #iga-overlay {
 
 #iga-trigger {
   position: fixed;
-  top: max(8px, env(safe-area-inset-top));
-  left: max(8px, env(safe-area-inset-left));
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
   z-index: 90000;
   display: inline-flex;
   align-items: center;
