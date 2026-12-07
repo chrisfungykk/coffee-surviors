@@ -1651,12 +1651,13 @@
   function mountDOM() {
     if (document.getElementById('iga-trigger')) return;
 
-    // Top-left trigger button
-    triggerBtn = el('button', '');
+    // Bottom HUD bar trigger button (inside #lobby-actions, next to #lobby-options)
+    triggerBtn = el('button', 'ro-btn');
     triggerBtn.id = 'iga-trigger';
     triggerBtn.type = 'button';
+    triggerBtn.setAttribute('aria-label', '管理與除錯面板');
     triggerBtn.title = '開啟遊戲管理與除錯面板';
-    triggerBtn.innerHTML = '<span aria-hidden="true">⚙</span><span class="iga-trigger-label">管理</span>';
+    triggerBtn.innerHTML = '🛠<span class="desktop-only"> 管理</span>';
     triggerBtn.onclick = onTriggerClick;
 
     // 1234 Code Gate modal
@@ -1802,7 +1803,17 @@
     window.addEventListener('keydown', stopKeys, true);
     window.addEventListener('keyup', stopKeys, true);
 
-    document.body.append(triggerBtn, gateEl, overlayEl);
+    const lobbyActions = document.getElementById('lobby-actions');
+    if (lobbyActions) {
+      const lobbyOptions = document.getElementById('lobby-options');
+      if (lobbyOptions && lobbyOptions.parentNode === lobbyActions) {
+        lobbyOptions.insertAdjacentElement('afterend', triggerBtn);
+      } else {
+        lobbyActions.appendChild(triggerBtn);
+      }
+    }
+
+    document.body.append(gateEl, overlayEl);
   }
 
   if (document.readyState === 'loading') {

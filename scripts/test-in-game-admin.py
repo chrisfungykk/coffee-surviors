@@ -34,6 +34,15 @@ class InGameAdminTests(unittest.TestCase):
         self.assertIn('./login-gate.js', html)
         self.assertIn('noindex, nofollow', html)
         self.assertIn('Coffee 2.0', html)
+        self.assertIn('id="coffee-bulletin-close"', html)
+
+    def test_trigger_mounted_in_lobby_actions_not_fixed_overlay(self):
+        js = (ROOT / 'client' / 'in-game-admin.js').read_text('utf8')
+        css = (ROOT / 'client' / 'in-game-admin.css').read_text('utf8')
+        self.assertIn("getElementById('lobby-actions')", js)
+        self.assertIn("el('button', 'ro-btn')", js)
+        self.assertNotIn('document.body.append(triggerBtn', js)
+        self.assertNotIn('#iga-trigger {', css)
 
     def test_config_fallback_still_present(self):
         self.assertTrue((ROOT / 'client' / 'config.html').is_file())
