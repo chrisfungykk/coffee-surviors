@@ -25,3 +25,14 @@ textarea { min-height: 220px; font-family: ui-monospace, monospace; font-size: 0
 .status-bar { margin-top: 10px; color: #38bdf8; min-height: 1.4em; }
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 10px; }
 th, td { border: 1px solid #334155; padding: 6px 8px; text-align: left; }
+.debug-search { display: flex; gap: 8px; margin-bottom: 12px; }
+.debug-search input { flex: 1; }
+.debug-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.debug-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.char-pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+.char-pill { padding: 6px 12px; border-radius: 999px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; cursor: pointer; font-size: 0.85rem; }
+.char-pill.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.checkbox-row input { width: auto; }
+.checkbox-row label { margin: 0; font-weight: 500; }
+.badge.online { background: #166534; color: #dcfce7; }

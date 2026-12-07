@@ -9,7 +9,17 @@ const TABS = [
   { id: 'items', label: '8. 裝備與卡片目錄', keys: ['gearLibrary', 'cardLibrary'] },
   { id: 'creatures', label: '9. 怪物與寵物目錄', keys: ['monsterLibrary', 'petLibrary'] },
   { id: 'economy', label: '10. 經濟與變更紀錄', keys: ['economyRules'] },
+  { id: 'debug', label: '11. 角色除錯控制器', keys: [] },
 ];
+
+const debugState = {
+  meta: null,
+  query: '',
+  accounts: [],
+  selectedAccount: null,
+  selectedCharId: null,
+  audit: [],
+};
 
 let state = null;
 let activeTab = 'global';
@@ -55,6 +65,10 @@ function renderTabContent() {
   const root = $('tab-content');
   root.replaceChildren();
   const tab = TABS.find(t => t.id === activeTab);
+  if (tab.id === 'debug') {
+    renderDebugTab(root);
+    return;
+  }
   const editors = {};
   for (const key of tab.keys) {
     const grp = document.createElement('div');
@@ -203,3 +217,284 @@ $('btn-import').onclick = async () => {
 };
 
 api('session').then(s => { if (s.unlocked) return loadState(); }).catch(() => {});
+
+function tdText(text) {
+  const td = document.createElement('td');
+  td.textContent = text == null ? '' : String(text);
+  return td;
+}
+
+async function ensureDebugLoaded() {
+  if (!debugState.meta) {
+    debugState.meta = await api('debug/meta');
+  }
+  if (!debugState.meta.enabled) return;
+  const [accRes, audRes] = await Promise.all([
+    api('debug/accounts?q=' + encodeURIComponent(debugState.query)),
+    api('debug/audit'),
+  ]);
+  debugState.accounts = accRes.rows || [];
+  debugState.audit = audRes.rows || [];
+}
+
+async function selectDebugAccount(accountId) {
+  const detail = await api('debug/account/' + accountId);
+  debugState.selectedAccount = detail;
+  if (!detail.characters.some(c => c.id === debugState.selectedCharId)) {
+    debugState.selectedCharId = detail.characters[0] ? detail.characters[0].id : null;
+  }
+  renderTabContent();
+}
+
+function renderDebugTab(root) {
+  if (!debugState.meta) {
+    const p = document.createElement('p');
+    p.textContent = '載入角色除錯控制器中…';
+    root.append(p);
+    ensureDebugLoaded()
+      .then(() => { if (activeTab === 'debug') renderTabContent(); })
+      .catch(err => setStatus('載入除錯控制器失敗：' + err.message));
+    return;
+  }
+  if (!debugState.meta.enabled) {
+    const p = document.createElement('p');
+    p.className = 'error';
+    p.textContent = '此伺服器的角色除錯控制器已停用（COFFEE_DEBUG_CONTROLLER=0）。';
+    root.append(p);
+    return;
+  }
+
+  const searchForm = document.createElement('form');
+  searchForm.className = 'debug-search';
+  const qInput = document.createElement('input');
+  qInput.placeholder = '搜尋帳號名稱或角色名稱（留空顯示最近 25 筆）';
+  qInput.value = debugState.query;
+  const qBtn = document.createElement('button');
+  qBtn.type = 'submit';
+  qBtn.className = 'btn primary';
+  qBtn.textContent = '搜尋';
+  searchForm.onsubmit = async e => {
+    e.preventDefault();
+    debugState.query = qInput.value.trim();
+    try {
+      const accRes = await api('debug/accounts?q=' + encodeURIComponent(debugState.query));
+      debugState.accounts = accRes.rows || [];
+      renderTabContent();
+    } catch (err) {
+      setStatus('搜尋失敗：' + err.message);
+    }
+  };
+  searchForm.append(qInput, qBtn);
+  root.append(searchForm);
+
+  const accTbl = document.createElement('table');
+  accTbl.innerHTML = '<thead><tr><th>ID</th><th>帳號</th><th>狀態</th><th>角色</th><th>操作</th></tr></thead><tbody></tbody>';
+  const accBody = accTbl.querySelector('tbody');
+  for (const a of debugState.accounts) {
+    const tr = document.createElement('tr');
+    tr.append(tdText(a.id), tdText(a.name));
+    const stTd = document.createElement('td');
+    const badge = document.createElement('span');
+    badge.className = 'badge' + (a.online ? ' online' : '');
+    badge.textContent = a.online ? '在線' : '離線';
+    stTd.append(badge);
+    tr.append(stTd);
+    const charSummary = (a.characters || []).map(c => `${c.name || c.id} (${c.job} Lv.${c.level})`).join('、') || '無角色';
+    tr.append(tdText(charSummary));
+    const actTd = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn';
+    btn.textContent = '檢視';
+    btn.onclick = () => selectDebugAccount(a.id).catch(err => setStatus('載入帳號失敗：' + err.message));
+    actTd.append(btn);
+    tr.append(actTd);
+    accBody.append(tr);
+  }
+  root.append(accTbl);
+
+  if (debugState.selectedAccount) {
+    const acc = debugState.selectedAccount;
+    const h = document.createElement('h3');
+    h.textContent = `帳號：${acc.name} (#${acc.id}, rev ${acc.rev})`;
+    root.append(h);
+
+    if (!acc.characters.length) {
+      const empty = document.createElement('p');
+      empty.textContent = '此帳號尚無角色。';
+      root.append(empty);
+    } else {
+      const pills = document.createElement('div');
+      pills.className = 'char-pills';
+      for (const c of acc.characters) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'char-pill' + (c.id === debugState.selectedCharId ? ' active' : '');
+        pill.textContent = `${c.name || c.id} (${c.job} Lv.${c.level} / JLv.${c.jobLevel})`;
+        pill.onclick = () => { debugState.selectedCharId = c.id; renderTabContent(); };
+        pills.append(pill);
+      }
+      root.append(pills);
+
+      const ch = acc.characters.find(c => c.id === debugState.selectedCharId) || acc.characters[0];
+      const grid = document.createElement('div');
+      grid.className = 'debug-grid';
+
+      const jobWrap = document.createElement('div');
+      const jobLbl = document.createElement('label');
+      jobLbl.textContent = '職業 (job)';
+      const jobSel = document.createElement('select');
+      for (const j of debugState.meta.jobs) {
+        const opt = document.createElement('option');
+        opt.value = j.id;
+        opt.textContent = `${j.name} (${j.id})`;
+        if (j.id === ch.job) opt.selected = true;
+        jobSel.append(opt);
+      }
+      jobWrap.append(jobLbl, jobSel);
+
+      const specWrap = document.createElement('div');
+      const specLbl = document.createElement('label');
+      specLbl.textContent = '流派 (spec)';
+      const specSel = document.createElement('select');
+      for (const [val, label] of [['', '未選擇 (null)'], ['0', '0'], ['1', '1'], ['2', '2']]) {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = label;
+        if ((ch.spec == null && val === '') || String(ch.spec) === val) opt.selected = true;
+        specSel.append(opt);
+      }
+      specWrap.append(specLbl, specSel);
+
+      const makeNumField = (label, value, min, max) => {
+        const wrap = document.createElement('div');
+        const lbl = document.createElement('label');
+        lbl.textContent = label;
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.min = String(min);
+        inp.max = String(max);
+        inp.value = String(value ?? min);
+        wrap.append(lbl, inp);
+        return { wrap, inp };
+      };
+
+      const lvl = makeNumField('等級 (level, 1-99)', ch.level, 1, 99);
+      const jlvl = makeNumField('職業等級 (jobLevel, 1-50)', ch.jobLevel, 1, 50);
+      const exp = makeNumField('經驗 (exp)', ch.exp, 0, 1000000000);
+      const jexp = makeNumField('職業經驗 (jobExp)', ch.jobExp, 0, 1000000000);
+      grid.append(jobWrap, specWrap, lvl.wrap, jlvl.wrap, exp.wrap, jexp.wrap);
+      root.append(grid);
+
+      const statsGrid = document.createElement('div');
+      statsGrid.className = 'debug-stats-grid';
+      const statInputs = {};
+      for (const sk of debugState.meta.statKeys) {
+        const f = makeNumField(sk.toUpperCase(), (ch.stats || {})[sk] ?? 1, 1, 99);
+        statInputs[sk] = f.inp;
+        statsGrid.append(f.wrap);
+      }
+      root.append(statsGrid);
+
+      const clearRow = document.createElement('div');
+      clearRow.className = 'checkbox-row';
+      const clearChk = document.createElement('input');
+      clearChk.type = 'checkbox';
+      clearChk.id = 'debug-clear-talents';
+      const clearLbl = document.createElement('label');
+      clearLbl.htmlFor = 'debug-clear-talents';
+      clearLbl.textContent = `清空天賦 (目前節點數：${ch.talentsCount ?? 0}；切換職業或流派時會自動勾選)`;
+      clearRow.append(clearChk, clearLbl);
+      root.append(clearRow);
+
+      const onJobOrSpecChange = () => {
+        const specVal = specSel.value === '' ? null : Number(specSel.value);
+        if (jobSel.value !== ch.job || specVal !== (ch.spec ?? null)) {
+          clearChk.checked = true;
+        }
+      };
+      jobSel.onchange = onJobOrSpecChange;
+      specSel.onchange = onJobOrSpecChange;
+
+      const noteGrp = document.createElement('div');
+      noteGrp.className = 'field-group';
+      const noteLbl = document.createElement('label');
+      noteLbl.textContent = '變更備註 (選填)';
+      const noteInp = document.createElement('input');
+      noteInp.maxLength = 200;
+      noteInp.placeholder = '例如：測試巫師流派 0 技能傷害';
+      noteGrp.append(noteLbl, noteInp);
+      root.append(noteGrp);
+
+      const actions = document.createElement('div');
+      actions.className = 'topbar-actions';
+      const applyBtn = document.createElement('button');
+      applyBtn.type = 'button';
+      applyBtn.className = 'btn primary';
+      applyBtn.textContent = '套用角色變更';
+      applyBtn.onclick = async () => {
+        try {
+          const stats = {};
+          for (const sk of debugState.meta.statKeys) stats[sk] = parseInt(statInputs[sk].value, 10);
+          const changes = {
+            job: jobSel.value,
+            spec: specSel.value === '' ? null : parseInt(specSel.value, 10),
+            level: parseInt(lvl.inp.value, 10),
+            jobLevel: parseInt(jlvl.inp.value, 10),
+            exp: parseInt(exp.inp.value, 10),
+            jobExp: parseInt(jexp.inp.value, 10),
+            stats,
+            clearTalents: clearChk.checked,
+          };
+          const res = await api('debug/character', {
+            method: 'POST',
+            body: JSON.stringify({
+              accountId: acc.id,
+              rev: acc.rev,
+              characterId: ch.id,
+              changes,
+              note: noteInp.value.trim(),
+            }),
+          });
+          acc.rev = res.rev;
+          const idx = acc.characters.findIndex(x => x.id === ch.id);
+          if (idx >= 0) acc.characters[idx] = res.character;
+          const audRes = await api('debug/audit');
+          debugState.audit = audRes.rows || [];
+          renderTabContent();
+          setStatus(`已更新角色 ${ch.name || ch.id}（rev ${res.rev}）；若玩家在線請重新整理頁面。`);
+        } catch (err) {
+          setStatus('套用失敗：' + err.message);
+        }
+      };
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn';
+      reloadBtn.textContent = '重新載入帳號';
+      reloadBtn.onclick = () => selectDebugAccount(acc.id).catch(err => setStatus('重新載入失敗：' + err.message));
+      actions.append(applyBtn, reloadBtn);
+      root.append(actions);
+    }
+  }
+
+  const ah = document.createElement('h3');
+  ah.textContent = '最近角色除錯紀錄';
+  const atbl = document.createElement('table');
+  atbl.innerHTML = '<thead><tr><th>時間</th><th>帳號</th><th>角色 ID</th><th>IP</th><th>變更後狀態</th><th>備註</th></tr></thead><tbody></tbody>';
+  const abody = atbl.querySelector('tbody');
+  for (const r of debugState.audit) {
+    const tr = document.createElement('tr');
+    const after = r.after_state || {};
+    const summary = `${after.job || '?'} spec=${after.spec ?? 'null'} Lv.${after.level ?? '?'}/${after.jobLevel ?? '?'} T=${after.talentsCount ?? 0}`;
+    tr.append(
+      tdText(r.changed_at),
+      tdText(`${r.account_name || '?'} (#${r.account_id})`),
+      tdText(r.character_id),
+      tdText(r.ip),
+      tdText(summary),
+      tdText(r.note || ''),
+    );
+    abody.append(tr);
+  }
+  root.append(ah, atbl);
+}
