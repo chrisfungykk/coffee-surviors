@@ -99,6 +99,9 @@ class InGameAdminTests(unittest.TestCase):
         self.assertIn('coffeeNewsChangelog', env)
         self.assertIn('coffee-news-lang-tabs', env)
         self.assertIn('coffee-news-lang', env)
+        self.assertIn("['zh-TW','中文']", env)
+        self.assertIn("['en','English']", env)
+        self.assertNotIn('Español', env)
         import glob
         bundles = glob.glob(str(ROOT / 'client' / 'build' / 'main-*.js'))
         self.assertTrue(bundles, 'no generated main bundle found')
@@ -106,7 +109,7 @@ class InGameAdminTests(unittest.TestCase):
             src = Path(bundle).read_text('utf8')
             self.assertIn('coffeeNewsChangelog()', src)
             self.assertIn('coffee-news-lang-tabs', src)
-            for label in ('中文', 'English', 'Español'):
+            for label in ('中文', 'English'):
                 self.assertIn(label, src)
 
     def test_trigger_mounted_in_lobby_actions_not_fixed_overlay(self):

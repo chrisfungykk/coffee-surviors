@@ -57,16 +57,16 @@ if(typeof document!=='undefined'){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',coffeeBindMarqueeClose,{once:true});
   else coffeeBindMarqueeClose();
 }
-// Latest News (最新消息) language tabs: Chinese by default, English second,
-// Spanish also available — no language is hidden behind device detection.
+// Latest News (最新消息) language tabs: Chinese by default, English second.
+// Spanish is not offered (user choice 2026-12-07).
 var coffeeNewsLangStorageKey='coffee-news-lang';
 var coffeeNewsLang='zh-TW';
 try{
   const saved=localStorage.getItem(coffeeNewsLangStorageKey);
-  if(saved==='en'||saved==='es'||saved==='zh-TW')coffeeNewsLang=saved;
+  if(saved==='en'||saved==='zh-TW')coffeeNewsLang=saved;
 }catch{}
 function coffeeNewsChangelog(){
-  return coffeeNewsLang==='es'?g3:coffeeNewsLang==='en'?hV:pV;
+  return coffeeNewsLang==='en'?hV:pV;
 }
 function coffeeNewsLangTabs(){
   if(typeof document==='undefined')return;
@@ -76,7 +76,7 @@ function coffeeNewsLangTabs(){
   row.className='news-tabs';
   row.id='coffee-news-lang-tabs';
   row.setAttribute('role','tablist');
-  const langs=[['zh-TW','中文'],['en','English'],['es','Español']];
+  const langs=[['zh-TW','中文'],['en','English']];
   for(const [code,label] of langs){
     const btn=document.createElement('button');
     btn.type='button';
