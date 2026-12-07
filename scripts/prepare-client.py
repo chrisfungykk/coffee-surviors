@@ -216,7 +216,12 @@ source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
            'function D0(){return coffeeWikiEntries()}')
-v2_ui_news_zh = """## Coffee 2.1 完整更新日誌 — 2026 年 12 月 7 日
+v2_ui_news_zh = """## Coffee 2.2 完整更新日誌 — 2026 年 12 月 8 日
+
+### 版本 2.2
+- [調整] **單人遠征全部有速度選項：** 單人遠征（包括 Tier 3：吉芬、哥布林營地／王座、金字塔、古城巴風特聖域）出發前可以揀 x1／x2／x3 速度；組隊、劇情關卡同 MVP 競技場維持 x1。x2／x3 唔會扣減掉落率。
+- [調整] **掉寶光柱停留 10 秒：** 史詩以上裝備、卡片、寵物蛋同寶箱嘅光柱由約 3 秒加長到 10 秒，方便搵返未執嘅掉落；執到嗰陣光柱即刻消失。
+- [修正] **Tier 3 掉落品階回復正常：** 修正 Tier 3 關卡全部掉神話裝嘅問題（原版設定），而家按正常權重出品階；高難度 Tier 3 仍有少量神話機會，MVP Boss 保持史詩起跳。
 
 ### 版本 2.1
 - [新增] **精準掉落系統：** 地下顯示就係你會收到嘅嘢——開場派一個每場專用 seed，打怪嗰陣即刻 roll 定跌邊件、咩品階，地下直接顯示真物品、真品質同對應顏色光柱；埋單嗰陣 server 用同一個 seed 計返同一件，100% 一致。
@@ -265,7 +270,12 @@ v2_ui_news_zh = """## Coffee 2.1 完整更新日誌 — 2026 年 12 月 7 日
 - [修正] **設定面板解鎖修正：** 修正跨來源驗證導致 /config 無法解鎖的問題。
 
 """
-v2_ui_news_en = """## Coffee 2.1 Full Changelog — December 7, 2026
+v2_ui_news_en = """## Coffee 2.2 Full Changelog — December 8, 2026
+
+### Version 2.2
+- [Change] **Speed option for all solo expeditions:** Solo expeditions (including Tier 3: Geffen, Goblin Camp / Throne, Pyramid, Glast Heim Sanctum) now offer x1 / x2 / x3 speed before starting; parties, story stages, and the MVP arena stay at x1. x2 / x3 does not reduce drop rates.
+- [Change] **Loot beams last 10 seconds:** Beams for Epic+ gear, cards, pet eggs, and chests now last 10 seconds (was about 3), so uncollected drops stay easy to find; the beam disappears immediately when picked up.
+- [Fix] **Tier 3 drop quality back to normal:** Fixed Tier 3 stages dropping only Mythic gear (an upstream design); quality now follows the normal weights, with a small Mythic chance on high-difficulty Tier 3 and an Epic floor for MVP bosses.
 
 ### Version 2.1
 - [New] **Accurate drop system:** What you see on the ground is what you get — each run gets a unique seed, the drop (item and quality) is rolled the moment the monster dies, and the ground shows the real item, real quality, and matching beam color; at settlement the server recomputes the same item from the same seed, 100% identical.
@@ -579,7 +589,7 @@ patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a)
 patch_once('rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")',
            'rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")+`<label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"顯示公告走馬燈":"Show announcement marquee"}</b><small>${Be.lang==="zh-TW"?"底部半透明公告列（15 秒後自動消失，關閉後可在此重新開啟）":"Bottom translucent announcement banner (auto-hides after 15 s; re-enable anytime)"}</small></span><input type="checkbox" id="opt-marquee-toggle"${window.coffeeMarqueeHidden&&window.coffeeMarqueeHidden()?"":" checked"} onchange="window.coffeeSetMarqueeHidden&&window.coffeeSetMarqueeHidden(!this.checked)"></label><label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"掉落光柱":"Loot drop beams"}</b><small>${Be.lang==="zh-TW"?"史詩以上裝備、卡片、寵物蛋與寶箱顯示光柱特效":"Show light beams for Epic+ gear, cards, pet eggs, and chests"}</small></span><input type="checkbox" id="opt-loot-beams-toggle"${window.coffeeLootBeamsEnabled&&!window.coffeeLootBeamsEnabled()?"":" checked"} onchange="window.coffeeSetLootBeamsEnabled&&window.coffeeSetLootBeamsEnabled(this.checked)"></label>`')
 patch_once('mn("sp-version").textContent=`v\u2060\u200b\u200b\u200c\u200b\u200b\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u2060${Z$.date.slice(0,10).replaceAll("-",".")} · ${Z$.commit}`',
-           'mn("sp-version").textContent=`v2.1 · ${Z$.commit}`')
+           'mn("sp-version").textContent=`v2.2 · ${Z$.commit}`')
 # Seeded deterministic ground drops + pickup-gating (gear, cards, eggs, Tab 7 kill overrides).
 patch_once('return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}',
            'return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null,dropEconomy:u.dropEconomy??null,dropOverrides:u.dropOverrides??null}')
