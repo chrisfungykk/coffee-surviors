@@ -7,6 +7,7 @@ function coffeeRefresh(){
       const {settings,revision,talentVersions}=await response.json();
       if(revision!==coffeeRevision&&!coffeeTowerActive&&!W&&!coffeeTraining){
         coffeeConfigure({...settings.talents,$jobSkills:settings.jobSkills,$skills:settings.skillLibrary,$slots:settings.skillSlots,$layout:settings.treeLayout,$gradeCounts:settings.gradeAffixCounts,$gear:settings.gearLibrary,$cards:settings.cardLibrary,$monsters:settings.monsterLibrary,$pets:settings.petLibrary});
+        coffeeApplyEconomyAndStages(settings);
         coffeeRevision=revision;
         window.dispatchEvent(new Event("ro-save-replaced"));
       }
@@ -102,4 +103,46 @@ function coffeeSpawnScript(stage) {
   const base=pt[stage], extra=coffeeRunSpawn?.stage===stage ? coffeeRunSpawn.ids : coffeeRules?.stageMonsters?.[stage];
   if (!extra?.length) return base;
   return {...base,coffeeExtra:extra,waves:base.waves.map(w=>({...w,pool:[...new Set([...w.pool,...extra])]}))};
+}
+
+var coffeeBaseEconomy, coffeeBaseStages;
+function coffeeApplyEconomyAndStages(settings){
+  if(!coffeeBaseEconomy){
+    coffeeBaseEconomy={orePrices:{...hb},qualities:[...Ue],cardMob:kl.mob,cardBoss:kl.boss};
+  }
+  if(!coffeeBaseStages){
+    coffeeBaseStages={};
+    for(const [sid,st] of Object.entries(pt)){
+      coffeeBaseStages[sid]={jobCap:st.jobCap,jobExp:st.jobExp,mobHp:st.mobHp,mobDmg:st.mobDmg};
+    }
+    for(const entry of We){
+      coffeeBaseStages[entry.id]={...(coffeeBaseStages[entry.id]||{}),gsMin:entry.gsMin,jobLvMin:entry.jobLvMin};
+    }
+  }
+  const eco=settings?.economyRules||{};
+  Object.assign(hb,coffeeBaseEconomy.orePrices);
+  if(eco.orePrices){for(const [k,v] of Object.entries(eco.orePrices))if(v!=null)hb[k]=v;}
+  if(Array.isArray(eco.qualityWeights)&&eco.qualityWeights.length===6){
+    for(let i=0;i<6;i++)Ue[i]=eco.qualityWeights[i];
+  }else{
+    for(let i=0;i<6;i++)Ue[i]=coffeeBaseEconomy.qualities[i];
+  }
+  kl.mob=eco.cardMobRate??coffeeBaseEconomy.cardMob;
+  kl.boss=eco.cardBossRate??coffeeBaseEconomy.cardBoss;
+
+  const sRules=settings?.stageRules||{};
+  for(const [sid,base] of Object.entries(coffeeBaseStages)){
+    const ov=sRules[sid]||{};
+    if(pt[sid]){
+      if(base.jobCap!==undefined||ov.jobCap!=null)pt[sid].jobCap=ov.jobCap??base.jobCap;
+      if(base.jobExp!==undefined||ov.jobExp!=null)pt[sid].jobExp=ov.jobExp??base.jobExp;
+      if(base.mobHp!==undefined||ov.mobHp!=null)pt[sid].mobHp=ov.mobHp??base.mobHp;
+      if(base.mobDmg!==undefined||ov.mobDmg!=null)pt[sid].mobDmg=ov.mobDmg??base.mobDmg;
+    }
+    const wEntry=We.find(w=>w.id===sid);
+    if(wEntry){
+      if(base.gsMin!==undefined||ov.gsMin!=null)wEntry.gsMin=ov.gsMin??base.gsMin;
+      if(base.jobLvMin!==undefined||ov.jobLvMin!=null)wEntry.jobLvMin=ov.jobLvMin??base.jobLvMin;
+    }
+  }
 }

@@ -144,3 +144,21 @@ CREATE TABLE IF NOT EXISTS localro.trade_history (
  traded_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS trade_history_by_party ON localro.trade_history(party_a, party_b, traded_at);
+
+CREATE TABLE IF NOT EXISTS localro.config_gate_sessions (
+ digest text PRIMARY KEY,
+ expires timestamptz NOT NULL,
+ ip text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS localro.config_audit (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ revision integer NOT NULL,
+ ip text NOT NULL,
+ changed_keys jsonb NOT NULL,
+ before_slice jsonb NOT NULL,
+ after_slice jsonb NOT NULL,
+ note text NOT NULL DEFAULT '',
+ changed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS config_audit_recent ON localro.config_audit(id DESC);

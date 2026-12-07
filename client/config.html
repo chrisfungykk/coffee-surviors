@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Coffee 2.0 遊戲參數設定後台</title>
+  <link rel="stylesheet" href="/config-assets/config-panel.css">
+</head>
+<body>
+  <main id="gate" class="card gate-card">
+    <h1>Coffee 2.0 遊戲參數設定後台</h1>
+    <p class="notice">提醒：此面板使用公開通行碼 1234（與遊戲登入相同），僅調整全服遊戲數值與規則，不包含玩家帳號或派發權限。</p>
+    <form id="unlock-form">
+      <label for="code-input">通行碼</label>
+      <input id="code-input" type="password" autocomplete="off" placeholder="請輸入通行碼" required>
+      <button type="submit" class="btn primary">解鎖設定面板</button>
+      <p id="gate-error" class="error" role="alert"></p>
+    </form>
+  </main>
+
+  <section id="workspace" class="workspace" hidden>
+    <header class="topbar">
+      <div>
+        <h1>Coffee 2.0 遊戲參數設定</h1>
+        <span id="rev-badge" class="badge">Revision: -</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-export" class="btn">匯出 JSON</button>
+        <button id="btn-import" class="btn">匯入 JSON</button>
+        <button id="btn-reset-all" class="btn danger">恢復全服預設值</button>
+        <button id="btn-logout" class="btn">登出</button>
+      </div>
+    </header>
+    <nav id="tabs" class="tabs"></nav>
+    <div id="tab-content" class="card tab-content"></div>
+    <p id="status-bar" class="status-bar" role="status"></p>
+  </section>
+
+  <script src="/config-assets/config-panel.js" defer></script>
+</body>
+</html>

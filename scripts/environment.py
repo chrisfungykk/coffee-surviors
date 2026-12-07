@@ -23,7 +23,7 @@ TALENT_NODES = json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['n
 JOBS = {job['id']: job for job in json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['jobs']}
 REWARDS = json.loads((PATCHES.parent/'admin/rewards.json').read_bytes())
 SKILL_BOOK = json.loads((PATCHES.parent/'admin/skill-library.json').read_bytes())
-DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'jobSkills': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': ''}
+DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'jobSkills': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': '', 'economyRules': {}, 'stageRules': {}}
 
 class Invalid(ValueError):
     pass
@@ -155,7 +155,148 @@ def resource_rule(group,key,rule):
         for weight in v.values():number(weight,0.001,100000)
 
 ENGINE_OVERRIDES = {'jobs','talents','jobSkills','skillLibrary','skillSlots','treeLayout','rewardRules','equipmentRates','drops','cardRates','gradeAffixCounts'}
-EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine'} | ENGINE_OVERRIDES
+EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine','economyRules','stageRules'} | ENGINE_OVERRIDES
+
+def _validate_talents(value):
+    if not isinstance(value, dict): raise Invalid('天賦設定格式錯誤')
+    for nid, rule in value.items():
+        if not isinstance(nid, str): raise Invalid('天賦節點 ID 錯誤')
+        if rule is None: continue
+        if not isinstance(rule, dict): raise Invalid('天賦規則格式錯誤')
+        if 'maxRank' in rule and (type(rule['maxRank']) is not int or not 1 <= rule['maxRank'] <= 50):
+            raise Invalid('maxRank 須為 1-50 整數')
+        if 'points' in rule and (type(rule['points']) is not int or not 0 <= rule['points'] <= 50):
+            raise Invalid('points 須為 0-50 整數')
+        if 'requires' in rule:
+            reqs = rule['requires']
+            if not isinstance(reqs, list) or len(reqs) > 2: raise Invalid('requires 最多 2 項')
+            for r in reqs:
+                if not isinstance(r, dict) or not isinstance(r.get('id'), str) or type(r.get('rank')) is not int or r['rank'] < 1:
+                    raise Invalid('requires 格式錯誤')
+        if 'values' in rule:
+            vals = rule['values']
+            if not isinstance(vals, dict): raise Invalid('values 格式錯誤')
+            for v in vals.values(): number(v, -10000, 10000)
+
+def _validate_skill_library(value):
+    if not isinstance(value, dict): raise Invalid('技能庫格式錯誤')
+    for sid, rule in value.items():
+        if not isinstance(sid, str): raise Invalid('技能 ID 錯誤')
+        if rule is None: continue
+        if not isinstance(rule, dict): raise Invalid('技能規則格式錯誤')
+        if 'name' in rule and (not isinstance(rule['name'], str) or len(rule['name']) > 80): raise Invalid('技能名稱上限 80 字')
+        if 'description' in rule and (not isinstance(rule['description'], str) or len(rule['description']) > 1200): raise Invalid('技能說明上限 1200 字')
+        if 'cooldown' in rule: number(rule['cooldown'], 0.05, 600)
+        if 'castTime' in rule: number(rule['castTime'], 0, 60)
+        if 'damage' in rule: number(rule['damage'], 0, 100)
+        if 'passivePower' in rule: number(rule['passivePower'], 0, 100)
+        if 'radius' in rule: number(rule['radius'], 10, 2000)
+        if 'interval' in rule: number(rule['interval'], 0.05, 30)
+
+def _validate_skill_slots(value):
+    if not isinstance(value, dict): raise Invalid('技能槽格式錯誤')
+    for nid, target in value.items():
+        if not isinstance(nid, str): raise Invalid('技能槽節點錯誤')
+        if target is not None and not isinstance(target, str): raise Invalid('技能槽目標須為字串')
+
+def _validate_tree_layout(value):
+    if not isinstance(value, dict): raise Invalid('天賦版面格式錯誤')
+    for nid, rule in value.items():
+        if not isinstance(nid, str): raise Invalid('版面節點錯誤')
+        if rule is None: continue
+        if not isinstance(rule, dict): raise Invalid('版面規則格式錯誤')
+        for k, hi in (('row', 12), ('tier', 12), ('col', 6), ('points', 50)):
+            if k in rule and (type(rule[k]) is not int or not 0 <= rule[k] <= hi):
+                raise Invalid(f'{k} 超出範圍')
+
+def _validate_reward_rules(value, rules):
+    if not isinstance(value, dict): raise Invalid('獎勵規則格式錯誤')
+    for scope, entries in value.items():
+        if scope != '*' and scope not in rules['stages']: raise Invalid('獎勵套用關卡不存在')
+        if entries is None: continue
+        if not isinstance(entries, dict): raise Invalid('獎勵條目格式錯誤')
+        for rkey, fields in entries.items():
+            if fields is None: continue
+            if not isinstance(fields, dict): raise Invalid('獎勵欄位格式錯誤')
+            spec = REWARDS.get(rkey, {}).get('fields', {})
+            for fname, fval in fields.items():
+                if fname in spec:
+                    fspec = spec[fname]
+                    if fspec.get('integer') and type(fval) is not int: raise Invalid(f'{rkey}.{fname} 須為整數')
+                    number(fval, fspec['min'], fspec['max'])
+                else:
+                    number(fval, -100000, 100000)
+            if 'low' in fields and 'high' in fields and fields['low'] > fields['high']:
+                raise Invalid('low 不可大於 high')
+
+def _validate_drops(value, rules):
+    if not isinstance(value, dict): raise Invalid('掉落設定格式錯誤')
+    for iid, rule in value.items():
+        if str(iid) not in rules['items']: raise Invalid('裝備不存在')
+        if rule is None: continue
+        if not isinstance(rule, dict) or rule.get('scope') not in ('run', 'kill'): raise Invalid('掉落範圍須為 run 或 kill')
+        number(rule.get('rate'), 0, 100)
+        if 'quality' in rule and (type(rule['quality']) is not int or not 0 <= rule['quality'] <= 5):
+            raise Invalid('品級須為 0-5 整數')
+
+def _validate_card_rates(value, rules):
+    if not isinstance(value, dict): raise Invalid('卡片掉落設定格式錯誤')
+    card_ids = set(map(str, rules['cardIds']))
+    for cid, rule in value.items():
+        if str(cid) not in card_ids: raise Invalid('卡片不存在')
+        if rule is None: continue
+        if not isinstance(rule, dict) or rule.get('scope') not in ('run', 'kill'): raise Invalid('卡片掉落範圍須為 run 或 kill')
+        number(rule.get('rate'), 0, 100)
+
+def _validate_equipment_rates(value, rules):
+    if not isinstance(value, dict): raise Invalid('裝備細項掉落格式錯誤')
+    for iid, sources in value.items():
+        if str(iid) not in rules['items']: raise Invalid('裝備不存在')
+        if sources is None: continue
+        if not isinstance(sources, dict): raise Invalid('掉落來源格式錯誤')
+        for src, grades in sources.items():
+            if src != '@run' and src not in rules['monsters']: raise Invalid('掉落來源怪物不存在')
+            if grades is None: continue
+            if not isinstance(grades, dict): raise Invalid('品級機率格式錯誤')
+            for g, rate in grades.items():
+                if g not in {'0','1','2','3','4','5'}: raise Invalid('品級鍵錯誤')
+                if rate is not None: number(rate, 0, 100)
+
+def _validate_economy_rules(value):
+    if not isinstance(value, dict): raise Invalid('經濟規則格式錯誤')
+    int_keys = {'weaponPrice','specResetCost','towerResetCost','petAccCost','jewelCraftKafra','jewelCraftDust'}
+    rate_keys = {'cardMobRate','cardBossRate','eggMobRate','eggBossRate'}
+    allowed = int_keys | rate_keys | {'orePrices','qualityWeights'}
+    if set(value) - allowed: raise Invalid('未知的經濟參數')
+    for k, v in value.items():
+        if v is None: continue
+        if k in int_keys:
+            if type(v) is not int or not 0 <= v <= 1000000: raise Invalid(f'{k} 須為 0-1000000 整數')
+        elif k in rate_keys:
+            number(v, 0, 1)
+        elif k == 'orePrices':
+            if not isinstance(v, dict) or set(v) - {'984','985','1010','1011'}: raise Invalid('礦石價格鍵錯誤')
+            for pv in v.values():
+                if pv is not None and (type(pv) is not int or not 0 <= pv <= 1000000): raise Invalid('礦石價格須為整數')
+        elif k == 'qualityWeights':
+            if not isinstance(v, list) or len(v) != 6 or sum(number(x, 0, 100000) for x in v) <= 0:
+                raise Invalid('品級權重須為 6 個正數')
+
+def _validate_stage_rules(value, rules):
+    if not isinstance(value, dict): raise Invalid('關卡規則格式錯誤')
+    for sid, rule in value.items():
+        if sid not in rules['stages']: raise Invalid('關卡不存在')
+        if rule is None: continue
+        if not isinstance(rule, dict): raise Invalid('關卡參數格式錯誤')
+        allowed = {'gsMin','jobLvMin','jobCap','jobExp','charExp','mobHp','mobDmg'}
+        if set(rule) - allowed: raise Invalid('未知的關卡參數')
+        if 'gsMin' in rule and rule['gsMin'] is not None and (type(rule['gsMin']) is not int or not 0 <= rule['gsMin'] <= 5000):
+            raise Invalid('gsMin 須為 0-5000 整數')
+        for k in ('jobLvMin','jobCap'):
+            if k in rule and rule[k] is not None and (type(rule[k]) is not int or not 1 <= rule[k] <= 99):
+                raise Invalid(f'{k} 須為 1-99 整數')
+        for k in ('jobExp','charExp','mobHp','mobDmg'):
+            if k in rule and rule[k] is not None: number(rule[k], 0, 50)
 
 def validate(changes, rules):
     if not isinstance(changes,dict) or changes.keys()-EDITABLE:
@@ -172,8 +313,26 @@ def validate(changes, rules):
             if not isinstance(value,dict) or set(value)-set(map(str,range(len(ITEMS['qualities'])))):raise Invalid('品級詞綴數設定錯誤')
             for v in value.values():
                 if v is not None and (type(v) is not int or not 0<=v<=15):raise Invalid('系統隨機可抽 0 到 15 條')
-        elif key in ENGINE_OVERRIDES:
-            if not isinstance(value,dict) or any(not isinstance(k,str) for k in value):raise Invalid('設定格式錯誤')
+        elif key=='talents': _validate_talents(value)
+        elif key=='skillLibrary': _validate_skill_library(value)
+        elif key=='skillSlots': _validate_skill_slots(value)
+        elif key=='treeLayout': _validate_tree_layout(value)
+        elif key=='jobSkills':
+            if not isinstance(value,dict) or set(value)-set(JOBS): raise Invalid('職業專屬技能設定錯誤')
+            for jid, sub in value.items():
+                if sub is None: continue
+                if not isinstance(sub, dict) or set(sub) - {'talents','skillLibrary','skillSlots','treeLayout'}:
+                    raise Invalid('職業專屬子鍵錯誤')
+                if 'talents' in sub: _validate_talents(sub['talents'])
+                if 'skillLibrary' in sub: _validate_skill_library(sub['skillLibrary'])
+                if 'skillSlots' in sub: _validate_skill_slots(sub['skillSlots'])
+                if 'treeLayout' in sub: _validate_tree_layout(sub['treeLayout'])
+        elif key=='rewardRules': _validate_reward_rules(value, rules)
+        elif key=='drops': _validate_drops(value, rules)
+        elif key=='cardRates': _validate_card_rates(value, rules)
+        elif key=='equipmentRates': _validate_equipment_rates(value, rules)
+        elif key=='economyRules': _validate_economy_rules(value)
+        elif key=='stageRules': _validate_stage_rules(value, rules)
         elif key=='stageMonsters':
             if not isinstance(value,dict):raise Invalid('設定格式錯誤')
             for identifier,rule in value.items():
@@ -221,7 +380,19 @@ def update(con,changes,rules,revision=None):
             old=current['settings']['petLibrary'].get(key)
             if old and rule['egg']!=old['egg']:raise Invalid('寵物蛋編號不可更換')
     if settings!=current['settings']:
-        settings['talentVersions']=current['talentVersions']
+        new_rev = current['revision'] + 1
+        tvers = dict(current['talentVersions'])
+        for tkey in ('talents', 'skillSlots', 'treeLayout'):
+            if tkey in changes and isinstance(changes[tkey], dict):
+                for nid in changes[tkey]:
+                    tvers[nid] = new_rev
+        if 'jobSkills' in changes and isinstance(changes['jobSkills'], dict):
+            for jid, sub in changes['jobSkills'].items():
+                if isinstance(sub, dict):
+                    for tkey in ('talents', 'skillSlots', 'treeLayout'):
+                        for nid in (sub.get(tkey) or {}):
+                            tvers[nid] = new_rev
+        settings['talentVersions'] = tvers
         con.execute('UPDATE localro.environment SET settings=%s,revision=revision+1 WHERE id=1',(Jsonb(settings),))
     return read(con)
 

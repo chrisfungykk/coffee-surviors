@@ -15,7 +15,7 @@ import time
 from aiohttp import web, WSMsgType
 import psycopg
 import tower
-from scripts import arena, party, party_loot, environment, admin, gear_affixes
+from scripts import arena, party, party_loot, environment, admin, gear_affixes, config_panel
 from scripts.dashboard import monitor
 from scripts.deployment import accepts_origin, public_origin
 from psycopg.rows import dict_row
@@ -737,6 +737,7 @@ def main():
     print(f'Environment patches verified: {len(installed)}',flush=True)
     app=web.Application(client_max_size=8*1024*1024)
     app.on_response_prepare.append(revalidate_client)
+    config_panel.register(app,connect,RULES,accepts_origin)
     app.router.add_route('*','/api/{action:.*}',api)
     app.router.add_get('/ws',socket)
     app.router.add_get('/ws-run',socket)
