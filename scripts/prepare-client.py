@@ -234,7 +234,7 @@ v2_ui_news_en = """## Coffee 2.0 UI & Admin Update — December 7, 2026
 
 ### UI Improvements & Fixes
 - [New] **Closable Announcement Marquee:** Added a close (✕) button on the top marquee banner with a toggle in Options → Game to re-enable it anytime (saved across reloads).
-- [Fix] **Config Unlock & Mobile UI Fixes:** Fixed cross-origin verification (accepts_origin) that blocked `/config` unlock, and refined admin button spacing for mobile touch.
+- [Fix] **Config Unlock & Mobile UI Fixes:** Fixed cross-origin verification (accepts_origin) that blocked /config unlock, and refined admin button spacing for mobile touch.
 
 """
 v2_news = """## Coffee 2.0 — 2026 年 12 月
@@ -253,6 +253,9 @@ v2_news = """## Coffee 2.0 — 2026 年 12 月
 patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v2_ui_news_zh + v2_news)
 patch_once('pV=`# 更新紀錄\n', 'pV=`# 更新紀錄\n\n' + v2_ui_news_zh + v2_news)
 patch_once('hV=`# Changelog\n', 'hV=`# Changelog\n\n' + v2_ui_news_en + v2_news)
+# News language tabs (latest news): Chinese default, English second, Spanish
+# also available — the popup no longer hides languages behind device locale.
+patch_once('Be.lang==="es"?g3:Be.lang==="zh-TW"?pV:hV', 'coffeeNewsChangelog()')
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
 # Use the shipped character panel tree renderer for the game.
 shared=(ROOT/'reference/shared.js').read_text('utf8')

@@ -52,6 +52,63 @@ class InGameAdminTests(unittest.TestCase):
             res = subprocess.run(['node', '--check', bundle], capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, f'{bundle}: {res.stderr[:500]}')
 
+    def test_generated_changelog_strings_evaluate(self):
+        # node --check alone cannot catch this: a stray backtick inside the
+        # changelog template literals is syntactically valid JS (division +
+        # tagged template) but throws ReferenceError at import time
+        # (e.g. `/config` backticks made hV evaluate `...` / config`...`),
+        # which left the game stuck on "Cargando..." with no error UI.
+        import glob
+        import re
+        bundles = glob.glob(str(ROOT / 'client' / 'build' / 'main-*.js'))
+        self.assertTrue(bundles, 'no generated main bundle found')
+        for bundle in bundles:
+            src = Path(bundle).read_text('utf8')
+            for name in ('g3', 'pV', 'hV'):
+                start = src.find(f'{name}=`')
+                self.assertNotEqual(start, -1, f'{bundle}: {name} not found')
+                # The assignment ends at the first backtick after the opening
+                # one that is not backslash-escaped (the text contains
+                # escaped backticks such as \`[New]\`, which must be skipped).
+                end = -1
+                for m in re.finditer(r'`', src[start + 4:]):
+                    if src[start + 4 + m.start() - 1] != '\\':
+                        end = start + 4 + m.start()
+                        break
+                self.assertNotEqual(end, -1, f'{bundle}: {name} unterminated')
+                stmt = src[start:end + 1]
+                # The changelog strings are ~150 KB each: pass them via a
+                # temp file, not the command line (ARG_MAX).
+                import tempfile
+                check = (
+                    stmt + ';\n'
+                    f'if (typeof {name} !== "string" || !{name}.includes("Coffee 2.0")) '
+                    f'throw new Error("{name} did not evaluate to the changelog string");\n'
+                )
+                with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tmp:
+                    tmp.write(check)
+                    tmp_path = tmp.name
+                try:
+                    res = subprocess.run(['node', tmp_path], capture_output=True, text=True)
+                finally:
+                    Path(tmp_path).unlink(missing_ok=True)
+                self.assertEqual(res.returncode, 0, f'{bundle}: {name}: {res.stderr[:500]}')
+
+    def test_news_language_tabs(self):
+        env = (ROOT / 'scripts' / 'game-environment.js').read_text('utf8')
+        self.assertIn('coffeeNewsChangelog', env)
+        self.assertIn('coffee-news-lang-tabs', env)
+        self.assertIn('coffee-news-lang', env)
+        import glob
+        bundles = glob.glob(str(ROOT / 'client' / 'build' / 'main-*.js'))
+        self.assertTrue(bundles, 'no generated main bundle found')
+        for bundle in bundles:
+            src = Path(bundle).read_text('utf8')
+            self.assertIn('coffeeNewsChangelog()', src)
+            self.assertIn('coffee-news-lang-tabs', src)
+            for label in ('中文', 'English', 'Español'):
+                self.assertIn(label, src)
+
     def test_trigger_mounted_in_lobby_actions_not_fixed_overlay(self):
         js = (ROOT / 'client' / 'in-game-admin.js').read_text('utf8')
         css = (ROOT / 'client' / 'in-game-admin.css').read_text('utf8')
