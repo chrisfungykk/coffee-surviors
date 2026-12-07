@@ -4,7 +4,7 @@
 
 During dense combat in Coffee RO, valuable drops (high-tier gear, cards, pet eggs, and boss chests) can easily get lost under skill effects, monster corpses, and piles of zeny or common gear. The goal of this design is to make **drop tiers readable at a glance** in a way that feels authentically **Ragnarok Online**: restrained, legible, and nostalgic.
 
-A Diablo 4 screenshot (`~/workspace/user/files/1000172103_2_ngs8.jpg` — tall colored light beams rising from ground loot with rarity-colored item labels) serves as **inspiration only** for instant tier readability. Coffee RO will **not** copy D4's heavy neon pillars or loot-fountain clutter; instead, beams will be thin, soft, short-lived, strictly capped, and tuned to the game's existing FX palette and pacing.
+A Diablo 4 screenshot (`~/workspace/user/files/1000172103_3_hhn9.jpg` — many tall, thin, bright pink/purple and gold light beams extending past the top of the screen with soft base glows and item name labels) serves as the visual target for instant tier readability and excitement when valuable loot drops. Coffee RO matches that tall, luminous spire silhouette and uncapped multi-drop feel while keeping RO's exact rarity palette, dedicated card/egg identities, and bounded client-side cost (shared unit geometries, `fxRoom()`-capped motes, and short fade lifecycles).
 
 ---
 
@@ -50,21 +50,24 @@ Beams and labels must reuse the exact quality color table already used by item t
 - **Special pickups (`mystery`, `ball`)**: Retain compact beams using their existing colors (`#a040ff` for `mystery`, `HS[n]` for `ball`).
 - **Common pickups (`zeny`, `meat`, EXP gems, `magnet`)**: **No beams.**
 
-### 3.2 Tier Scaling (Color + Height + Brightness)
-To ensure tiers are distinguishable without relying on color alone, beam geometry and opacity scale progressively with tier:
+### 3.2 Tier Scaling (Color + Height + Brightness — Tall Rework)
+In `world3d` (`reference/shared.js`), the perspective camera at default play zoom (`zoom = 0.2`, `pitch = 53.4°`, `fov = 16.9°`, `dist ≈ 2614`) requires `~590` world units for a vertical beam at screen center to reach the top edge of the viewport, `~839` from the lower third (`z = +250`), and `~988` from near the bottom (`z = +400`). The earlier 125–240 unit heights only reached 10–16% above center and faded out prematurely under `pow(1.0 - vUv.y, 1.85)`.
 
-| Pickup / Tier | Color | Beam Height | Core Width | Peak Alpha | Fade Duration | Extra Accent |
+Beams are now tall, tapered spires (`0.45`/`0.42` top-to-bottom radius taper) with a `wG` shader using `isCore` to pair a white-tinted hot additive core (`pow(1.0 - vUv.y, 0.42)` vertical falloff) with a saturated screen-blended outer veil (`pow(1.0 - vUv.y, 0.82)`), a subtle base flare, and dual rising shimmer bands. The core cylinder extends `1.12×` the outer height so qualifying beams extend past the top of the screen at normal play zoom while scaling progressively by tier:
+
+| Pickup / Tier | Color | Outer / Core Height | Outer / Core Radius | Peak Alpha | Fade Duration | Extra Accent |
 | --- | --- | --- | --- | --- | --- | --- |
-| 稀有 Gear (`q=2`) | `#2f7bff` | 110 (short) | Thin (`3.0`) | `0.34` | `2.0s` | Soft single taper |
-| 史詩 Gear (`q=3`) | `#a040ff` | 160 (medium) | Medium (`4.0`) | `0.45` | `2.5s` | Subtle inner core + 2 rising motes |
-| 傳說 Gear (`q=4`) | `#ff9a2e` | 210 (tall) | Medium (`4.5`) | `0.55` | `3.0s` | Warm pulse + 3–4 rising motes |
-| Relic Gear (`q=5`) | `#e0394f` | 240 (tallest) | Medium+ (`5.0`) | `0.62` | `3.0s` | Crisp core shimmer + 4 motes |
-| Chest (`chest`) | `#ffc83c` | 125 (compact) | Thin (`3.5`) | `0.38` | `2.2s` | Soft gold shimmer |
+| Chest (`chest`) | `#ffc83c` / `#ffe88a` | `620` / `694` | `9.0` / `2.6` | `0.52` | `2.6s` | Warm gold spire + shimmer |
+| 史詩 Gear (`q=3`) | `#a040ff` | `920` / `1030` | `10.5` / `3.0` | `0.68` | `3.0s` | Luminous core + 2 rising motes |
+| Card (`card`) | `#a040ff` / `#ffd266` | `1020` / `1142` | `11.5` / `3.2` | `0.72` | `3.5s` | Violet-gold spire + floating card silhouette + 3 motes |
+| 傳說 Gear (`q=4`) | `#ff9a2e` | `1080` / `1210` | `12.0` / `3.6` | `0.76` | `3.4s` | Hot amber core + 3 rising motes |
+| 神話 Gear (`q=5`, Relic) | `#e0394f` | `1240` / `1389` | `13.5` / `4.2` | `0.84` | `3.6s` | Tallest crimson spire + 4 rising motes |
+| Pet Egg (`egg`) | `#b8e8ff` / `#fff1c4` | `120` (oval halo) | `20.0` / `11.0` | `0.56` | `3.0s` | Soft pulsing sky-cream egg halo |
 
-### 3.3 RO-Flavored Beam Aesthetic
-- **Thin, soft, semi-transparent**: Narrower and noticeably gentler than the current `r=16, h=260` cylinders, preserving visibility of monsters and AoE telegraphs underneath.
-- **Short-lived lifecycle**: Quick `0.25s` rise-in, brief hold, then smooth fade-out over `2.0–3.0s` total. Immediately cancels and clears on pickup (`removeBeam`). After the beam fades, the ground sprite, soft ground glow, and (for 稀有+) item name label remain until collected.
-- **Minimal particles**: At most 2–4 small rising motes on 史詩+ drops, spawned only when `fxRoom()` allows.
+### 3.3 Beam Lifecycle & Ground-Glow Base Overlap
+- **Lifecycle**: Quick `0.25s` skyward rise-in, hold until `48%` of duration, then smooth quadratic fade-out over `2.6–3.6s` total with automatic removal from `scene` and `beams`. Immediately cancels and disposes on pickup (`removeBeam`).
+- **Base Ground-Glow Overlap Fix (`class hJ`)**: Every ground pickup renders an additive `18×7` ground glow ellipse (`alpha` pulsing `0.4 ± 0.3`). With taller, brighter beams rising from the exact same ground coordinates, stacking that full pulsing additive ellipse directly beneath the beam foot caused double-additive blowout and competed with the beam base. `hJ.update` now reads `beam.intensity()` (`0..1`): while the beam shines (`intensity → 1`), the ground glow softens to a calm `0.24` alpha and tightens to `0.78×` scale — forming a clean D4-style soft base glow around the beam foot. As the beam fades out (`intensity → 0`), the ground glow smoothly cross-fades back to its normal pulsing `0.4 ± 0.3` alpha and `1.0×` scale so uncollected items remain easy to spot on the floor. Items without beams (or when Loot Beams are toggled Off) are unaffected.
+- **Minimal particles**: At most 2–4 small rising motes on 史詩+ / card drops, spawned only when `fxRoom()` allows.
 
 ---
 
@@ -111,9 +114,9 @@ Add a client-side 2-state toggle in the Options panel following the `scripts/gam
 - Zero per-drop network traffic is added in solo, co-op, or Endless Tower modes.
 
 ### 6.3 Per-Frame Client Cost Controls
-- **Concurrent beam cap = 10 (hard limit)**: Managed in `world3d`. When a new beam spawns at capacity, compare priority: `Card / Egg > Relic (5) > 傳說 (4) > 史詩 (3) > 稀有 (2) > Chest`. Higher-priority drops immediately evict the lowest-priority (or oldest same-priority) active beam; lower-priority drops skip their beam while still spawning their ground sprite normally.
-- **Geometry & FX-pool reuse**: Share unit cylinder/halo `BufferGeometry` instances across all beams (scaling per instance instead of allocating/disposing new geometries per drop as current `MG` does). Any optional rising motes route through the existing `fxRoom()` (`Q8`: 140/70/25) pool and are automatically skipped on `low` FX quality or when the pool is busy.
-- **High `dropRateMult` resilience**: Because `economyRules.dropRateMult` can reach `10×`, a single wave or MVP kill may drop dozens of items at once. The 10-beam priority cap, `2–3s` auto-fade, 12-label cap, and `250ms` sound throttle guarantee bounded draw calls and readable combat even at `10×`.
+- **No concurrent beam cap (cap removed)**: Every qualifying drop displays its beam simultaneously, matching the Diablo 4 reference (`1000172103_3_hhn9.jpg`) during big boss/MVP loot bursts. The earlier 10-beam hard limit and priority eviction logic in `world3d.addBeam` have been removed.
+- **Geometry & FX-pool reuse**: Share 4 unit `BufferGeometry` instances (`cyl`, `taper`, `egg`, `card`) across all beams (scaling per instance instead of allocating/disposing new geometries per drop). Any optional rising motes route through the existing `fxRoom()` (`Q8`: 140/70/25) pool and are automatically skipped on `low` FX quality or when the pool is busy.
+- **Leak-free cleanup & high `dropRateMult` resilience**: Because `economyRules.dropRateMult` can reach `10×`, a single wave or MVP kill may drop dozens of items at once. Uncapped beams remain lightweight because geometries are shared, every beam auto-fades and disposes its materials in `2.6–3.6s` (or immediately on pickup via idempotent `removeBeam`), ground labels remain capped at 12, and drop chimes stay throttled at `250ms` per tier.
 
 ---
 
@@ -129,9 +132,12 @@ Add a client-side 2-state toggle in the Options panel following the `scripts/gam
 ## 8. Decisions (Signed Off)
 
 1. **Default gear beam threshold — DECIDED: 史詩+ (`quality >= 3`, purple and above)**. Gear of quality 0–2 (`普通` / `優良` / `稀有`) gets no beam — small sprite + hover-only name. Replaces the earlier recommended default of `稀有+` (`quality >= 2`).
-2. **Card & egg visual details — DECIDED: Confirmed as designed**. Cards use violet-gold (`#a040ff` + `#ffd266`) with a floating card silhouette and violet-gold name label (`3.3s` fade); eggs use a soft sky-cream oval halo (`#b8e8ff` + `#fff1c4`, `2.8s` fade).
+2. **Card & egg visual details — DECIDED: Confirmed as designed** (cards upgraded to tall `1020` violet-gold spire + floating card silhouette, `3.5s` fade; eggs keep soft sky-cream oval halo `h=120`, `3.0s` fade).
 3. **Drop sound chime — DECIDED: ON for 史詩+ gear, cards, and eggs** with the `250ms` per-tier throttle.
 4. **Options toggle — DECIDED: 2-state toggle (`On` default / `Off`)**. Because 史詩+ is the gear threshold, the middle `Epic+ only` mode from the original 3-state proposal is redundant and removed.
+5. **Tall D4-style beams & no concurrency cap — DECIDED**: Beams reworked to tall camera-scaled spires (`620–1240` outer / `694–1389` core) extending past the top of the viewport at normal play zoom, with bright white-tinted cores and gentle vertical falloff; 10-beam concurrent cap removed.
+6. **Chest ground labels — DECIDED: KEPT**. Chests (`寶箱`) continue displaying their ground name label alongside 史詩+ gear, cards, and eggs.
+7. **Ground-glow vs beam base overlap — DECIDED: Softened while beam is active**. `hJ.update` dims/tightens the additive ground glow (`0.24` alpha, `0.78×` scale) during the beam lifecycle and restores the normal pulsing ground glow once the beam fades.
 
 ---
 
