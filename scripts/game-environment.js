@@ -187,7 +187,7 @@ if(typeof DT==='function'){const coffeeOrigDT=DT;DT=function(a){return Math.min(
 if(typeof un==='function'){const coffeeOrigUn=un;un=function(a){return a?coffeeEggBossRate:coffeeEggMobRate};}
 function coffeeApplyEconomyAndStages(settings){
   if(!coffeeBaseEconomy){
-    coffeeBaseEconomy={orePrices:{...hb},qualities:[...Ue],cardMob:kl.mob,cardBoss:kl.boss,eggMob:coffeeEggMobRate,eggBoss:coffeeEggBossRate};
+    coffeeBaseEconomy={orePrices:{...hb},qualities:Ue.map(q=>q.weight),cardMob:kl.mob,cardBoss:kl.boss,eggMob:coffeeEggMobRate,eggBoss:coffeeEggBossRate};
   }
   if(!coffeeBaseStages){
     coffeeBaseStages={};
@@ -202,9 +202,9 @@ function coffeeApplyEconomyAndStages(settings){
   Object.assign(hb,coffeeBaseEconomy.orePrices);
   if(eco.orePrices){for(const [k,v] of Object.entries(eco.orePrices))if(v!=null)hb[k]=v;}
   if(Array.isArray(eco.qualityWeights)&&eco.qualityWeights.length===6){
-    for(let i=0;i<6;i++)Ue[i]=eco.qualityWeights[i];
+    for(let i=0;i<6;i++){Ue[i].weight=eco.qualityWeights[i];if(typeof GS!=='undefined')GS[i]=eco.qualityWeights[i];}
   }else{
-    for(let i=0;i<6;i++)Ue[i]=coffeeBaseEconomy.qualities[i];
+    for(let i=0;i<6;i++){Ue[i].weight=coffeeBaseEconomy.qualities[i];if(typeof GS!=='undefined')GS[i]=coffeeBaseEconomy.qualities[i];}
   }
   kl.mob=eco.cardMobRate??coffeeBaseEconomy.cardMob;
   kl.boss=eco.cardBossRate??coffeeBaseEconomy.cardBoss;

@@ -60,7 +60,9 @@ function nativeJewelReport(stage,kills,counts){
     const members=coffeeJewelBosses(stage,mob);
     if(members[0]!==mob)continue;
     const completed=Math.min(...members.map(id=>kills[id]??0));
-    if(completed)bosses[mob]={count:completed,discs:counts[mob]?.[2]??{}};
+    const entry=counts[mob];
+    const discs=Array.isArray(entry)&&Array.isArray(entry[0])?(entry[3]??{}):(entry?.[2]??{});
+    if(completed)bosses[mob]={count:completed,discs};
   }
   return bosses;
 }
@@ -512,46 +514,205 @@ export function nativeTransaction(doc, b, run=null) {
         if(!run.groupPool)a.inventory.push(gear);
         granted.gear.push(gear);
       };
-      for(const [mob,values] of Object.entries(counts)){
-        if(!monsters.has(mob)||!Array.isArray(values)||![2,3].includes(values.length))fail('loot.drops');
-        const k=kills[mob]??0;
-        if(values.length===3){
-          const discs=values[2];
-          if(!run.cap?.jewelSeed||!coffeeJewelStage(run.stage)||!Xe[mob].boss||!discs||typeof discs!=='object'||Array.isArray(discs))fail('loot.drops');
-          for(const [index,disc] of Object.entries(discs)){
-            if(!/^[1-9]\d*$/.test(index)||Number(index)>k)fail('loot.drops');
-            integer(disc,0,Math.round(vP*1000),'loot.drops');
+      const dropSeed=Number.isInteger(run.dropSeed)&&run.dropSeed>0?run.dropSeed:null;
+      const countValues=Object.values(counts);
+      const hasLegacyCounts=countValues.some(v=>Array.isArray(v)&&typeof v[0]==='number');
+      const hasSeededCounts=countValues.some(v=>Array.isArray(v)&&Array.isArray(v[0]));
+      if(hasLegacyCounts&&hasSeededCounts)fail('loot.drops');
+      const useSeeded=dropSeed!==null&&!hasLegacyCounts;
+      const awardSeededGear=(id,boss,quality,keep=true,source)=>{
+        if(quality===null)return;
+        const stageTier=xn(run.stage),tier=coffeeItemRule(false,id)?.tier??stageTier;
+        const gear=coffeeCompleteGear({...Lh(id,ig(id,quality)),quality,ilvl:Ch(run.stage),isNew:true},tier,c.job);
+        if(!keep||source!==undefined&&Object.hasOwn(equipmentRates[id]?.[source]??{},quality))return;
+        if(!run.groupPool)a.inventory.push(gear);
+        granted.gear.push(gear);
+      };
+      if(useSeeded){
+        const eco=run.dropEconomy??{};
+        const qualityWeights=Array.isArray(eco.qualityWeights)&&eco.qualityWeights.length===6?eco.qualityWeights:Ue.map(q=>q.weight);
+        const cardMobRate=eco.cardMobRate??kl.mob;
+        const cardBossRate=eco.cardBossRate??kl.boss;
+        const eggMobRate=eco.eggMobRate??coffeeEggMobRate;
+        const eggBossRate=eco.eggBossRate??coffeeEggBossRate;
+        const mult=run.request.mult??1;
+        const easy=!!run.request.easy;
+        const t3n=run.request.t3??0;
+        const stageTier=xn(run.stage);
+        const t3Loot=stageTier>=Oi;
+        const maxDisc=Math.round(vP*1000);
+        const owned=Bc().pets;
+        const grantedEggs=new Set();
+        for(const [mob,values] of Object.entries(counts)){
+          if(!monsters.has(mob)||!Array.isArray(values)||values.length<3||values.length>6)fail('loot.drops');
+          const k=kills[mob]??0;
+          const mobDef=Xe[mob];
+          const boss=!!mobDef.boss;
+          const rolls=boss?Math.max(1,mobDef.lootRolls??1):1;
+          const maxGearIdx=k*rolls;
+          const gearIdx=values[0],cardIdx=values[1],gearDiscs=values[2];
+          if(!Array.isArray(gearIdx)||!Array.isArray(cardIdx)||!Array.isArray(gearDiscs)||gearDiscs.length!==gearIdx.length)fail('loot.drops');
+          if(values.length>=4&&values[3]!=null){
+            const discs=values[3];
+            if(typeof discs!=='object'||Array.isArray(discs))fail('loot.drops');
+            const discEntries=Object.entries(discs);
+            if(discEntries.length){
+              if(!run.cap?.jewelSeed||!coffeeJewelStage(run.stage)||!boss)fail('loot.drops');
+              for(const [index,disc] of discEntries){
+                if(!/^[1-9]\d*$/.test(index)||Number(index)>k)fail('loot.drops');
+                integer(disc,0,maxDisc,'loot.drops');
+              }
+            }
+          }
+          if(gearIdx.length>maxGearIdx)fail('loot.drops');
+          if(gearIdx.length){
+            let noDrop=1;
+            for(const g of qi[mob]??[])noDrop*=1-Math.min(1,ry(g.id,g.rate,boss)*mult);
+            const m=1-noDrop;
+            const pool=(qi[mob]??[]).filter(x=>!Du(x.id)).map(x=>[x.id,ry(x.id,x.rate,boss)]);
+            if(m<=0||!pool.length)fail('loot.drops');
+            const floor=mobDef.boss==='mvp'?Fr:mobDef.boss==='mini'?iy:0;
+            let prev=0;
+            for(let i=0;i<gearIdx.length;i++){
+              const idx=integer(gearIdx[i],1,maxGearIdx,'loot.drops');
+              if(idx<=prev)fail('loot.drops');
+              prev=idx;
+              const disc=integer(gearDiscs[i],0,maxDisc,'loot.drops');
+              if(rr(dropSeed,mob,idx,0)>=m)fail('loot.drops');
+              const itemId=bP(rr(dropSeed,mob,idx,2),pool);
+              if(itemId===null)fail('loot.drops');
+              const nativeGrade=jk(rr(dropSeed,mob,idx,3),qualityWeights,floor,disc/1000,easy,t3n,t3Loot);
+              const quality=coffeeDropGrade(itemId,nativeGrade,floor,t3Loot,false,()=>rr(dropSeed,mob,idx,7));
+              awardSeededGear(itemId,mobDef.boss,quality,!Object.hasOwn(overrides,itemId),mob);
+            }
+          }
+          if(cardIdx.length>k)fail('loot.card');
+          if(cardIdx.length){
+            const card=dg[mob];
+            if(!card||(boss&&easy)||(boss&&stage.season))fail('loot.card');
+            const cardRate=(boss?cardBossRate:easy?cardMobRate*Lk:cardMobRate)*mult;
+            let prev=0;
+            for(let i=0;i<cardIdx.length;i++){
+              const idx=integer(cardIdx[i],1,k,'loot.card');
+              if(idx<=prev)fail('loot.card');
+              prev=idx;
+              if(rr(dropSeed,mob,idx,1)>=cardRate)fail('loot.card');
+              if(Object.hasOwn(cardOverrides,card))continue;
+              const rolled=coffeeDropCard(card,()=>rr(dropSeed,mob,idx,7));
+              if(rolled===null)continue;
+              if(!run.groupPool)a.cards[rolled]=(a.cards[rolled]??0)+1;
+              granted.cards.push(rolled);
+            }
+          }
+          if(values.length>=5&&values[4]!=null){
+            const eggObj=values[4];
+            if(typeof eggObj!=='object'||Array.isArray(eggObj))fail('loot.drops');
+            for(const key of Object.keys(eggObj))if(key!=='mob'&&key!=='princess')fail('loot.drops');
+            if(Object.hasOwn(eggObj,'mob')){
+              const idx=integer(eggObj.mob,1,k,'loot.drops');
+              const pet=$n[mob];
+              if(!pet||coffeePetEdits[pet.id]?.disabled||pet.from||(pet.secret&&pet.id!=='dark_snake_lord')||owned[pet.id]||grantedEggs.has(pet.id))fail('loot.drops');
+              const chance=Math.min(1,(boss?eggBossRate:eggMobRate)*mult);
+              if(rr(dropSeed,mob,idx,8)>=chance)fail('loot.drops');
+              grantedEggs.add(pet.id);
+              granted.eggs.push(pet.egg);
+            }
+            if(Object.hasOwn(eggObj,'princess')){
+              const idx=integer(eggObj.princess,1,k,'loot.drops');
+              const princess=$n.npc_princess;
+              if(mobDef.boss!=='mvp'||!princess||coffeePetEdits.npc_princess?.disabled||owned.npc_princess||grantedEggs.has('npc_princess'))fail('loot.drops');
+              const chance=Math.min(1,0.005*mult);
+              if(rr(dropSeed,mob,idx,9)>=chance)fail('loot.drops');
+              grantedEggs.add('npc_princess');
+              granted.eggs.push(princess.egg);
+            }
+          }
+          if(values.length>=6&&values[5]!=null){
+            const ovList=values[5];
+            if(!Array.isArray(ovList))fail('loot.drops');
+            const poolIds=new Set((qi[mob]??[]).filter(entry=>!Du(entry.id)).map(entry=>entry.id));
+            const floor=mobDef.boss==='mvp'?Fr:mobDef.boss==='mini'?iy:0;
+            const seenOv=new Set();
+            for(const entry of ovList){
+              if(!Array.isArray(entry)||entry.length!==4)fail('loot.drops');
+              const [type,rawId,rawIdx,rawArg]=entry;
+              const id=integer(rawId,1,999999999,'loot.drops');
+              const idx=integer(rawIdx,1,k,'loot.drops');
+              const dedupKey=`${type}:${id}:${idx}:${rawArg}`;
+              if(seenOv.has(dedupKey))fail('loot.drops');
+              seenOv.add(dedupKey);
+              if(type==='kg'){
+                if(!poolIds.size||!perKill.has(id)||(!poolIds.has(id)&&!extra.includes(id)))fail('loot.drops');
+                const disc=integer(rawArg,0,maxDisc,'loot.drops');
+                const rate=perKill.get(id);
+                if(rr(dropSeed,mob,idx,'kg:'+id)*100>=rate)fail('loot.drops');
+                const explicitQ=overrides[id]?.quality;
+                const nativeGrade=explicitQ??jk(rr(dropSeed,mob,idx,'kgq:'+id),qualityWeights,floor,disc/1000,easy,t3n,t3Loot);
+                const quality=coffeeDropGrade(id,nativeGrade,floor,t3Loot,explicitQ!=null,()=>rr(dropSeed,mob,idx,'kgg:'+id));
+                awardSeededGear(id,mobDef.boss,quality,true,mob);
+              }else if(type==='kc'){
+                const source=dg[mob];
+                if(!source||!cardRates.kill.has(id)||(source!==id&&!extraCards.includes(id)))fail('loot.card');
+                const rate=cardRates.kill.get(id);
+                if(rr(dropSeed,mob,idx,'kc:'+id)*100>=rate)fail('loot.card');
+                const rolled=coffeeDropCard(id,()=>rr(dropSeed,mob,idx,'kcv:'+id));
+                if(rolled===null)continue;
+                if(!run.groupPool)a.cards[rolled]=(a.cards[rolled]??0)+1;
+                granted.cards.push(rolled);
+              }else if(type==='ke'){
+                const grade=integer(rawArg,0,Ue.length-1,'loot.drops');
+                const rate=equipmentRates[id]?.[mob]?.[grade];
+                if(!rate||rate<=0)fail('loot.drops');
+                if(rr(dropSeed,mob,idx,'ke:'+id+':'+grade)*100>=rate)fail('loot.drops');
+                const quality=coffeeDropGrade(id,grade,floor,t3Loot,true,()=>rr(dropSeed,mob,idx,'keg:'+id+':'+grade));
+                awardSeededGear(id,mobDef.boss,quality,true);
+              }else fail('loot.drops');
+            }
           }
         }
-        const n=integer(values[0],0,k*Math.max(1,Xe[mob].lootRolls??1),'loot.drops'),ncard=integer(values[1],0,k,'loot.card');
-        const boss=!!Xe[mob].boss;
-        const pool=(qi[mob]??[]).filter(x=>!Du(x.id));
-        for(let i=0;i<n;i++){
-          if(!pool.length)fail('loot.drops');
-          const weights=pool.map(x=>ry(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
-          while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
-          const id=pool[index].id;
-          // Complete the original roll so settings cannot change subsequent native rolls.
-          award(id,Xe[mob].boss,!Object.hasOwn(overrides,id),undefined,mob);
+        if(!run.groupPool&&granted.eggs.length)z_(null,0,granted.eggs);
+      }else{
+        for(const [mob,values] of Object.entries(counts)){
+          if(!monsters.has(mob)||!Array.isArray(values)||![2,3].includes(values.length))fail('loot.drops');
+          const k=kills[mob]??0;
+          if(values.length===3){
+            const discs=values[2];
+            if(!run.cap?.jewelSeed||!coffeeJewelStage(run.stage)||!Xe[mob].boss||!discs||typeof discs!=='object'||Array.isArray(discs))fail('loot.drops');
+            for(const [index,disc] of Object.entries(discs)){
+              if(!/^[1-9]\d*$/.test(index)||Number(index)>k)fail('loot.drops');
+              integer(disc,0,Math.round(vP*1000),'loot.drops');
+            }
+          }
+          const n=integer(values[0],0,k*Math.max(1,Xe[mob].lootRolls??1),'loot.drops'),ncard=integer(values[1],0,k,'loot.card');
+          const boss=!!Xe[mob].boss;
+          const pool=(qi[mob]??[]).filter(x=>!Du(x.id));
+          for(let i=0;i<n;i++){
+            if(!pool.length)fail('loot.drops');
+            const weights=pool.map(x=>ry(x.id,x.rate,boss));let roll=Math.random()*weights.reduce((p,v)=>p+v,0),index=0;
+            while(index<weights.length-1&&(roll-=weights[index])>=0)index++;
+            const id=pool[index].id;
+            // Complete the original roll so settings cannot change subsequent native rolls.
+            award(id,Xe[mob].boss,!Object.hasOwn(overrides,id),undefined,mob);
+          }
+          const card=dg[mob];if(ncard&&!card)fail('loot.card');
+          if(ncard&&!Object.hasOwn(cardOverrides,card))awardCards(card,ncard);
         }
-        const card=dg[mob];if(ncard&&!card)fail('loot.card');
-        if(ncard&&!Object.hasOwn(cardOverrides,card))awardCards(card,ncard);
+        const owned=Bc().pets;
+        let mvpKills=0;
+        for(const [id,killsOfMob] of Object.entries(kills)){
+          if(killsOfMob&&Xe[id]?.boss==='mvp')mvpKills+=killsOfMob;
+          const pet=$n[id];
+          if(!killsOfMob||!pet||coffeePetEdits[pet.id]?.disabled||(pet.secret&&pet.id!=='dark_snake_lord')||pet.from||owned[pet.id])continue;
+          const chance=Math.min(1,un(!!Xe[id].boss)*(run.request.mult??1));
+          if(Math.random() < -Math.expm1(killsOfMob*Math.log1p(-chance)))granted.eggs.push(pet.egg);
+        }
+        const princess=$n.npc_princess;
+        if(mvpKills&&princess&&!coffeePetEdits.npc_princess?.disabled&&!owned.npc_princess){
+          const chance=Math.min(1,0.005*(run.request.mult??1));
+          if(Math.random() < -Math.expm1(mvpKills*Math.log1p(-chance)))granted.eggs.push(princess.egg);
+        }
+        if(!run.groupPool&&granted.eggs.length)z_(null,0,granted.eggs);
       }
-      const owned=Bc().pets;
-      let mvpKills=0;
-      for(const [id,killsOfMob] of Object.entries(kills)){
-        if(killsOfMob&&Xe[id]?.boss==='mvp')mvpKills+=killsOfMob;
-        const pet=$n[id];
-        if(!killsOfMob||!pet||coffeePetEdits[pet.id]?.disabled||(pet.secret&&pet.id!=='dark_snake_lord')||pet.from||owned[pet.id])continue;
-        const chance=Math.min(1,un(!!Xe[id].boss)*(run.request.mult??1));
-        if(Math.random() < -Math.expm1(killsOfMob*Math.log1p(-chance)))granted.eggs.push(pet.egg);
-      }
-      const princess=$n.npc_princess;
-      if(mvpKills&&princess&&!coffeePetEdits.npc_princess?.disabled&&!owned.npc_princess){
-        const chance=Math.min(1,0.005*(run.request.mult??1));
-        if(Math.random() < -Math.expm1(mvpKills*Math.log1p(-chance)))granted.eggs.push(princess.egg);
-      }
-      if(!run.groupPool&&granted.eggs.length)z_(null,0,granted.eggs);
       if(stage.season){
         granted.balls=[];const groups=new Set;
         for(const [mob,n] of Object.entries(kills))if(n>0&&sR[mob]!==undefined){
@@ -560,7 +721,7 @@ export function nativeTransaction(doc, b, run=null) {
           for(let i=0;i<count;i++)granted.balls.push(ball);
         }
       }
-      if(perKill.size){
+      if(!useSeeded&&perKill.size){
         for(const [mob,k] of Object.entries(kills)){
           const pool=(qi[mob]??[]).filter(entry=>!Du(entry.id));
           if(!pool.length||!k)continue;
@@ -572,7 +733,7 @@ export function nativeTransaction(doc, b, run=null) {
           }
         }
       }
-      if(cardRates.kill.size){
+      if(!useSeeded&&cardRates.kill.size){
         for(const [mob,k] of Object.entries(kills)){
           const source=dg[mob];
           if(!source||!k)continue;
@@ -586,6 +747,7 @@ export function nativeTransaction(doc, b, run=null) {
       }
       for(const [item,sources] of Object.entries(equipmentRates)){
         for(const [source,grades] of Object.entries(sources)){
+          if(useSeeded&&source!=='@run')continue;
           const opportunities=source==='@run' ? Number(run.rollSettlement!==false&&Object.values(kills).some(n=>n>0)) : kills[source]??0;
           if(!opportunities)continue;
           for(const [grade,rate] of Object.entries(grades)){

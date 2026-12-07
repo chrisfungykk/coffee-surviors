@@ -100,6 +100,7 @@ patch_once('r.then(()=>ce===i&&i.goOnline(e.name,Yf(e),WA(e)))',
            'r.then(()=>ce===i&&localJoinCity(i,e))')
 source+='\n'+(ROOT/'scripts/game-environment.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/boss-jewels.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/accurate-drops.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/import-password.js').read_text('utf8')
 patch_once('}yf({token:t.token,id:t.id,name:t.name}),Yi=', '}if(t.mustChangePassword)t=await coffeeChangeImportedPassword(e);yf({token:t.token,id:t.id,name:t.name}),Yi=')
 # Keep gear and card count reports compatible. The personal jewel seed travels
@@ -109,9 +110,9 @@ paid_kill='this.killsBy.set(e.def.id,(this.killsBy.get(e.def.id)??0)+1),this.pla
 assert source.count(paid_kill)==2
 source=source.replace(paid_kill,paid_kill.replace(',this.player.dead',',coffeeBossJewelPickup(this,e),this.player.dead'))
 patch_once('for(const v of e.pickups)v.kind!=="ball"&&', 'for(const v of e.pickups)!v.jewel&&v.kind!=="ball"&&')
-patch_once('r.kind==="egg")?[{kind:r.kind,x:r.x', 'r.kind==="egg"||r.jewel)?[{kind:r.kind,...r.jewel?{jewel:r.jewel}:{},x:r.x')
-patch_once('for(const i of e.pickups)this.dropPickup(i.kind,i.x,i.y,0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src);','for(const i of e.pickups){this.dropPickup(i.kind,i.x,i.y,i.jewel?2:0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src,false,true);if(i.jewel)this.pickups.at(-1).jewel=i.jewel}')
-patch_once('if(i&&c!==null&&!r&&this.itemTier()>=L5)', 'if(i&&c!==null&&!this.dropCap?.jewelSeed&&!r&&this.itemTier()>=L5)')
+patch_once('r.kind==="egg")?[{kind:r.kind,x:r.x', 'r.kind==="egg"||r.jewel||(r.kind==="drop"&&r.dropMeta))?[{kind:r.kind,...r.jewel?{jewel:r.jewel}:{},...r.dropMeta?{value:r.value,dropMeta:r.dropMeta}:{},x:r.x')
+patch_once('for(const i of e.pickups)this.dropPickup(i.kind,i.x,i.y,0,i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src);','for(const i of e.pickups){this.dropPickup(i.kind,i.x,i.y,i.jewel?2:(i.value??0),i.kind==="mystery"?Ux(i.src??""):i.ref,i.quality,i.src,false,true);const pk=this.pickups.at(-1);if(pk&&i.jewel)pk.jewel=i.jewel;if(pk&&i.dropMeta)pk.dropMeta=i.dropMeta}')
+patch_once('if(i&&c!==null&&!r&&this.itemTier()>=L5)', 'if(false&&i&&c!==null&&!r&&this.itemTier()>=L5)')
 patch_once('function BC(a){const e=a.gear.map', 'function BC(a){const e=coffeeJewelIcons(a.jewels)+a.gear.map')
 patch_once('for(const i of o.gear)t.push(', 'for(const [key,count] of Object.entries(o.jewels??{})){const j=na(key);if(j)t.push(`<li>${e(Yn(j))} ×${count}</li>`)}for(const i of o.gear)t.push(')
 patch_once('!((o=this.view)!=null&&o.drops.length))return;', '!((o=this.view)!=null&&o.drops.length)&&!this.view?.personalJewels&&!Object.keys(e.granted.jewels??{}).length)return;')
@@ -569,6 +570,27 @@ patch_once('rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insulto
            'rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")+`<label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"顯示公告走馬燈":"Show announcement marquee"}</b><small>${Be.lang==="zh-TW"?"底部半透明公告列（15 秒後自動消失，關閉後可在此重新開啟）":"Bottom translucent announcement banner (auto-hides after 15 s; re-enable anytime)"}</small></span><input type="checkbox" id="opt-marquee-toggle"${window.coffeeMarqueeHidden&&window.coffeeMarqueeHidden()?"":" checked"} onchange="window.coffeeSetMarqueeHidden&&window.coffeeSetMarqueeHidden(!this.checked)"></label><label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"掉落光柱":"Loot drop beams"}</b><small>${Be.lang==="zh-TW"?"史詩以上裝備、卡片、寵物蛋與寶箱顯示光柱特效":"Show light beams for Epic+ gear, cards, pet eggs, and chests"}</small></span><input type="checkbox" id="opt-loot-beams-toggle"${window.coffeeLootBeamsEnabled&&!window.coffeeLootBeamsEnabled()?"":" checked"} onchange="window.coffeeSetLootBeamsEnabled&&window.coffeeSetLootBeamsEnabled(this.checked)"></label>`')
 patch_once('mn("sp-version").textContent=`v\u2060\u200b\u200b\u200c\u200b\u200b\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u2060${Z$.date.slice(0,10).replaceAll("-",".")} · ${Z$.commit}`',
            'mn("sp-version").textContent=`v2.0 · ${Z$.commit}`')
+# Seeded deterministic ground drops + pickup-gating (gear, cards, eggs, Tab 7 kill overrides).
+patch_once('return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}',
+           'return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null,dropEconomy:u.dropEconomy??null,dropOverrides:u.dropOverrides??null}')
+patch_once('cap:b??void 0,seed:v??void 0}),g.ended&&hB(a),Di=0,{ok:!0,sl:o,cap:b,seed:v,inc:p.used===1}',
+           'cap:b??void 0,seed:v??void 0,dropEconomy:v?p.dropEconomy??void 0:void 0,dropOverrides:v?p.dropOverrides??void 0:void 0}),g.ended&&hB(a),Di=0,{ok:!0,sl:o,cap:b,seed:v,dropEconomy:v?p.dropEconomy??null:null,dropOverrides:v?p.dropOverrides??null:null,inc:p.used===1}')
+patch_once('W.dropSeed=W.dropCap&&p.seed?p.seed:null,',
+           'W.dropSeed=W.dropCap&&p.seed?p.seed:null,W.coffeeDropEco=W.dropSeed?p.dropEconomy??null:null,W.coffeeDropOv=W.dropSeed?p.dropOverrides??null:null,')
+patch_once('u(1)<(i?kl.boss:this.difficulty.easy===1?kl.mob*Lk:kl.mob)*s&&(this.mysteryCards++,this.dropMystery(e,1,l,t));',
+           'u(1)<(i?(c!==null?coffeeDropRates(this).cardBoss:kl.boss):this.difficulty.easy===1?(c!==null?coffeeDropRates(this).cardMob:kl.mob)*Lk:(c!==null?coffeeDropRates(this).cardMob:kl.mob))*s&&(this.mysteryCards++,this.dropMystery(e,1,l,t));if(c!==null)coffeeSeededExtraDrops(this,e,l,n);')
+patch_once('dropSeeded(e,t,s,n){var u;const o=this.dropSeed,i=e.def.id,r=this.dropsIdx.get(i)??[[],[],[]];let l,c;if(t){if(!n)return;l=n,c=Gn,r[1].push(s)}else{const h=!!e.def.boss,m=(qi[i]??[]).filter(y=>!Du(y.id)).map(y=>[y.id,ry(y.id,y.rate,h)]);if(l=bP(rr(o,i,s,2),m),l===null)return;const f=Math.round(Math.max(0,this.stats.discovery)*1e3),g=e.def.boss==="mvp"?Fr:e.def.boss==="mini"?iy:0;c=jk(rr(o,i,s,3),GS,g,f/1e3,this.difficulty.easy===1,this.t3n,this.t3Loot),r[0].push(s),r[2].push(f)}this.dropsIdx.set(i,r),(u=this.onDrop)==null||u.call(this,!!e.def.boss),this.dropPickup("drop",e.x+(ge()-.5)*60,e.y+10+ge()*20,t,l,c,i)}',
+           'dropSeeded(e,t,s,n){coffeeDropSeeded(this,e,t,s,n)}')
+patch_once('if(e.x+=t/r*l,e.y+=s/r*l,r-l<18)if(e.dead=!0,e.nid&&this.dropTaken.add(e.nid),H.play("bs_refinesuccess",.45),',
+           'if(e.x+=t/r*l,e.y+=s/r*l,r-l<18)if(e.dead=!0,e.nid&&this.dropTaken.add(e.nid),coffeeMarkDropTaken(this,e),this.coop?.replica&&e.nid&&this.coop.take(e),H.play("bs_refinesuccess",.45),')
+patch_once('u-m<18&&(i.dead=!0,this.coop&&(i.kind==="loot"||i.kind==="card"||i.kind==="egg")?this.coop.lootRoll(i.kind,i.ref,i.quality,i.src):this.collect(i))',
+           'u-m<18&&(i.dead=!0,i.kind==="egg"&&i.dropMeta?(i.nid&&this.dropTaken.add(i.nid),coffeeMarkDropTaken(this,i),H.play("bs_refinesuccess",.45),this.events.onLoot(kt(i.ref)||(Be.lang==="zh-TW"?"寵物蛋":"Pet Egg"),Gn)):this.coop&&(i.kind==="loot"||i.kind==="card"||i.kind==="egg")?this.coop.lootRoll(i.kind,i.ref,i.quality,i.src):this.collect(i))')
+patch_once('e.dead=!0,e.kind==="magnet"?this.vacuum(!1):e.kind==="meat"?t(e.kind,e.value,e.ref,e.quality):e.kind==="loot"||e.kind==="card"||e.kind==="egg"?(s=this.coop)==null||s.lootRoll(e.kind,e.ref,e.quality,e.src):this.collect(e)',
+           'e.dead=!0,e.kind==="drop"||(e.kind==="egg"&&e.dropMeta)?(e.nid&&this.dropTaken.add(e.nid),coffeeMarkDropTaken(this,e)):e.kind==="magnet"?this.vacuum(!1):e.kind==="meat"?t(e.kind,e.value,e.ref,e.quality):e.kind==="loot"||e.kind==="card"||e.kind==="egg"?(s=this.coop)==null||s.lootRoll(e.kind,e.ref,e.quality,e.src):this.collect(e)')
+patch_once('...this.dropSeed!==null?{seed:this.dropSeed,idx:[...this.dropsIdx]}:{}',
+           '...this.dropSeed!==null?{seed:this.dropSeed,idx:[...this.dropsIdx],...this.coffeeDropEco?{eco:this.coffeeDropEco}:{},...this.coffeeDropOv?{ov:this.coffeeDropOv}:{}}:{}')
+patch_once('e.drops.seed&&(this.dropSeed=e.drops.seed,this.dropsIdx=new Map(e.drops.idx??[]))',
+           'e.drops.seed&&(this.dropSeed=e.drops.seed,this.dropsIdx=new Map(e.drops.idx??[]),this.coffeeDropEco=e.drops.eco??null,this.coffeeDropOv=e.drops.ov??null)')
 source=source.replace('Coffee 1.0','Coffee 2.0')
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')

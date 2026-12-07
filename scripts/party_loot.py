@@ -41,8 +41,21 @@ def roll(con, account, run, body, native, cap, trip=None):
     state = (trip or {}).get('loot') or {}
     roll_settlement = not state.get('settlementRolled') and any(body['kills'].values())
     settings = environment.read(con)['settings']
-    rules = {'cap': cap(run['stage'], run['request']) | run_jewels(run), 'dropRates': settings['drops'], 'equipmentRates':settings['equipmentRates'], 'cardRates': settings['cardRates'],
-             'groupPool': trip is not None, 'rollSettlement': roll_settlement}
+    snap_row = con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
+                           (account['id'], 'run-drop-snapshot:' + run['id'])).fetchone()
+    snap = snap_row['value'] if snap_row and isinstance(snap_row['value'], dict) else None
+    rules = {
+        'cap': cap(run['stage'], run['request']) | run_jewels(run),
+        'dropRates': snap['drops'] if snap else settings['drops'],
+        'equipmentRates': snap['equipmentRates'] if snap else settings['equipmentRates'],
+        'cardRates': snap['cardRates'] if snap else settings['cardRates'],
+        'groupPool': trip is not None,
+        'rollSettlement': roll_settlement,
+    }
+    if snap and isinstance(snap.get('seed'), int) and snap['seed'] > 0:
+        rules['dropSeed'] = snap['seed']
+        if snap.get('economy'):
+            rules['dropEconomy'] = snap['economy']
     result = native(account['doc'], body | {'op':'loot'}, run | rules)
     if trip is not None:
         submit(con, trip, account['id'], result['granted'], roll_settlement, result.get('jewelReport'))

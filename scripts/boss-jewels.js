@@ -21,10 +21,16 @@ function coffeeBossJewelPickup(game,enemy) {
   if(!seed||!enemy.def.boss||enemy.def.t3||!game.serverDrops||!coffeeJewelStage(game.stageId))return;
   const members=coffeeJewelBosses(game.stageId,mob),key=members[0],kill=game.killsBy.get(mob);
   if(!kill||members.some(id=>(game.killsBy.get(id)??0)<kill))return;
-  const report=game.dropsBy.get(key)??[0,0];
   const disc=Math.round(Math.max(0,Math.min(vP,game.stats.discovery))*1000);
-  (report[2]??={})[kill]=disc;
-  game.dropsBy.set(key,report);
+  if(game.dropSeed!==null){
+    const report=game.dropsIdx.get(key)??[[],[],[]];
+    (report[3]??={})[kill]=disc;
+    game.dropsIdx.set(key,report);
+  }else{
+    const report=game.dropsBy.get(key)??[0,0];
+    (report[2]??={})[kill]=disc;
+    game.dropsBy.set(key,report);
+  }
   const rolls=Math.max(1,Xe[key].lootRolls??1);
   for(let r=0;r<rolls;r++){
     const index=(kill-1)*rolls+r+1,jewel=coffeeJewelRoll(seed,key,index,disc,game.difficulty.easy===1,game.dropCap.jewelRate);

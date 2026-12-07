@@ -1,8 +1,8 @@
 # 精準掉落系統設計文件（Accurate Ground Drops — Coffee RO）
 
-> **狀態**：Phase A 設計文件（未修改任何程式碼、未提交、未部署）
-> **分支基準**：`loot-beams`（`HEAD 04b6058`）
-> **目標**：讓地面掉落物（圖示、名稱標籤、光柱與地面發光顏色）與結算後實際進入背包的物品 **100% 一致（相同 `itemId`、相同 `quality`）**，回應玩家「要準，改掉寶系統」的需求。
+> **狀態**：Phase B 已實作（待驗證與提交，未推送／未部署）
+> **分支基準**：`accurate-drops`（自 `loot-beams` `5834913` 分出）
+> **目標**：讓地面掉落物（圖示、名稱標籤、光柱與地面發光顏色）與結算後實際進入背包的物品 **100% 一致（相同 `itemId`、相同 `quality`）**，且**裝備、卡片與寵物蛋必須實際走過去拾取（Pickup-Gating）**才會於結算核發，未撿取的掉落於局末作廢。
 
 ---
 
@@ -40,11 +40,12 @@
 
 #### 方案 A：伺服器發放 Run Seed + 雙端決定性重算（Seeded Deterministic Drops）★ 推薦
 - **運作方式**：
-  1. `POST /api/run` 時，伺服器為該場次產生一個 31-bit 密碼學隨機正整數 `drop_seed`（存入 `localro.runs`，不改動 `request` 欄位），並快照當下的掉落經濟參數，回傳 `seed` 給客戶端。
-  2. 客戶端（沿用並補完 `reference/main.js` 既有的 `W.dropSeed` 與 `dropSeeded()`）在擊殺第 `k` 隻某怪物時，用純函式雜湊 `rr(seed, mob, idx, stream)`（`reference/shared.js:L4986`, `kJ`）決定性算出：是否掉落（stream `0` 裝備、`1` 卡片、`8/9` 寵物蛋）、抽中哪件裝備（stream `2` `bP`）、抽中哪個品質（stream `3` `jk` + stream `7` `coffeeDropGrade`）、以及卡片變體（stream `7` `coffeeDropCard`）。
-  3. 地面直接生成 `dropPickup("drop", ...)`（或 `"egg"`），顯示真實物品圖示、真實品質光柱與真實名稱。
-  4. 結算時客戶端在 `dr` 上報每隻怪的掉落擊殺序號與當下 `discovery` 快照（`dropsIdx` 格式），**不上報（也不讓伺服器信任）物品 ID 與品質**。
-  5. 伺服器 `case 'loot'` 用儲存的 `run.drop_seed` 與同一套純函式重新驗證觸發條件、重算 `itemId` 與 `quality`，最後只用 `coffeeCompleteGear` 隨機生成詞綴並發放入倉。
+  1. `POST /api/run` 時，伺服器為該場次產生一個 31-bit 密碼學隨機正整數 `drop_seed`（存入 `localro.services` 鍵 `run-drop-snapshot:<run_id>`，零 schema 風險且不改動 `runs.request`），並快照當下的掉落經濟參數與 Tab 7 覆蓋規則，回傳 `seed`、`dropEconomy`、`dropOverrides` 給客戶端。
+  2. 客戶端（透過 `scripts/accurate-drops.js` 取代 `dropSeeded()`）在擊殺第 `k` 隻某怪物時，用純函式雜湊 `rr(seed, mob, idx, stream)`（`reference/shared.js:L4986`, `kJ`）決定性算出：是否掉落（stream `0` 裝備、`1` 卡片、`8/9` 寵物蛋、`'kg:'/'kc:'/'ke:'` Tab 7 擊殺覆蓋）、抽中哪件裝備（stream `2` `bP`）、抽中哪個品質（stream `3` `jk` + stream `7` `coffeeDropGrade`）、以及卡片變體（stream `7` `coffeeDropCard`）。
+  3. 地面直接生成 `dropPickup("drop", ...)`（或 `"egg"`），顯示真實物品圖示、真實品質光柱與真實名稱，並在 pickup 物件上記錄 `dropMeta`（`mob`、`idx`、`kind`、`disc`）。**生成當下不寫入 `dropsIdx`**。
+  4. **拾取門檻（Pickup-Gating）**：僅在玩家走近觸發磁吸並實際拾取該掉落物（`updateDrop` / `updatePickups` 收集或組隊 `netTake`）時，才呼叫 `coffeeMarkDropTaken()` 將該掉落索引依遞增順序寫入 `dropsIdx`（並同步寫入 `dropTaken`）。未撿取的地面掉落不進入 `dropsIdx`，局末作廢。
+  5. 結算時客戶端在 `dr` 僅上報**已拾取**的掉落索引與當下 `discovery` 快照（`dropsIdx` 格式），**不上報（也不讓伺服器信任）物品 ID 與品質**。
+  6. 伺服器 `case 'loot'` 用儲存的 `drop_seed` 與同一套純函式重新驗證觸發條件（上報索引必須是合法中籤集合的子集）、重算 `itemId` 與 `quality`，最後只用 `coffeeCompleteGear` 隨機生成詞綴並僅核發已拾取的物品。
 
 #### 方案 B：客戶端上報明細掉落（`itemId + quality`）+ 伺服器驗證核發
 - **運作方式**：
@@ -158,10 +159,12 @@
     }
   }
   ```
-  - `values[0]`：`number[]` — 觸發裝備掉落的擊殺序號（`1..kills*lootRolls`）。
-  - `values[1]`：`number[]` — 觸發卡片掉落的擊殺序號（`1..kills`）。
-  - `values[2]`：`number[]` — 對應每筆 `values[0]` 的 `Math.round(discovery * 1000)`（長度等於 `values[0].length`）。
-  - `values[3]`（選填，僅吉芬等寶石關卡頭目）：`{ [killIndex]: discMillis }` — 取代原本 `dropsBy[mob][2]` 的頭目寶石 `discovery` 記錄，避免與 `dropsIdx[mob][2]`（裝備 `gearDiscs`）碰撞！（詳見 6.9 節）。
+  - `values[0]`：`number[]` — **已拾取**且觸發裝備掉落的擊殺序號（嚴格遞增，`1..kills*lootRolls`）。
+  - `values[1]`：`number[]` — **已拾取**且觸發卡片掉落的擊殺序號（嚴格遞增，`1..kills`）。
+  - `values[2]`：`number[]` — 對應每筆 `values[0]` 的 `Math.round(Math.min(vP, discovery) * 1000)`（長度等於 `values[0].length`）。
+  - `values[3]`（選填，僅吉芬等寶石關卡頭目，或 `null` 佔位）：`{ [killIndex]: discMillis }` — 取代原本 `dropsBy[mob][2]` 的頭目寶石 `discovery` 記錄，避免與 `dropsIdx[mob][2]`（裝備 `gearDiscs`）碰撞！（詳見 6.9 節）。
+  - `values[4]`（選填，或 `null` 佔位）：`{ mob?: killIdx, princess?: killIdx }` — **已拾取**的寵物蛋擊殺序號（stream `8` 對應 `$n[mob]`，stream `9` 對應 MVP `npc_princess`）。未拾取的寵物蛋不列入，結算不核發。
+  - `values[5]`（選填）：`Array<[type, id, killIdx, arg]>` — **已拾取**的 Tab 7 `kill` 範圍覆蓋掉落（`'kg'` / `'kc'` / `'ke'`），依對應決定性 stream 驗證。
 - **`tick`（`vf()` / `lT()`）vs 最終結算（`kB()` / `gB()` / `xB()`）**：
   - `vf()`（`reference/main.js:L251:49850`）定期送出 `{ op: "tick", rk: lT() }`，目前 `standalone.py:493` 直接回傳 `{'ok': True}`，不影響結算；`lT()` 自動帶 `dr: W.dropsOut()`，無需調整。
   - `kB()`（局末結算，`L251:51693`）、`gB()`（逾時／斷線後由 `late` 補送，`L251:50276`）、`xB()`（隊伍 `gloot`，`L251:52280`）皆送出相同的 `{ key, kills, secs, disc, dr, sk }`，`dr` 均來自 `W.dropsOut()`。
@@ -180,14 +183,14 @@
 | 編號 | 系統 / 邊界案例 | 處理方式與關鍵細節 |
 | --- | --- | --- |
 | **6.1** | **卡片（Cards）** | `dropSeeded` 透過 stream `1` 決定是否掉卡、stream `7` 呼叫 `coffeeDropCard(cardId, () => rr(seed, mob, idx, 7))` 決定變體，生成 `dropPickup("drop", x, y, 1, cardId, Gn, mob)`。既有的光柱與名稱標籤（`pickupLabelInfo`, `L904:198150`）已支援 `kind === "drop" && value === 1`，會直接顯示紫金光柱、浮動卡片圖示與正確卡片名稱。 |
-| **6.2** | **寵物蛋（Eggs）** | 目前線上模式蛋不會掉在地上。改為在 `dropSeeded` 與 `native-api.js` 同步使用 **stream `8`**（一般／頭目對應 `$n[mob]`）與 **stream `9`**（MVP 擊殺對應 `npc_princess` 0.5%）：雙方都對未擁有的寵物逐殺評估 `rr(seed, mob, killIdx, 8/9) < min(1, rate * mult)`，首次中籤即停止（每場每種蛋最多 1 顆，客戶端記 `noEgg` 並生成 `dropPickup("egg", ...)`，顯示粉藍奶油光暈）。**無需新增 `dr` 欄位**，伺服器只要用 `kills[mob]`、`seed`、`owned` 即可 100% 精準重現地上掉出的同一顆蛋！ |
+| **6.2** | **寵物蛋（Eggs）與拾取門檻** | 改為在 `coffeeSeededExtraDrops` 與 `native-api.js` 同步使用 **stream `8`**（一般／頭目對應 `$n[mob]`）與 **stream `9`**（MVP 擊殺對應 `npc_princess` 0.5%）：雙方對未擁有的寵物以 `rr(seed, mob, killIdx, 8/9) < min(1, rate * mult)` 判斷。地上生成 `dropPickup("egg", ...)` 並附 `dropMeta`；**僅在玩家實際拾取後**才將擊殺序號寫入 `dropsIdx[mob][4]`（`{ mob?, princess? }`），伺服器依此決定性驗證並核發；未撿取的蛋不核發（修正 Phase A 原稿「無需 `dr` 欄位」之描述以符合拾取門檻需求）。 |
 | **6.3** | **神秘球（Mystery Drops）** | 當 `W.dropSeed !== null` 時，`dropMystery()`（`L904:182038`）第一行即分流至 `this.dropSeeded(...)`，不再生成紫色神秘球 `mystery`。`mystery` 僅保留作為 `dropSeed === null` 的相容降級路徑。 |
 | **6.4** | **寶箱（`chest`）與季節扭蛋球（`ball`）** | `chest` 為局內 Roguelike 道具三選一（`tryOpenChest`），不入帳號倉庫，不受影響。`ball`（季節關卡）已由 `seasonBall()` 與 `native-api.js:555-562` 依頭目／群組擊殺決定性發放，維持不變。 |
 | **6.5** | **組隊 Co-op（`netPickup`, `groupPool`, `partyGrant`, `gloot`）** | 組隊模式中僅房主（非 `coop.replica`）在 `killEnemy()` 呼叫 `mysteryDrop()` → `dropSeeded()`，並透過 `pn` 封包將 `[nid, "drop", x, y, value, ref, quality]` 廣播給全隊隊友（`L1093:73650`），隊友經 `netPickup()` 看到完全相同的裝備圖示與品質光柱。結算時房主送出 `gloot`（附房主 `run` 的 `dropsIdx`），伺服器用房主的 `drop_seed` 重算出相同的 `itemId` + `quality` 放入 `trip.loot.drops`（`groupPool: true`），後續 Need/Greed（`gpick`）與 `gclaim`（`partyGrant`）分配的正是地上看到的那批裝備與品質。 |
 | **6.6** | **Tab 7 單項掉率覆蓋（`drops` / `cardRates` / `equipmentRates`，`kill` vs `settlement` scope）** | **高風險細節**（`scripts/native-api.js:535-538, 563-596`）：<br>1. `settlement`（`@run`）範圍的覆蓋原本就是通關結算額外獎勵，不屬於地上怪物掉落，維持結算時發放並顯示於「Te llevas」。<br>2. 當某裝備/卡片在 Tab 7 設定了覆蓋時，伺服器在自然掉表迴圈會以 `keep = !Object.hasOwn(overrides, id)` **靜默丟棄**該自然掉落，改跑 `perKill` / `equipmentRates` 獨立擲骰。若客戶端不知情，地上會看到該裝備但結算卻憑空消失！<br>3. **解法**：在 `POST /api/run` 快照並下發 `dropOverrides`（僅需包含被覆蓋的 `gearIds`/`cardIds` 與 `kill` scope 規則），讓客戶端在 `dropSeeded` 中：(a) 跳過被 `overrides` 取代的自然掉落；(b) 若有 `kill` scope 覆蓋，使用專屬 stream（如 stream `10+`）與伺服器同步決定性擲出並在地上生成 `dropPickup("drop", ...)`，確保零落差。 |
 | **6.7** | **`dropRateMult`（`economyRules.dropRateMult`、`DT`、`run_cap` `1..20`）** | `scripts/game-environment.js:186` 包裝 `DT()` 並夾在 `[1, 20]`，與 `standalone.py:run_cap`（`L628`）一致。在高倍率（如 `10×`）下，每場即使掉落 2,000 件裝備，`dropsIdx` 的兩個整數陣列也僅約 4,000 個元素（~20 KB JSON），遠低於 `standalone.py:bounded()` 的單陣列上限 20,000（`L99`）。 |
-| **6.8** | **`GS` 靜態快照與 `economyRules.qualityWeights` 同步** | 稽核發現 `reference/main.js` 在模組載入時一次性計算 `GS = Ue.map(a => a.weight)`，而 `scripts/game-environment.js:204-208` 動態更新 `Ue[i]`（且須注意保留物件結構中的 `.weight`）。實作時 `dropSeeded` 與 `native-api.js` 都必須讀取同一份動態（場次快照的）6 維 `qualityWeights` 陣列傳入 `jk(...)`，避免管理員調整品質權重後雙端品質不一致。 |
-| **6.9** | **吉芬頭目寶石（`scripts/boss-jewels.js`）欄位碰撞** | **關鍵相容修補**：目前 `coffeeBossJewelPickup()`（`scripts/boss-jewels.js:24-27`）將寶石 `disc` 寫入 `this.dropsBy.get(key)[2]`。啟用 `dropSeed` 後，`dropsOut()` 改回傳 `this.dropsIdx`，且 `dropsIdx[mob][2]` 已被裝備 `gearDiscs[]` 佔用。因此 `boss-jewels.js` 與 `native-api.js:nativeJewelReport` 必須在 `dropSeed !== null` 時將寶石 `disc` 物件改放於 `dropsIdx[mob][3]`（並保留 `dropsBy[mob][2]` 給舊模式），同時確認 `scripts/prepare-client.py:114` 繼續停用上游原本的 `dropJewel`（以免雙重掉寶石）。 |
+| **6.8** | **`GS` 靜態快照與 `economyRules.qualityWeights` 同步（含 Phase B 實作修正）** | 稽核發現 `reference/main.js` 在模組載入時一次性計算 `GS = Ue.map(a => a.weight)`，且原 `scripts/game-environment.js:205` 誤寫為 `Ue[i] = eco.qualityWeights[i]`（會覆寫 `Ue[i]` 物件結構）。Phase B 已修正為更新 `Ue[i].weight` 與 `GS[i]`，並於 `dropSeeded` 與 `native-api.js` 共同讀取場次快照的 6 維 `qualityWeights` 陣列，同時將 `discovery` 夾在 `[0, vP]`（`0..3000`）以確保雙端完全一致。 |
+| **6.9** | **吉芬頭目寶石（`scripts/boss-jewels.js`）欄位碰撞（含 Phase B 實作修正）** | **關鍵相容修補**：目前 `coffeeBossJewelPickup()`（`scripts/boss-jewels.js:24-27`）將寶石 `disc` 寫入 `this.dropsBy.get(key)[2]`。啟用 `dropSeed` 後，`dropsOut()` 改回傳 `this.dropsIdx`，且 `dropsIdx[mob][2]` 已被裝備 `gearDiscs[]` 佔用。因此 `boss-jewels.js` 與 `native-api.js:nativeJewelReport` 在 `dropSeed !== null` 時將寶石 `disc` 物件改放於 `dropsIdx[mob][3]`（保留 `dropsBy[mob][2]` 給舊模式）。此外，Phase B 測試發現原本 `scripts/prepare-client.py:114` 僅在 `jewelSeed` 存在時停用上游 `dropJewel`，導致 `pyramid` 等非綠寶石的 Tier 2+ 關卡在啟用 `dropSeed` 後誤觸發上游 `dropJewel` 寫入陣列至 `dropsIdx[mob][3..4]`；已改為無條件停用上游 `dropJewel`。 |
 | **6.10** | **競技場（`stage.arena`）** | 不發放 `seed`，`dr` 必須為空，維持既有規則。 |
 | **6.11** | **中途斷線、重載與交易（Trading）** | - 斷線／重新整理：`reference/main.js` 已經在局中存檔/還原（`L904:94307, 97305`）保存 `dropSeed` 與 `dropsIdx`，並在結束時寫入 `late.rk.dr` 供 `gB()` 於 6 小時內自動補送。<br>- 永久斷線不重連：與現況相同，不會送出 `loot` op 也不會入倉。<br>- 交易（Trading）：只操作已寫入 `account.inventory` 的 `granted` 物品，資料結構完全不變，**零影響**。 |
 
@@ -210,6 +213,7 @@
    - 使用固定 `seed`、多組 `stage`（含 T1 `prontera`、T2 `geffen`、T3 Relic 關卡、Easy 模式、`t3 > 0`）、不同 `discovery`（`0`、`1.5`、`3.0`）與 `dropRateMult`（`1×`、`10×`）。
    - 模擬客戶端 `dropSeeded()` 邏輯收集每筆地面顯示的 `(kind, itemId, quality)` 與 `dropsIdx`，送入 `nativeTransaction(doc, { op: 'loot', ... }, run)`。
    - **斷言**：`granted.gear` 每一筆的 `(itemId, quality)` 與地面顯示清單**逐一完全相等**；`granted.cards` 與地面卡片完全相等；`granted.eggs` 與地面寵物蛋完全相等；詞綴仍由 `coffeeCompleteGear` 正常生成。
+   - **拾取門檻（Pickup-Gating）斷言**：已生成但未撿取的裝備、卡片與寵物蛋**絕不核發**；僅實際撿取的索引（即使亂序撿取後排序上報）才會核發。
    - 測試 `coffeeDropGrade`（含自訂物品品質權重）與 `coffeeDropCard`（含卡片變體）在雙端使用 stream `7` 後結果 100% 一致。
    - 測試 Tab 7 `overrides`（`kill` scope 取代自然掉落、`@run` scope 結算獎勵）與 `qualityWeights` 動態覆蓋。
 2. **防作弊負向測試**：

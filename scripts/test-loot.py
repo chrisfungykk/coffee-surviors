@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -98,5 +99,114 @@ class LootContracts(unittest.TestCase):
                 status,replay=self.call('op',body,self.token)
                 self.assertEqual(status,200);self.assertTrue(replay['again'])
                 self.assertEqual(replay['doc'],reply['doc']);self.assertEqual(replay['granted'],reply['granted'])
+
+    def test_05_seeded_accurate_drops_pickup_gating_replay_and_tamper(self):
+        # 1. Start a seeded run (sd: True) and verify retry returns the same seed.
+        key='seeded-'+secrets.token_hex(12)
+        req=dict(stage='prontera',char=self.cid,key=key,mult=1,sl=True,vd=True,sd=True)
+        status,run_reply=self.call('run',req,self.token)
+        self.assertEqual(status,200,run_reply)
+        seed=run_reply.get('seed')
+        self.assertIsInstance(seed,int)
+        self.assertGreater(seed,0)
+        status2,retry_reply=self.call('run',req,self.token)
+        self.assertEqual(status2,200,retry_reply)
+        self.assertEqual(retry_reply.get('seed'),seed)
+
+        # 2. Arena stage must NOT receive a seed even if sd: True.
+        arena_key='arena-'+secrets.token_hex(12)
+        st_a,rep_a=self.call('run',dict(stage='mvp_arena',char=self.cid,key=arena_key,mult=1,sd=True),self.token)
+        self.assertEqual(st_a,200,rep_a)
+        self.assertNotIn('seed',rep_a)
+
+        # 3. Simulate scripted kills + partial pickup-gating using the exact server seed.
+        sim_script=f"""
+import './scripts/native-host.mjs';
+import {{readFileSync}} from 'node:fs';
+import {{nativeTower}} from './native-engine.mjs';
+const rules=JSON.parse(readFileSync('./client/rules.json','utf8'));
+const mapMeta=JSON.parse(readFileSync('./client/assets/maps/endless/map.json','utf8'));
+const map={{...mapMeta,walk:{{w:mapMeta.collision.w,h:mapMeta.collision.h,mask:new Uint8Array(readFileSync('./client/assets/maps/endless/'+mapMeta.collision.file))}},warps:[],fires:[],lights:[]}};
+const doc={json.dumps(self.snapshot()['doc'])};
+const game=nativeTower(doc,{json.dumps(self.cid)},123,map);
+game.endless=null;game.stageId='prontera';game.script=rules.stages.prontera;
+game.serverDrops=true;
+game.dropCap={{mob:999999,card:999999,boss:{{mastering:999999}}}};
+game.dropSeed={seed};
+game.coffeeDropEco={json.dumps(run_reply.get('dropEconomy'))};
+game.coffeeDropOv={json.dumps(run_reply.get('dropOverrides'))};
+game.dropsIdx.clear();game.killsBy.clear();game.pickups=[];game.noEgg=new Set();
+game.player.dead=false;game.player.x=200;game.player.y=200;game.stats.discovery=1.5;game.stats.pickupRadius=200;
+game.updateLootLabels=()=>{{}};
+for(const [mobId,count] of [['poring',400],['mastering',8]]){{
+  const def=rules.monsters[mobId],cardId=rules.cardDrops[mobId]??null;
+  for(let i=0;i<count;i++){{
+    game.killsBy.set(mobId,(game.killsBy.get(mobId)??0)+1);
+    game.mysteryDrop({{def,x:200,y:200,elite:false,dead:true}},cardId,1,1);
+  }}
+}}
+const allDrops=game.pickups.filter(p=>p.kind==='drop'||p.kind==='egg');
+const toTake=allDrops.filter((_,i)=>i%2===0).reverse();
+const chosen=new Set(toTake);
+const expectedGear=[],expectedCards=[],expectedEggs=[];
+for(const pk of toTake){{
+  pk.x=200;pk.y=180;pk.magnet=true;
+  if(pk.kind==='drop'&&pk.value===0)expectedGear.push([pk.ref,pk.quality]);
+  else if(pk.kind==='drop'&&pk.value===1)expectedCards.push(pk.ref);
+  else if(pk.kind==='egg')expectedEggs.push(pk.ref);
+}}
+for(const pk of game.pickups)if(!chosen.has(pk)){{pk.x=99999;pk.y=99999;pk.magnet=false;}}
+game.updatePickups(0.1);game.updatePickups(0.1);
+const spawnedPoringGear=new Set(allDrops.filter(p=>p.dropMeta?.mob==='poring'&&p.dropMeta?.kind===0).map(p=>p.dropMeta.idx));
+let forgedIdx=1;while(forgedIdx<=400&&spawnedPoringGear.has(forgedIdx))forgedIdx++;
+console.log(JSON.stringify({{
+  kills:Object.fromEntries(game.killsBy),
+  dr:game.dropsOut(),
+  totalSpawned:allDrops.length,
+  takenCount:toTake.length,
+  expectedGear:expectedGear.sort((a,b)=>a[0]-b[0]||a[1]-b[1]),
+  expectedCards:expectedCards.sort((a,b)=>a-b),
+  expectedEggs:expectedEggs.sort((a,b)=>a-b),
+  forgedIdx,
+}}));
+process.exit(0);
+"""
+        proc=subprocess.run(['node','--input-type=module','-e',sim_script],cwd=str(ROOT),capture_output=True,text=True,check=True)
+        sim=json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertGreater(sim['totalSpawned'],sim['takenCount'])
+        self.assertGreater(sim['takenCount'],0)
+
+        # 4. Settle the seeded run and verify granted equals ONLY the taken drops!
+        body=dict(op='loot',key=key,secs=5,kills=sim['kills'],dr=sim['dr'],disc=1.5)
+        status,res=self.call('op',body,self.token)
+        self.assertEqual(status,200,res)
+        got_gear=sorted([[g['itemId'],g['quality']] for g in res['granted']['gear']])
+        got_cards=sorted(res['granted']['cards'])
+        got_eggs=sorted(res['granted']['eggs'])
+        self.assertEqual(got_gear,sim['expectedGear'])
+        self.assertEqual(got_cards,sim['expectedCards'])
+        self.assertEqual(got_eggs,sim['expectedEggs'])
+
+        # 5. Replay same intent -> again: True with identical granted.
+        status_r,replay=self.call('op',body,self.token)
+        self.assertEqual(status_r,200,replay)
+        self.assertTrue(replay.get('again'))
+        self.assertEqual(replay['granted'],res['granted'])
+
+        # 6. Tampered dr on same run -> 409 intent.
+        status_t,tamper=self.call('op',body|{'dr':{}},self.token)
+        self.assertEqual(status_t,409,tamper)
+
+        # 7. Forged non-triggered drop index on a fresh seeded run -> 400 with no writes.
+        bad_key='seeded-bad-'+secrets.token_hex(12)
+        st_b,rep_b=self.call('run',dict(stage='prontera',char=self.cid,key=bad_key,mult=1,sl=True,vd=True,sd=True),self.token)
+        self.assertEqual(st_b,200,rep_b)
+        before=self.snapshot()
+        # Out-of-range / duplicate index is guaranteed invalid for any seed.
+        bad_body=dict(op='loot',key=bad_key,secs=5,kills={'poring':10},dr={'poring':[[1,1],[],[0,0]]},disc=0)
+        st_bad,res_bad=self.call('op',bad_body,self.token)
+        self.assertEqual(st_bad,400,res_bad)
+        self.assertEqual(self.snapshot()['rev'],before['rev'])
+        self.assertEqual(self.snapshot()['doc'],before['doc'])
 
 if __name__=='__main__':unittest.main(verbosity=2)

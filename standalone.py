@@ -221,9 +221,52 @@ def story_offer(con,account,run,legacy=False):
     return value
 
 
+def client_drop_overrides(snap):
+    drops=snap.get('drops') or {}
+    card_rates=snap.get('cardRates') or {}
+    equip_rates=snap.get('equipmentRates') or {}
+    gear_block=[int(k) for k in drops.keys()]
+    card_block=[int(k) for k in card_rates.keys()]
+    equip_block={}
+    kill_equip=[]
+    for item_id,sources in equip_rates.items():
+        iid=int(item_id)
+        for src,grades in (sources or {}).items():
+            if src=='@run':continue
+            grade_list=[]
+            for g,rate in (grades or {}).items():
+                gi=int(g)
+                grade_list.append(gi)
+                if rate and rate>0:kill_equip.append({'id':iid,'mob':src,'grade':gi,'rate':rate})
+            if grade_list:equip_block.setdefault(str(iid),{})[src]=grade_list
+    kill_gear=[]
+    for k,rule in drops.items():
+        rate=rule if isinstance(rule,(int,float)) else rule.get('rate',0)
+        scope='settlement' if isinstance(rule,(int,float)) else rule.get('scope','settlement')
+        if scope=='kill' and rate>0:
+            entry={'id':int(k),'rate':rate}
+            if isinstance(rule,dict) and rule.get('quality') is not None:entry['quality']=rule['quality']
+            kill_gear.append(entry)
+    kill_card=[]
+    for k,rule in card_rates.items():
+        rate=rule if isinstance(rule,(int,float)) else rule.get('rate',0)
+        scope='settlement' if isinstance(rule,(int,float)) else rule.get('scope','settlement')
+        if scope=='kill' and rate>0:kill_card.append({'id':int(k),'rate':rate})
+    if not (gear_block or card_block or equip_block or kill_gear or kill_card or kill_equip):return {}
+    return {'gearBlock':gear_block,'cardBlock':card_block,'equipBlock':equip_block,'killGear':kill_gear,'killCard':kill_card,'killEquip':kill_equip}
+
+
 def run_reply(con,account,run):
     result={'run':run['id'],'rewardRules':run.get('reward_rules',{}),'extraMonsters':run.get('extra_monsters',[]),'cap':run_cap(run['stage'],run['request']),'inc':0,'used':0,'incenseProtocolVersion':1}
     result['cap'].update(party_loot.run_jewels(run))
+    snap_row=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
+                         (account['id'],'run-drop-snapshot:'+run['id'])).fetchone()
+    if snap_row and isinstance(snap_row['value'],dict) and isinstance(snap_row['value'].get('seed'),int):
+        snap=snap_row['value']
+        result['seed']=snap['seed']
+        if snap.get('economy'):result['dropEconomy']=snap['economy']
+        overrides=client_drop_overrides(snap)
+        if overrides:result['dropOverrides']=overrides
     incense=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
                         (account['id'],'run-incense:'+run['id'])).fetchone()
     if incense:
@@ -448,6 +491,24 @@ def dispatch(method,action,b,token):
             rewards=(options or {}).get('rewardRules',{}) if 'party' in b else environment.stage_rewards(settings,stage)
             character=next(c for c in chars if c['id']==cid)
             con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request,extra_monsters,reward_rules) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b),Jsonb(extra),Jsonb(rewards)))
+            stage_def=RULES['stages'][stage]
+            if b.get('sd') is True and not stage_def.get('arena') and not stage_def.get('story'):
+                eco=settings.get('economyRules') or {}
+                drop_snapshot={
+                    'seed':secrets.randbelow(2**31-1)+1,
+                    'economy':{
+                        'qualityWeights':eco.get('qualityWeights'),
+                        'cardMobRate':eco.get('cardMobRate'),
+                        'cardBossRate':eco.get('cardBossRate'),
+                        'eggMobRate':eco.get('eggMobRate'),
+                        'eggBossRate':eco.get('eggBossRate'),
+                        'dropRateMult':eco.get('dropRateMult'),
+                    },
+                    'drops':settings.get('drops') or {},
+                    'cardRates':settings.get('cardRates') or {},
+                    'equipmentRates':settings.get('equipmentRates') or {},
+                }
+                con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,'run-drop-snapshot:'+rid,Jsonb(drop_snapshot)))
             if 'inc' in b and type(b['inc']) is not bool:raise Reject('bad')
             run_cap(stage,b)
             if b.get('inc') is True and RULES['stages'][stage].get('season'):
