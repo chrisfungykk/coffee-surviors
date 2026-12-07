@@ -2138,7 +2138,21 @@
     "wizard_stormgust": "sounds/wizard_stormgust.wav",
     "wizard_fire_ivy": "sounds/wizard_fire_ivy.wav",
     "cru_grand_cross": "sounds/cru_grand_cross.wav",
-    "hunter_blitzbeat": "sounds/hunter_blitzbeat.wav"
+    "hunter_blitzbeat": "sounds/hunter_blitzbeat.wav",
+    "priest_sanctuary": "sounds/priest_sanctuary.wav",
+    "priest_safetywall": "sounds/priest_safetywall.wav",
+    "wizard_earthspike": "sounds/wizard_earthspike.wav",
+    "assasin_grimtooth": "sounds/assasin_grimtooth.wav",
+    "knight_brandish_spear": "sounds/knight_brandish_spear.wav",
+    "knight_bowling_bash": "sounds/knight_bowling_bash.wav",
+    "knight_pierce": "sounds/knight_pierce.wav",
+    "cru_shield_charge": "sounds/cru_shield_charge.wav",
+    "bard_dissonance": "sounds/bard_dissonance.wav",
+    "bard_lullaby": "sounds/bard_lullaby.wav",
+    "bard_lokis_veil": "sounds/bard_lokis_veil.wav",
+    "bard_drum": "sounds/bard_drum.wav",
+    "bard_siegfried": "sounds/bard_siegfried.wav",
+    "assasin_poisonreact": "sounds/assasin_poisonreact.wav"
   },
   "bgm": {
     "field": "bgm/field.mp3",
@@ -17061,7 +17075,16 @@
     "str_stormgust": "str/str_stormgust/str.json",
     "str_lord": "str/str_lord/str.json",
     "str_magnus": "str/str_magnus/str.json",
-    "str_sonicblow": "str/str_sonicblow/str.json"
+    "str_sonicblow": "str/str_sonicblow/str.json",
+    "str_sanctuary": "str/str_sanctuary/str.json",
+    "str_earthspike": "str/str_earthspike/str.json",
+    "str_earthhit": "str/str_earthhit/str.json",
+    "str_grimtooth": "str/str_grimtooth/str.json",
+    "str_brandish": "str/str_brandish/str.json",
+    "str_bowling": "str/str_bowling/str.json",
+    "str_pierce": "str/str_pierce/str.json",
+    "str_shield_charge": "str/str_shield_charge/str.json",
+    "str_venomdust": "str/str_venomdust/str.json"
   },
   "fxTextures": {
     "tex_poisonbottle": "fxtex/tex_poisonbottle.png",
@@ -17118,6 +17141,13 @@
     "tex_goblin_trident": "fxtex/tex_goblin_trident.png",
     "tex_asura1": "fxtex/tex_asura1.png",
     "tex_asura2": "fxtex/tex_asura2.png",
-    "tex_falcon": "fxtex/tex_falcon.png"
+    "tex_falcon": "fxtex/tex_falcon.png",
+    "tex_safetywall": "fxtex/tex_safetywall.png",
+    "tex_song_ground": "fxtex/tex_song_ground.png",
+    "tex_music_note1": "fxtex/tex_music_note1.png",
+    "tex_music_note2": "fxtex/tex_music_note2.png",
+    "tex_rune_volcano": "fxtex/tex_rune_volcano.png",
+    "tex_rune_deluge": "fxtex/tex_rune_deluge.png",
+    "tex_rune_venom": "fxtex/tex_rune_venom.png"
   }
 }
