@@ -215,6 +215,28 @@ source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
            'function D0(){return coffeeWikiEntries()}')
+v2_ui_news_zh = """## Coffee 2.0 介面與管理更新 — 2026 年 12 月 7 日
+
+### 管理與除錯工具
+- [新增] **角色除錯控制器（/config 分頁 11）：** 通過 1234 通行碼解鎖後，可直接編輯角色職業、專精、等級與各項屬性數值，方便快速測試流派配置。
+- [新增] **遊戲內管理與除錯面板：** 整合至普隆德拉廣場底部介面列（設定齒輪旁），輸入 1234 通行碼即可在遊戲內使用滑桿與按鈕調整設定、逐分頁套用，無需編輯原始 JSON。
+
+### 介面改善與修正
+- [新增] **公告走馬燈可手動關閉：** 頂部走馬燈新增關閉（✕）按鈕，並可隨時於「設定 → 遊戲」重新開啟，偏好設定會自動保存。
+- [修正] **設定面板解鎖與行動版介面修正：** 修正跨來源驗證（accepts_origin）導致 /config 無法解鎖的問題，並修正管理面板按鈕邊距與行動裝置觸控體驗。
+
+"""
+v2_ui_news_en = """## Coffee 2.0 UI & Admin Update — December 7, 2026
+
+### Admin & Debug Tools
+- [New] **Character Debug Controller (/config Tab 11):** After unlocking with code 1234, directly edit character job, specialization, level, and stats for rapid build testing.
+- [New] **In-Game Admin & Debug Panel:** Integrated into the Prontera Plaza bottom interface bar (next to the settings gear). Unlock with 1234 to tune settings via sliders and buttons with per-tab Apply — no raw JSON editing needed.
+
+### UI Improvements & Fixes
+- [New] **Closable Announcement Marquee:** Added a close (✕) button on the top marquee banner with a toggle in Options → Game to re-enable it anytime (saved across reloads).
+- [Fix] **Config Unlock & Mobile UI Fixes:** Fixed cross-origin verification (`accepts_origin`) that blocked `/config` unlock, and refined admin button spacing for mobile touch.
+
+"""
 v2_news = """## Coffee 2.0 — 2026 年 12 月
 
 ### 重點更新與新關卡
@@ -228,7 +250,9 @@ v2_news = """## Coffee 2.0 — 2026 年 12 月
 - [新增] **玩家交易支援精煉礦石與傷害測試副本 2.0：** 交易支援神之金屬、鋁、強化金屬 I/II；訓練室新增木樁切換、各技能 DPS 佔比與試裝寵物；Ms008 競技場新增每週重複通關賞金；無盡之塔開放 F15/30/50/75/100 染色里程碑。
 
 """
-patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v2_news)
+patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v2_ui_news_zh + v2_news)
+patch_once('pV=`# 更新紀錄\n', 'pV=`# 更新紀錄\n\n' + v2_ui_news_zh + v2_news)
+patch_once('hV=`# Changelog\n', 'hV=`# Changelog\n\n' + v2_ui_news_en + v2_news)
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
 # Use the shipped character panel tree renderer for the game.
 shared=(ROOT/'reference/shared.js').read_text('utf8')
