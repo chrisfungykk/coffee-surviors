@@ -1,0 +1,45 @@
+"""Unit tests for the in-game admin & debug panel integration."""
+from pathlib import Path
+import subprocess
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class InGameAdminTests(unittest.TestCase):
+    def test_assets_exist_and_no_raw_json_textarea(self):
+        js_path = ROOT / 'client' / 'in-game-admin.js'
+        css_path = ROOT / 'client' / 'in-game-admin.css'
+        self.assertTrue(js_path.is_file(), 'client/in-game-admin.js missing')
+        self.assertTrue(css_path.is_file(), 'client/in-game-admin.css missing')
+
+        js = js_path.read_text('utf8')
+        self.assertNotIn('<textarea', js.lower())
+        self.assertNotIn("createElement('textarea')", js)
+        self.assertIn('/api/config-panel/', js)
+        self.assertIn("type = 'range'", js)
+        for tab_id in (
+            'debug', 'global', 'stages', 'jobs', 'talents',
+            'skills', 'rewards', 'drops', 'items', 'creatures', 'economy',
+        ):
+            self.assertIn(f"id: '{tab_id}'", js)
+
+        res = subprocess.run(['node', '--check', str(js_path)], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_generated_client_index_preserves_guards_and_v2_branding(self):
+        html = (ROOT / 'client' / 'index.html').read_text('utf8')
+        self.assertIn('./in-game-admin.css', html)
+        self.assertIn('./in-game-admin.js', html)
+        self.assertIn('./login-gate.js', html)
+        self.assertIn('noindex, nofollow', html)
+        self.assertIn('Coffee 2.0', html)
+
+    def test_config_fallback_still_present(self):
+        self.assertTrue((ROOT / 'client' / 'config.html').is_file())
+        self.assertTrue((ROOT / 'client' / 'config-panel.js').is_file())
+        self.assertTrue((ROOT / 'scripts' / 'config_panel.py').is_file())
+
+
+if __name__ == '__main__':
+    unittest.main()
