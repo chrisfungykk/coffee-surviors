@@ -42,6 +42,8 @@ patch_once('jobLevelsGained:a.jobLevel-r', 'jobLevelsGained:Math.max(0,a.jobLeve
 patch_once('talentPoints:hk(a.jobLevel)-hk(r)', 'talentPoints:Math.max(0,hk(a.jobLevel)-hk(r))')
 patch_once('return t!=null&&t.promotion?La(_e(t.promotion),t.look.gender):null', 'const job=t?.promotion??(this.g.classDef.rank===2?this.g.classDef.id:null);return job?La(_e(job),t.look.gender):null')
 patch_once('if(t.reward&&!a.promotion&&', 'if(t.reward&&!localSecondJobId(a)&&')
+patch_once('e==="prt_castle"&&!!o.promotion', 'e==="prt_castle"&&!!localSecondJobId(o)')
+patch_once('e==="prt_castle"&&!t.promotion&&sr(t.job).length?', 'e==="prt_castle"&&!localSecondJobId(t)&&sr(t.job).length?')
 # GETs and transaction receipts can finish out of order just like save replies.
 patch_once('function Qo(a,e,t){return(se==null?void 0:se.id)!==a?!1:',
            'function Qo(a,e,t){return(se==null?void 0:se.id)!==a||!Number.isSafeInteger(e)||e<0||e<Kt(a).rev?!1:')
@@ -209,6 +211,7 @@ source=source.replace(reply,'if(localOperationKey&&(o.ok||o.status<500))sessionS
 patch_once(prefix,prefix+'const localRequestAccount=se;if(e==="run"&&pt[t?.stage]?.story)t={...t,storyProtocol:1};')
 patch_once('if(!o.ok)throw new Rt(o.status,i);return i}',
            'if(!o.ok)throw new Rt(o.status,i);if(e==="run"){coffeeRunSpawn={stage:t.stage,ids:i.extraMonsters??[],rewards:i.rewardRules};localCaptureStoryOffer(localRequestAccount,t,i)}return i}')
+source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
 # Use the shipped character panel tree renderer for the game.
 shared=(ROOT/'reference/shared.js').read_text('utf8')
@@ -275,8 +278,20 @@ assert shared.count(revive)==1
 shared=shared.replace(revive,'n=>Math.round(n)===1?"Revives una vez por partida con toda la vida":"每局可滿血復活 "+Math.round(n)+" 次"')
 affinity_cards,affinity_combat=(ROOT/'scripts/combat-affinities.js').read_text('utf8').split('function coffeeTargetMultiplier')
 shared+='\n'+affinity_cards+'\ncoffeeInstallAffinityCards(Df);\n'+(ROOT/'scripts/item-library.js').read_text('utf8')
-# Add Morroc Pyramids stage (Lv 41-50, GS 1200, MVP Osiris) reusing payon_cave map and T3 scaling template.
-pyramid_script='pyramid:{map:"payon_cave",bgm:"payon_cave",waves:[{from:0,to:120,pool:["zombie","orc_skeleton"],perSecond:1.6,maxAlive:60},{from:120,to:270,pool:["zombie","orc_skeleton"],perSecond:2.8,maxAlive:120},{from:270,to:420,pool:["zombie","orc_skeleton"],perSecond:4.2,maxAlive:200},{from:420,to:540,pool:["zombie","orc_skeleton"],perSecond:5.8,maxAlive:300}],runLength:540,jobCap:50,jobExp:3,mood:"cave",bosses:[{t:180,id:"ghostring"},{t:360,id:"deviling"},{t:540,id:"osiris"}],ramp:{hp:.104,damage:.3,gems:.25,full:450,early:{hp:.24,until:60}},climb:2.059,hpClimb:2.091,mobHp:.791,mobAtk:.857,mobDmg:.75,gemExp:.42,mobCurve:{like:"payon_cave",mult:2.1},bossHp:{ghostring:1200000,deviling:2400000,osiris:8000000}},'
+# Update Morroc Pyramids stage (Lv 41-50, GS 380, MVP Osiris) + monster stats + starter kit + waves.
+for old,new in [
+    ('Q({id:"orc_skeleton",name:"Orc Skeleton",level:1,hp:300,speed:78,damage:18,exp:9,radius:18,undead:!0})',
+     'Q({id:"orc_skeleton",name:"Orc Skeleton",level:42,hp:4600,speed:92,damage:44,exp:24,radius:18,undead:!0})'),
+    ('Q({id:"osiris",name:"Osiris",level:1,hp:33e3,speed:86,damage:60,exp:550,radius:41,boss:"mvp",undead:!0,scale:1.5})',
+     'Q({id:"osiris",name:"Osiris",level:50,hp:33e3,speed:86,damage:60,exp:2400,radius:41,boss:"mvp",undead:!0,scale:1.5,lootRolls:2})'),
+    ('taekwon:[2301]', 'taekwon:[1801,2301]'),
+    ('{from:0,to:90,pool:["poring","lunatic","fabre"],perSecond:1.2,maxAlive:40},{from:90,to:180,pool:["poring","lunatic","drops","picky","roda_frog"],perSecond:2,maxAlive:70}',
+     '{from:0,to:90,pool:["poring","lunatic","fabre","pupa"],perSecond:1.2,maxAlive:40},{from:90,to:180,pool:["poring","lunatic","drops","picky","roda_frog","peco_egg","chonchon"],perSecond:2,maxAlive:70}'),
+    ('goblin_camp:{map:"gef_fild09_sur",bgm:"geffen",start:[200,186],waves:_O,runLength:540,jobCap:20,jobExp:3,bosses:[{t:180,id:"goblin_leader"},{t:390,id:"goblin_king"}],',
+     'goblin_camp:{map:"gef_fild09_sur",bgm:"geffen",start:[200,186],waves:_O,runLength:540,jobCap:20,jobExp:3,bosses:[{t:180,id:"goblin_leader"},{t:285,id:"goblin_steamrider"},{t:390,id:"goblin_king"}],')]:
+    assert shared.count(old)==1,old
+    shared=shared.replace(old,new)
+pyramid_script='pyramid:{map:"payon_cave",bgm:"payon_cave",waves:[{from:0,to:120,pool:["zombie","skeleton","skel_archer"],perSecond:1.6,maxAlive:60},{from:120,to:270,pool:["skel_soldier","orc_skeleton","munak","whisper"],perSecond:2.8,maxAlive:120},{from:270,to:420,pool:["orc_skeleton","pirate_skel","bon_gun","horong"],perSecond:4.2,maxAlive:200},{from:420,to:540,pool:["orc_skeleton","skel_archer","pirate_skel","sohee","nine_tail"],perSecond:5.8,maxAlive:300}],runLength:540,jobCap:50,jobExp:3,mood:"cave",bosses:[{t:150,id:"ghostring"},{t:270,id:"wanderer"},{t:390,id:"deviling"},{t:540,id:"osiris"}],ramp:{hp:.104,damage:.3,gems:.25,full:450,early:{hp:.24,until:60}},climb:2.059,hpClimb:2.091,mobHp:.791,mobAtk:.857,mobDmg:.75,gemExp:.42,mobCurve:{like:"payon_cave",mult:2.1},bossHp:{ghostring:1200000,wanderer:1800000,deviling:2400000,osiris:8000000}},'
 assert shared.count('prt_castle:{map:"prt_throne"')==1
 shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+'prt_castle:{map:"prt_throne"')
 shared=shared.replace('Coffee 1.0','Coffee 2.0')
@@ -437,14 +452,16 @@ patch_once('B5=Object.fromEntries(Fo.filter(a=>!a.from&&!a.secret).map(a=>[a.egg
            'B5=Object.fromEntries(Fo.filter(a=>!a.from).map(a=>[a.egg,a.id]))')
 patch_once('const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&!h.from&&!h.secret&&!l&&!this.noEgg.has(h.id)&&ge()<un(!!e.def.boss)*c&&(this.noEgg.add(h.id),this.dropPickup("egg",e.x+14,e.y+4,0,h.egg,Gn));',
            'const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&!h.from&&(!h.secret||h.id==="dark_snake_lord")&&!l&&!this.noEgg.has(h.id)&&ge()<un(!!e.def.boss)*c&&(this.noEgg.add(h.id),this.dropPickup("egg",e.x+14,e.y+4,0,h.egg,Gn));if(e.def.boss==="mvp"&&$n.npc_princess&&!coffeePetEdits.npc_princess?.disabled&&!l&&!this.noEgg.has("npc_princess")&&!Ln().pets.npc_princess&&ge()<.005*c){this.noEgg.add("npc_princess");this.dropPickup("egg",e.x-14,e.y+4,0,$n.npc_princess.egg,Gn)}')
-# Unlock the three locked stylist dyes on Endless Tower floor milestones and unlock all newly reached dyes.
+# Unlock the stylist dyes on Endless Tower floor milestones (F15/30/50/75/100) and clear placeholder tooltips.
 patch_once('const Dg=[{name:"Blood Savage",towerFloor:50}];',
-           'const Dg=[{name:"Bronze Sentry",towerFloor:15},{name:"Black Guard",towerFloor:30},{name:"Blood Savage",towerFloor:50},{name:"Shadow",towerFloor:75}];')
+           'const Dg=[{name:"Bronze Sentry",towerFloor:15},{name:"Black Guard",towerFloor:30},{name:"Blood Savage",towerFloor:50},{name:"Shadow",towerFloor:75},{name:"Royal Gold",towerFloor:100}];')
+patch_once('Av=[["Blood Savage",""],["Bronze Sentry","Se desbloquea en la Endless Tower (próximamente)"],["Black Guard","Se desbloquea en la Endless Tower (próximamente)"],["Shadow","Se desbloquea al superar Shadow Niff (próximamente)"]]',
+           'Av=[["Blood Savage",""],["Bronze Sentry",""],["Black Guard",""],["Shadow",""]]')
 patch_once('function _1(a){const e=Dg.find(t=>a>=t.towerFloor&&!sC().includes(t.name));return e&&MI(e.name),e}',
            'function _1(a){let last;for(const t of Dg)if(a>=t.towerFloor&&!sC().includes(t.name)){MI(t.name);last=t}return last}')
-# Wire Morroc Pyramids stage entry in We to its stage script.
+# Wire Morroc Pyramids stage entry in We to its stage script (GS 380).
 patch_once('{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,monsters:["zombie","orc_skeleton"],minis:[{id:"ghostring"},{id:"deviling"}],mvp:{id:"osiris"},gsMin:1200}',
-           '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,gsMin:1200,...sn("pyramid")}')
+           '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,gsMin:380,...sn("pyramid")}')
 # Include Taekwon 2nd jobs (Star Gladiator, Soul Linker) in the Endless Tower ladder filter.
 patch_once('p9=new Set(["taekwon"])','p9=new Set')
 patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a){const e=new Set,t=new Set,s=(n,o)=>{if(typeof n==="string"&&coffeeMonsterEdits[n]?.template){s(Xe[n].sprite,0);return}')

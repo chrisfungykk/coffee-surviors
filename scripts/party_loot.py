@@ -92,7 +92,7 @@ def advance(trip, now):
     for index in range(len(drops)):
         rolls = []
         for member_idx, uid in enumerate(members):
-            choice = picks.get(str(uid), {}).get(str(index), 'pass')
+            choice = picks.get(str(uid), {}).get(str(index), 'greed' if uid in state['reports'] else 'pass')
             rolls.append([member_idx, choice, 1 + secrets.randbelow(100)])
         eligible = [r for r in rolls if r[1] != 'pass']
         # Randomize ties as well as the roll itself.

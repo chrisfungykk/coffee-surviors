@@ -25,7 +25,7 @@ export function tuneWeapon(w,rule){
 export function rewardCatalog(skills,items,runItems,deity,basic){
   const catalog={};
   function field(value,min,max,integer=false){return {value,min,max,integer}}
-  catalog['boss.emerald']={name:'頭目綠寶石掉落率',type:'寶石',icon:'jewel_g',stages:['geffen','goblin_camp','goblin_throne'],
+  catalog['boss.emerald']={name:'頭目綠寶石掉落率',type:'寶石',icon:'jewel_g',stages:['geffen','goblin_camp','goblin_throne','pyramid'],
     info:'第 3 階頭目與小頭目的個人掉落。王座哥布靈王判定三次，組隊時每人分別取得。',
     fields:{normalRate:field(100,0,100),easyRate:field(33,0,100)}};
   catalog['chest.price']={name:'寶箱開啟費用',type:'寶箱',fields:{base:field(30,0,1e5,true),step:field(25,0,1e5),quadratic:field(1.5,0,1e4)}};
