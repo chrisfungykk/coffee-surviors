@@ -216,7 +216,11 @@ source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
            'function D0(){return coffeeWikiEntries()}')
-v2_ui_news_zh = """## Coffee 2.2 完整更新日誌 — 2026 年 12 月 8 日
+v2_ui_news_zh = """## Coffee 2.3 完整更新日誌 — 2026 年 12 月 8 日
+
+### 版本 2.3
+- [新增] **二轉招牌大招特效重做（7 招）：** 暴風雪（巨型旋轉風雪漩渦，第 3 下必定冰凍）、怒雷強擊（全場金白雷陣）、阿修羅霸凰拳（爆氣光柱，移除誤借嘅商人金錢攻擊特效）、聖十字審判（十字形聖光光柱陣）、十字驅魔攻擊（地面驅魔魔法陣）、音速投擲（殘影連斬）、閃電衝擊（獵鷹俯衝）；怒雷強擊同十字驅魔攻擊用返官方客戶端原版特效轉換。
+- [新增] **二轉技能特效第二批（17 招）：** 祭司光耀之堂（地面彩繪法陣）與聖壁（半透明護壁）；賢者地裂刺擊與天崩地裂、刺客影襲（3D 岩刺／暗影尖刺破土）；騎士長矛刺擊、保齡球重擊、連續刺擊、盾牌衝鋒（專屬特效）；吟遊詩人／舞孃 5 首歌曲共用地面演奏音符光環；賢者火山、洪水與刺客毒霧之地加返屬性符文。
 
 ### 版本 2.2
 - [調整] **單人遠征全部有速度選項：** 單人遠征（包括 Tier 3：吉芬、哥布林營地／王座、金字塔、古城巴風特聖域）出發前可以揀 x1／x2／x3 速度；組隊、劇情關卡同 MVP 競技場維持 x1。x2／x3 唔會扣減掉落率。
@@ -270,7 +274,11 @@ v2_ui_news_zh = """## Coffee 2.2 完整更新日誌 — 2026 年 12 月 8 日
 - [修正] **設定面板解鎖修正：** 修正跨來源驗證導致 /config 無法解鎖的問題。
 
 """
-v2_ui_news_en = """## Coffee 2.2 Full Changelog — December 8, 2026
+v2_ui_news_en = """## Coffee 2.3 Full Changelog — December 8, 2026
+
+### Version 2.3
+- [New] **Second-job signature skill effects redone (7 skills):** Storm Gust (giant rotating blizzard vortex, 3rd hit forces freeze), Lord of Vermilion (arena-wide golden lightning array), Asura Strike (ki pillars, wrongly borrowed Mammonite effect removed), Grand Cross (cross-shaped holy pillar array), Magnus Exorcismus (ground exorcism magic circle), Sonic Blow (afterimage slashes), Blitz Beat (diving falcon); Lord of Vermilion and Magnus Exorcismus use genuine effects converted from the official client data.
+- [New] **Second-job skill effects, second batch (17 skills):** Priest Sanctuary (painted ground magic circle) and Safety Wall (translucent wall); Sage Earth Spike and Heaven's Drive, Assassin Grimtooth (3D rock / shadow spikes breaking through the ground); Knight Brandish Spear, Bowling Bash, Pierce, Shield Charge (dedicated effects); Bard / Dancer 5 songs share a ground music-note aura; Sage Volcano, Deluge and Assassin Venom Dust gain elemental runes.
 
 ### Version 2.2
 - [Change] **Speed option for all solo expeditions:** Solo expeditions (including Tier 3: Geffen, Goblin Camp / Throne, Pyramid, Glast Heim Sanctum) now offer x1 / x2 / x3 speed before starting; parties, story stages, and the MVP arena stay at x1. x2 / x3 does not reduce drop rates.
@@ -589,7 +597,7 @@ patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a)
 patch_once('rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")',
            'rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")+`<label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"顯示公告走馬燈":"Show announcement marquee"}</b><small>${Be.lang==="zh-TW"?"底部半透明公告列（15 秒後自動消失，關閉後可在此重新開啟）":"Bottom translucent announcement banner (auto-hides after 15 s; re-enable anytime)"}</small></span><input type="checkbox" id="opt-marquee-toggle"${window.coffeeMarqueeHidden&&window.coffeeMarqueeHidden()?"":" checked"} onchange="window.coffeeSetMarqueeHidden&&window.coffeeSetMarqueeHidden(!this.checked)"></label><label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"掉落光柱":"Loot drop beams"}</b><small>${Be.lang==="zh-TW"?"史詩以上裝備、卡片、寵物蛋與寶箱顯示光柱特效":"Show light beams for Epic+ gear, cards, pet eggs, and chests"}</small></span><input type="checkbox" id="opt-loot-beams-toggle"${window.coffeeLootBeamsEnabled&&!window.coffeeLootBeamsEnabled()?"":" checked"} onchange="window.coffeeSetLootBeamsEnabled&&window.coffeeSetLootBeamsEnabled(this.checked)"></label>`')
 patch_once('mn("sp-version").textContent=`v\u2060\u200b\u200b\u200c\u200b\u200b\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u2060${Z$.date.slice(0,10).replaceAll("-",".")} · ${Z$.commit}`',
-           'mn("sp-version").textContent=`v2.2 · ${Z$.commit}`')
+           'mn("sp-version").textContent=`v2.3 · ${Z$.commit}`')
 # Seeded deterministic ground drops + pickup-gating (gear, cards, eggs, Tab 7 kill overrides).
 patch_once('return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}',
            'return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null,dropEconomy:u.dropEconomy??null,dropOverrides:u.dropOverrides??null}')
