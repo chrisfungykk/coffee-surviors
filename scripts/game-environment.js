@@ -1,5 +1,45 @@
 // The server publishes revisioned settings. Keep a single fetch in flight.
 var coffeeRules, coffeeStage, coffeeFlight, coffeeRevision, coffeeRunSpawn, coffeeTowerActive, coffeeTowerRewardRules;
+var coffeeMarqueeStorageKey='coffee-marquee-hidden';
+function coffeeMarqueeHidden(){
+  try{return localStorage.getItem(coffeeMarqueeStorageKey)==='1'}catch{return false}
+}
+function coffeeSyncMarquee(){
+  if(typeof document==='undefined')return;
+  const banner=document.getElementById('coffee-bulletin');
+  const text=coffeeRules?.marquee||'';
+  if(banner){
+    banner.hidden=!text||coffeeMarqueeHidden();
+    const span=banner.querySelector('.cb-track span')||banner.firstElementChild;
+    if(span&&span.textContent!==text)span.textContent=text;
+  }
+  const toggle=document.getElementById('opt-marquee-toggle');
+  if(toggle)toggle.checked=!coffeeMarqueeHidden();
+}
+function coffeeSetMarqueeHidden(hidden){
+  try{
+    if(hidden)localStorage.setItem(coffeeMarqueeStorageKey,'1');
+    else localStorage.removeItem(coffeeMarqueeStorageKey);
+  }catch{}
+  coffeeSyncMarquee();
+}
+if(typeof window!=='undefined'){
+  window.coffeeMarqueeHidden=coffeeMarqueeHidden;
+  window.coffeeSetMarqueeHidden=coffeeSetMarqueeHidden;
+}
+function coffeeBindMarqueeClose(){
+  if(typeof document==='undefined')return;
+  const btn=document.getElementById('coffee-bulletin-close');
+  if(btn&&!btn.dataset.bound){
+    btn.dataset.bound='1';
+    btn.addEventListener('click',()=>coffeeSetMarqueeHidden(true));
+  }
+  coffeeSyncMarquee();
+}
+if(typeof document!=='undefined'){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',coffeeBindMarqueeClose,{once:true});
+  else coffeeBindMarqueeClose();
+}
 function coffeeRefresh(){
   if(!coffeeFlight)coffeeFlight=fetch(new URL('api/environment',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)})
     .then(async response=>{
@@ -13,11 +53,7 @@ function coffeeRefresh(){
       }
       coffeeRules=settings;
       if(!se&&ce&&!W&&talentVersions)coffeeGuestReset(talentVersions,revision);
-      const banner=document.getElementById('coffee-bulletin');
-      if(banner){
-        banner.hidden=!settings.marquee;
-        if(banner.firstElementChild.textContent!==settings.marquee)banner.firstElementChild.textContent=settings.marquee;
-      }
+      coffeeBindMarqueeClose();
     }).finally(()=>{coffeeFlight=null});
   return coffeeFlight;
 }
