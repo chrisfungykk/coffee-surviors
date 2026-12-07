@@ -1,4 +1,10 @@
-"""Generate recreated v2.3 Phase 1 (P0) STR, fxtex, and WAV assets."""
+"""Generate recreated v2.3 Phase 1 (P0) STR, fxtex, and WAV assets.
+
+NOTE: Recreated assets are superseded by converted official RO originals wherever
+available (currently str_lord and str_magnus, converted from sdata.grf via
+scripts/convert-grf-str.py). Assets not present in sdata.grf remain recreated
+until an archive containing them is provided. Kept as schema reference.
+"""
 from pathlib import Path
 import json
 import math
