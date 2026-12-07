@@ -255,7 +255,7 @@ v2_ui_news_zh = """## Coffee 2.0 完整更新日誌 — 2026 年 12 月 7 日
 - [新增] **公告走馬燈可手動關閉：** 底部公告列新增關閉（✕）按鈕，15 秒後自動隱藏，並可於「設定 → 遊戲」重新開啟。
 - [調整] **語言：** 預設繁體中文，只保留繁體中文與 English。
 - [調整] **移除 5 分鐘閒置踢出：** 在廣場閒置不再被踢出遊戲。
-- [修正] **Relic 中文名稱：** 中文介面統一使用「聖物」。
+- [修正] **Relic 中文名稱：** 中文介面統一使用「神話」。
 - [修正] **設定面板解鎖修正：** 修正跨來源驗證導致 /config 無法解鎖的問題。
 
 """
@@ -299,7 +299,7 @@ v2_ui_news_en = """## Coffee 2.0 Full Changelog — December 7, 2026
 - [New] **Closable announcement marquee:** Close (x) button on the bottom announcement banner, auto-hides after 15 seconds, re-enable in Options → Game.
 - [Change] **Language:** Traditional Chinese by default; only Traditional Chinese and English offered.
 - [Change] **Removed the 5-minute idle kick:** Idling in the plaza no longer kicks you out.
-- [Fix] **Relic Chinese name:** Now consistently 聖物 in the Chinese UI.
+- [Fix] **Relic Chinese name:** Now consistently 神話 in the Chinese UI.
 - [Fix] **Config unlock fix:** Fixed cross-origin verification that blocked /config unlock.
 
 """
