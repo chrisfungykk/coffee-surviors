@@ -215,44 +215,97 @@ source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
            'function D0(){return coffeeWikiEntries()}')
-v2_ui_news_zh = """## Coffee 2.0 介面與管理更新 — 2026 年 12 月 7 日
+v2_ui_news_zh = """## Coffee 2.0 完整更新日誌 — 2026 年 12 月 7 日
+
+### 版本 2.0
+- [新增] **Coffee 2.0：** 遊戲標題、頁尾與各頁面全面更新為 2.0，基於官方 0.9.1 版本。
+
+### 新關卡與頭目
+- [新增] **夢羅克金字塔（Lv 41–50）：** 新增關卡，MVP 俄塞里斯；入場門檻 GS 380。
+- [新增] **古城巴風特聖域（Lv 51–60，Tier 3 巔峰）：** 擊敗俄塞里斯且達 GS 460 後，向廣場「遠征隊長」報名挑戰獸人英雄與巴風特，支援單人與 3 人組隊及綠寶石掉落。
+- [新增] **頭目寵物：** 俄塞里斯與巴風特寵物蛋。
+
+### 職業與二轉
+- [新增] **跆拳、忍者、神槍手開放建立：** 創角即可選擇，連帶解鎖拳聖與悟靈士的二轉路線。
+- [新增] **忍者與神槍手宗師突破：** 達 Job Lv 50 通關普隆德拉城後可晉升二階職等，解鎖第 5 技能欄、專精天賦與無盡之塔／排行榜入場資格。
+
+### 掉落、戰鬥與掉寶顯示
+- [調整] **法師三系箭無上限：** 每次升階每目標多一支箭，不再封頂。
+- [調整] **法師箭可觸發卡片：** 三系箭最多可抽 10 張目標卡片，並可抽傷害加成卡。
+- [調整] **x2／x3 倍速無損掉落：** 單人 x2 或 x3 倍速不再扣減基礎裝備、卡片與寵物蛋掉落率。
+- [新增] **全職業專屬武器納入掉落表：** 書本、拳套、樂器、鞭子、高階拳刃、風魔手裡劍、來福槍／霰彈槍與跆拳武器已全面加入怪物掉落。
+- [新增] **掉寶率倍率：** 管理面板「經濟與紀錄」可設定掉寶率倍率（×1–×5），即時顯示實際機率；基礎掉落率改以百分比顯示；寵物蛋掉落率正式生效。
+- [新增] **RO 風格掉寶光柱：** 史詩以上裝備跌落時有品質色光柱，卡片紫金光柱、寵物蛋柔色光暈、寶箱金色光柱；同畫面最多 10 支，Options 可開關；史詩以上與卡／蛋有提示音效。
+
+### 寵物、染色與收藏
+- [新增] **秘密寵物：** 闇蛇王與 Ms008 寵物蛋可透過遊戲內取得。
+- [新增] **染色里程碑：** 青銅哨兵（塔 15 層）、黑衛（30 層）、暗影（75 層）、皇家金（100 層）。
+
+### 交易、組隊與排行榜
+- [新增] **玩家交易正式實裝：** 伺服器端原子交易，支援精煉礦石（神之金屬、鋁、強化金屬 I/II）與交易紀錄。
+- [新增] **排行榜與稀有掉落榜：** 接入真實數據；組隊拾取貪婪逾時自動分配。
+- [新增] **每週 MVP 競技場賞金：** Ms008 競技場每週重複通關賞金；訓練室 2.0 新增木樁切換、技能 DPS 佔比與試裝寵物。
 
 ### 管理與除錯工具
-- [新增] **角色除錯控制器（/config 分頁 11）：** 通過 1234 通行碼解鎖後，可直接編輯角色職業、專精、等級與各項屬性數值，方便快速測試流派配置。
-- [新增] **遊戲內管理與除錯面板：** 整合至普隆德拉廣場底部介面列（設定齒輪旁），輸入 1234 通行碼即可在遊戲內使用滑桿與按鈕調整設定、逐分頁套用，無需編輯原始 JSON。
+- [新增] **設定面板（/config）：** 1234 通行碼解鎖，22 項遊戲設定集中管理，附變更紀錄。
+- [新增] **角色除錯控制器（/config 分頁 11）：** 可直接編輯角色職業、專精、等級與各項屬性數值，附操作紀錄。
+- [新增] **遊戲內管理與除錯面板：** 整合至普隆德拉廣場底部介面列（設定齒輪旁），輸入 1234 通行碼即可在遊戲內用滑桿與按鈕調整設定、逐分頁套用，無需編輯原始 JSON。
 
-### 介面改善與修正
-- [新增] **公告走馬燈可手動關閉：** 底部公告列新增關閉（✕）按鈕，並可隨時於「設定 → 遊戲」重新開啟，偏好設定會自動保存。
-- [修正] **設定面板解鎖與行動版介面修正：** 修正跨來源驗證（accepts_origin）導致 /config 無法解鎖的問題，並修正管理面板按鈕邊距與行動裝置觸控體驗。
+### 介面、語言與體驗
+- [新增] **公告走馬燈可手動關閉：** 底部公告列新增關閉（✕）按鈕，15 秒後自動隱藏，並可於「設定 → 遊戲」重新開啟。
+- [調整] **語言：** 預設繁體中文，只保留繁體中文與 English。
+- [調整] **移除 5 分鐘閒置踢出：** 在廣場閒置不再被踢出遊戲。
+- [修正] **Relic 中文名稱：** 中文介面統一使用「聖物」。
+- [修正] **設定面板解鎖修正：** 修正跨來源驗證導致 /config 無法解鎖的問題。
 
 """
-v2_ui_news_en = """## Coffee 2.0 UI & Admin Update — December 7, 2026
+v2_ui_news_en = """## Coffee 2.0 Full Changelog — December 7, 2026
+
+### Version 2.0
+- [New] **Coffee 2.0:** Title, footer, and all pages updated to 2.0, based on official build 0.9.1.
+
+### New Stages & MVPs
+- [New] **Morroc Pyramids (Lv 41–50):** New stage with MVP Osiris; entry requirement GS 380.
+- [New] **Glast Heim Sanctum (Lv 51–60, Tier 3 pinnacle):** After defeating Osiris with GS 460, sign up with the Plaza Expedition Captain to challenge Orc Hero and Baphomet, solo or in a 3-player party, with jewel drops.
+- [New] **Boss pets:** Osiris and Baphomet pet eggs.
+
+### Jobs & Second Jobs
+- [New] **Taekwon, Ninja, and Gunslinger available at creation:** Pick them when creating a character, unlocking the Star Gladiator and Soul Linker second-job paths.
+- [New] **Ninja & Gunslinger Master breakthrough:** At Job Lv 50, clear Prontera Castle to advance to rank 2, unlocking a 5th skill slot, mastery talents, and Endless Tower / Ladder access.
+
+### Drops, Combat & Loot Display
+- [Change] **Wizard bolts uncapped:** Every rank-up adds one arrow per target, no cap.
+- [Change] **Wizard bolts trigger cards:** All three bolts can draw up to 10 target cards and damage bonus cards.
+- [Change] **x2 / x3 speed no longer cuts drops:** Solo x2 or x3 speed keeps 100% base gear, card, and pet egg drop rates.
+- [New] **All job weapons added to drop tables:** Books, Knuckles, instruments, whips, high-tier katars, shurikens, rifles / shotguns, and taekwon weapons now drop from monsters.
+- [New] **Drop-rate multiplier:** Set a drop-rate multiplier (x1–x5) in the Admin Panel (Economy & Records) with live effective rates shown; base rates now display as percentages; pet egg rates now actually apply.
+- [New] **RO-style loot beams:** Epic+ gear drops show quality-colored beams, cards get a violet-gold beam, pet eggs a soft halo, chests a gold beam; max 10 beams on screen, toggleable in Options; chime for Epic+ and card/egg drops.
+
+### Pets, Dyes & Collection
+- [New] **Secret pets:** Dark Snake Lord and Ms008 pet eggs obtainable in-game.
+- [New] **Dye milestones:** Bronze Sentry (Tower 15), Black Guard (30), Shadow (75), Royal Gold (100).
+
+### Trading, Parties & Ladder
+- [New] **Player trading live:** Server-side atomic trading, supporting refining ores (Oridecon, Elunium, enriched ores I/II) with trade history.
+- [New] **Ladder & rare-drop board:** Now backed by real data; party loot greed timeout auto-assigns.
+- [New] **Weekly MVP arena bounty:** Weekly repeatable Ms008 arena bounty; Training Room 2.0 adds dummy switching, skill DPS share, and pet try-outs.
 
 ### Admin & Debug Tools
-- [New] **Character Debug Controller (/config Tab 11):** After unlocking with code 1234, directly edit character job, specialization, level, and stats for rapid build testing.
-- [New] **In-Game Admin & Debug Panel:** Integrated into the Prontera Plaza bottom interface bar (next to the settings gear). Unlock with 1234 to tune settings via sliders and buttons with per-tab Apply — no raw JSON editing needed.
+- [New] **Config panel (/config):** Unlock with code 1234; 22 game settings in one place with a change log.
+- [New] **Character Debug Controller (/config Tab 11):** Directly edit character job, specialization, level, and stats, with an audit log.
+- [New] **In-Game Admin & Debug Panel:** Integrated into the Prontera Plaza bottom bar (next to the settings gear). Unlock with 1234 to tune settings via sliders and buttons with per-tab Apply — no raw JSON editing needed.
 
-### UI Improvements & Fixes
-- [New] **Closable Announcement Marquee:** Added a close (✕) button on the bottom announcement banner with a toggle in Options → Game to re-enable it anytime (saved across reloads).
-- [Fix] **Config Unlock & Mobile UI Fixes:** Fixed cross-origin verification (accepts_origin) that blocked /config unlock, and refined admin button spacing for mobile touch.
-
-"""
-v2_news = """## Coffee 2.0 — 2026 年 12 月
-
-### 重點更新與新關卡
-- [新增] **古城巴風特聖域（Lv 51–60，Tier 3 巔峰）：** 擊敗夢羅克金字塔 MVP 俄塞里斯且達 GS 460 後，向廣場「遠征隊長」報名挑戰獸人英雄與巴風特，支援單人與 3 人組隊及綠寶石掉落。
-- [調整] **夢羅克金字塔（Lv 41–50）全面翻新：** 入場門檻調整為 **GS 380**，補齊俄塞里斯與獸人戰士長骨的經驗、專屬裝備掉落與第 3 階頭目綠寶石。
-- [調整] **x2／x3 倍速模式無損掉落：** 單人出發前選擇 x2 或 x3 倍速時，**不再扣減基礎裝備、卡片與寵物蛋掉落率**，保留 100% 難度戰利品倍率！
-
-### 職業、二轉、社交與終局玩法
-- [新增] **忍者與神槍手宗師突破：** 達 Job Lv 50 通關普隆德拉城後可晉升二階職等，解鎖第 5 技能欄、專精天賦與**無盡之塔／排行榜**入場資格。
-- [新增] **全職業專屬武器納入掉落表：** 書本、拳套、樂器、鞭子、高階拳刃、風魔手裡劍、來福槍／霰彈槍與跆拳武器已全面加入怪物掉落；跆拳新增初始武器，拳聖可裝備書本、悟靈士可裝備魔杖與短劍。
-- [新增] **玩家交易支援精煉礦石與傷害測試副本 2.0：** 交易支援神之金屬、鋁、強化金屬 I/II；訓練室新增木樁切換、各技能 DPS 佔比與試裝寵物；Ms008 競技場新增每週重複通關賞金；無盡之塔開放 F15/30/50/75/100 染色里程碑。
+### Interface, Language & Experience
+- [New] **Closable announcement marquee:** Close (x) button on the bottom announcement banner, auto-hides after 15 seconds, re-enable in Options → Game.
+- [Change] **Language:** Traditional Chinese by default; only Traditional Chinese and English offered.
+- [Change] **Removed the 5-minute idle kick:** Idling in the plaza no longer kicks you out.
+- [Fix] **Relic Chinese name:** Now consistently 聖物 in the Chinese UI.
+- [Fix] **Config unlock fix:** Fixed cross-origin verification that blocked /config unlock.
 
 """
-patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v2_ui_news_zh + v2_news)
-patch_once('pV=`# 更新紀錄\n', 'pV=`# 更新紀錄\n\n' + v2_ui_news_zh + v2_news)
-patch_once('hV=`# Changelog\n', 'hV=`# Changelog\n\n' + v2_ui_news_en + v2_news)
+patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v2_ui_news_zh)
+patch_once('pV=`# 更新紀錄\n', 'pV=`# 更新紀錄\n\n' + v2_ui_news_zh)
+patch_once('hV=`# Changelog\n', 'hV=`# Changelog\n\n' + v2_ui_news_en)
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
 # Use the shipped character panel tree renderer for the game.
 shared=(ROOT/'reference/shared.js').read_text('utf8')
