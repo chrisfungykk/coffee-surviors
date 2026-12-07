@@ -44,6 +44,14 @@ class InGameAdminTests(unittest.TestCase):
         self.assertIn('},15000)', env)
         self.assertIn('coffeeMarqueeAutoHidden', env)
 
+    def test_generated_main_bundle_parses(self):
+        import glob
+        bundles = glob.glob(str(ROOT / 'client' / 'build' / 'main-*.js'))
+        self.assertTrue(bundles, 'no generated main bundle found')
+        for bundle in bundles:
+            res = subprocess.run(['node', '--check', bundle], capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, f'{bundle}: {res.stderr[:500]}')
+
     def test_trigger_mounted_in_lobby_actions_not_fixed_overlay(self):
         js = (ROOT / 'client' / 'in-game-admin.js').read_text('utf8')
         css = (ROOT / 'client' / 'in-game-admin.css').read_text('utf8')

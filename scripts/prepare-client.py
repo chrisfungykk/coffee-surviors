@@ -234,7 +234,7 @@ v2_ui_news_en = """## Coffee 2.0 UI & Admin Update — December 7, 2026
 
 ### UI Improvements & Fixes
 - [New] **Closable Announcement Marquee:** Added a close (✕) button on the top marquee banner with a toggle in Options → Game to re-enable it anytime (saved across reloads).
-- [Fix] **Config Unlock & Mobile UI Fixes:** Fixed cross-origin verification (`accepts_origin`) that blocked `/config` unlock, and refined admin button spacing for mobile touch.
+- [Fix] **Config Unlock & Mobile UI Fixes:** Fixed cross-origin verification (accepts_origin) that blocked `/config` unlock, and refined admin button spacing for mobile touch.
 
 """
 v2_news = """## Coffee 2.0 — 2026 年 12 月
