@@ -104,7 +104,71 @@ The existing 1234-gated `/config` panel (`scripts/config_panel.py` + `client/con
    - `套用角色變更` primary button + `重新載入帳號` button.
 5. **Recent audit table**: shows `時間`, `帳號`, `角色 ID`, `IP`, `變更摘要`, `備註`.
 
+### 4.4 UI Mockup (Tab 11 — `11. 角色除錯控制器`)
+
+Wireframe of the tab as implemented in `client/config-panel.js` (Tab 11).
+All labels are Traditional Chinese; the tab is reached after unlocking
+`/config` with code `1234`.
+
+```
+┌─ /config ─────────────────────────────────────────────────────────┐
+│ [1. 全域] [2. 經濟] … [10. …] [11. 角色除錯控制器]  ← active tab  │
+├───────────────────────────────────────────────────────────────────┤
+│ 搜尋帳號或角色名稱                                                 │
+│ ┌──────────────────────────────────────┐  ┌──────────┐           │
+│ │ musetest                             │  │  搜尋    │           │
+│ └──────────────────────────────────────┘  └──────────┘           │
+│                                                                   │
+│ 帳號列表                                                          │
+│ ┌────┬──────────┬──────┬────────┬────────┐                        │
+│ │ ID │ 帳號     │ 在線 │ 角色數 │        │                        │
+│ ├────┼──────────┼──────┼────────┼────────┤                        │
+│ │ 1  │ musetest │ ●    │ 2      │ [檢視] │                        │
+│ └────┴──────────┴──────┴────────┴────────┘                        │
+│                                                                   │
+│ 角色                                                              │
+│ [ Muse (swordsman Lv.1 / JLv.1) ]  [ muse tester (mage …) ]      │
+│                                                                   │
+│ ┌─ 角色編輯 ────────────────────────────────────────────────────┐ │
+│ │ 職業 (job)      流派 (spec)     等級 (level, 1-99)            │ │
+│ │ [劍士 (swordsman) ▼] [未選擇 (null) ▼] [ 1        ]            │ │
+│ │ 職業等級 (1-50) 經驗 (exp)      職業經驗 (jobExp)             │ │
+│ │ [ 1        ]     [ 0          ] [ 0          ]                 │ │
+│ │                                                               │ │
+│ │ 屬性 (1-99)                                                   │ │
+│ │ STR [ 1 ]  AGI [ 1 ]  VIT [ 1 ]  INT [ 1 ]  DEX [ 1 ]  LUK [1]│ │
+│ │                                                               │ │
+│ │ ☐ 清空天賦 (目前節點數：0；切換職業或流派時會自動勾選)        │ │
+│ │ 變更備註 (選填)                                               │ │
+│ │ [ 例如：測試巫師流派 0 技能傷害            ] (最多 200 字)    │ │
+│ │                                                               │ │
+│ │ [ 套用角色變更 ]  [ 重新載入帳號 ]                            │ │
+│ └───────────────────────────────────────────────────────────────┘ │
+│                                                                   │
+│ 最近角色除錯紀錄                                                  │
+│ ┌──────────┬────────────┬──────────┬───────┬──────────────────┬──────┐│
+│ │ 時間     │ 帳號       │ 角色 ID  │ IP    │ 變更後狀態       │ 備註 ││
+│ ├──────────┼────────────┼──────────┼───────┼──────────────────┼──────┤│
+│ │ 13:05:12 │ musetest#1 │ muse     │ 1.2.3 │ mage spec=0      │ 測試 ││
+│ │          │            │          │ .4    │ Lv.1/1 T=0       │      ││
+│ └──────────┴────────────┴──────────┴───────┴──────────────────┴──────┘│
+└───────────────────────────────────────────────────────────────────┘
+```
+
+Behaviour notes (also implemented):
+- Changing `職業` or `流派` in the form auto-checks `清空天賦`.
+- `套用角色變更` sends `POST /api/config-panel/debug/character` with the
+  account `rev`; a stale `rev` is rejected (optimistic concurrency) and the
+  UI shows `套用失敗：…`. On success it shows
+  `已更新角色 <name>（rev N）；若玩家在線請重新整理頁面。` and refreshes
+  the audit table.
+- `重新載入帳號` re-fetches `GET /api/config-panel/debug/account/{id}`.
+- If the controller is disabled (`COFFEE_DEBUG_CONTROLLER=0`) the tab shows
+  `此伺服器的角色除錯控制器已停用（COFFEE_DEBUG_CONTROLLER=0）。` instead
+  of the editor. While loading it shows `載入角色除錯控制器中…`.
+
 ---
+
 
 ## 5. Auth and Session Gating
 
