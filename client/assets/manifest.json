@@ -2153,7 +2153,10 @@
     "bard_drum": "sounds/bard_drum.wav",
     "bard_siegfried": "sounds/bard_siegfried.wav",
     "assasin_poisonreact": "sounds/assasin_poisonreact.wav",
-    "priest_resurrection": "sounds/priest_resurrection.wav"
+    "priest_resurrection": "sounds/priest_resurrection.wav",
+    "rl_fire_rain": "sounds/rl_fire_rain.wav",
+    "rl_am_blast": "sounds/rl_am_blast.wav",
+    "rl_hammer_of_god": "sounds/rl_hammer_of_god.wav"
   },
   "bgm": {
     "field": "bgm/field.mp3",
@@ -3114,7 +3117,7 @@
       },
       {
         "id": 21,
-        "name": "Carmesí",
+        "name": "Carmes\u00ed",
         "creation": true,
         "rgb": [
           162,
@@ -17010,14 +17013,14 @@
     "dual": {
       "assassin": {
         "m": {
-          "단검_단검": "parts/equip/wpn_assassin_m_dagger_dagger.json",
-          "단검_검": "parts/equip/wpn_assassin_m_dagger_sword.json",
-          "검_검": "parts/equip/wpn_assassin_m_sword_sword.json"
+          "\ub2e8\uac80_\ub2e8\uac80": "parts/equip/wpn_assassin_m_dagger_dagger.json",
+          "\ub2e8\uac80_\uac80": "parts/equip/wpn_assassin_m_dagger_sword.json",
+          "\uac80_\uac80": "parts/equip/wpn_assassin_m_sword_sword.json"
         },
         "f": {
-          "단검_단검": "parts/equip/wpn_assassin_f_dagger_dagger.json",
-          "단검_검": "parts/equip/wpn_assassin_f_dagger_sword.json",
-          "검_검": "parts/equip/wpn_assassin_f_sword_sword.json"
+          "\ub2e8\uac80_\ub2e8\uac80": "parts/equip/wpn_assassin_f_dagger_dagger.json",
+          "\ub2e8\uac80_\uac80": "parts/equip/wpn_assassin_f_dagger_sword.json",
+          "\uac80_\uac80": "parts/equip/wpn_assassin_f_sword_sword.json"
         }
       }
     }
@@ -17085,7 +17088,12 @@
     "str_bowling": "str/str_bowling/str.json",
     "str_pierce": "str/str_pierce/str.json",
     "str_shield_charge": "str/str_shield_charge/str.json",
-    "str_venomdust": "str/str_venomdust/str.json"
+    "str_venomdust": "str/str_venomdust/str.json",
+    "str_jyumonjikiri": "str/str_jyumonjikiri/str.json",
+    "str_firedance": "str/str_firedance/str.json",
+    "str_fire_rain": "str/str_fire_rain/str.json",
+    "str_dragon_tail": "str/str_dragon_tail/str.json",
+    "str_heat_barrel": "str/str_heat_barrel/str.json"
   },
   "fxTextures": {
     "tex_poisonbottle": "fxtex/tex_poisonbottle.png",
@@ -17151,6 +17159,10 @@
     "tex_rune_deluge": "fxtex/tex_rune_deluge.png",
     "tex_rune_venom": "fxtex/tex_rune_venom.png",
     "tex_thunder_center": "fxtex/tex_thunder_center.png",
-    "tex_thunder_pang": "fxtex/tex_thunder_pang.png"
+    "tex_thunder_pang": "fxtex/tex_thunder_pang.png",
+    "tex_makibishi": "fxtex/tex_makibishi.png",
+    "tex_izayoi": "fxtex/tex_izayoi.png",
+    "tex_missile": "fxtex/tex_missile.png",
+    "tex_hog_beam": "fxtex/tex_hog_beam.png"
   }
 }
