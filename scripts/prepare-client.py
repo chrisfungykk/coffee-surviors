@@ -216,7 +216,7 @@ source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
            'function D0(){return coffeeWikiEntries()}')
-v2_ui_news_zh = """## Coffee 2.3 完整更新日誌 — 2026 年 12 月 8 日
+v2_ui_news_zh = """## myRagnarok 2.3 完整更新日誌 — 2026 年 12 月 8 日
 
 ### 版本 2.3
 - [新增] **二轉招牌大招特效重做（7 招）：** 暴風雪（巨型旋轉風雪漩渦，第 3 下必定冰凍）、怒雷強擊（全場金白雷陣）、阿修羅霸凰拳（爆氣光柱，移除誤借嘅商人金錢攻擊特效）、聖十字審判（十字形聖光光柱陣）、十字驅魔攻擊（地面驅魔魔法陣）、音速投擲（殘影連斬）、閃電衝擊（獵鷹俯衝）；怒雷強擊同十字驅魔攻擊用返官方客戶端原版特效轉換。
@@ -233,7 +233,7 @@ v2_ui_news_zh = """## Coffee 2.3 完整更新日誌 — 2026 年 12 月 8 日
 - [調整] **掉寶光柱加長加高：** 光柱加長到過頂，愈高階愈長愈光；取消同畫面 10 支上限；有光柱嗰陣地面光暈會減淡，唔再重疊。
 
 ### 版本 2.0
-- [新增] **Coffee 2.0：** 遊戲標題、頁尾與各頁面全面更新為 2.0，基於官方 0.9.1 版本。
+- [新增] **myRagnarok 2.0：** 遊戲標題、頁尾與各頁面全面更新為 2.0，基於官方 0.9.1 版本。
 
 ### 新關卡與頭目
 - [新增] **夢羅克金字塔（Lv 41–50）：** 新增關卡，MVP 俄塞里斯；入場門檻 GS 380。
@@ -274,7 +274,7 @@ v2_ui_news_zh = """## Coffee 2.3 完整更新日誌 — 2026 年 12 月 8 日
 - [修正] **設定面板解鎖修正：** 修正跨來源驗證導致 /config 無法解鎖的問題。
 
 """
-v2_ui_news_en = """## Coffee 2.3 Full Changelog — December 8, 2026
+v2_ui_news_en = """## myRagnarok 2.3 Full Changelog — December 8, 2026
 
 ### Version 2.3
 - [New] **Second-job signature skill effects redone (7 skills):** Storm Gust (giant rotating blizzard vortex, 3rd hit forces freeze), Lord of Vermilion (arena-wide golden lightning array), Asura Strike (ki pillars, wrongly borrowed Mammonite effect removed), Grand Cross (cross-shaped holy pillar array), Magnus Exorcismus (ground exorcism magic circle), Sonic Blow (afterimage slashes), Blitz Beat (diving falcon); Lord of Vermilion and Magnus Exorcismus use genuine effects converted from the official client data.
@@ -291,7 +291,7 @@ v2_ui_news_en = """## Coffee 2.3 Full Changelog — December 8, 2026
 - [Change] **Taller loot beams:** Beams are taller (past the top of the screen) and brighter for higher tiers; the 10-beam on-screen cap is removed; the ground glow dims while a beam is active so they no longer overlap.
 
 ### Version 2.0
-- [New] **Coffee 2.0:** Title, footer, and all pages updated to 2.0, based on official build 0.9.1.
+- [New] **myRagnarok 2.0:** Title, footer, and all pages updated to 2.0, based on official build 0.9.1.
 
 ### New Stages & MVPs
 - [New] **Morroc Pyramids (Lv 41–50):** New stage with MVP Osiris; entry requirement GS 380.
@@ -420,7 +420,7 @@ pyramid_script='pyramid:{map:"payon_cave",bgm:"payon_cave",waves:[{from:0,to:120
 glast_heim_script='glast_heim:{map:"geffen_field",bgm:"geffen",waves:[{from:0,to:150,pool:["orc_skeleton","skel_archer","whisper"],perSecond:2.0,maxAlive:80},{from:150,to:330,pool:["orc_skeleton","pirate_skel","sohee","nine_tail"],perSecond:3.5,maxAlive:150},{from:330,to:480,pool:["orc_skeleton","pirate_skel","kobold","kobold_3"],perSecond:5.0,maxAlive:240},{from:480,to:600,pool:["orc_skeleton","kobold_3","sohee","nine_tail","wanderer"],perSecond:6.4,maxAlive:320}],runLength:600,jobCap:50,jobExp:3.5,mood:"gloom",bosses:[{t:150,id:"ghostring"},{t:330,id:"orc_hero"},{t:600,id:"baphomet"}],ramp:{hp:.11,damage:.32,gems:.25,full:500,early:{hp:.24,until:60}},climb:2.1,hpClimb:2.12,mobHp:.85,mobAtk:.9,mobDmg:.8,gemExp:.45,mobCurve:{like:"payon_cave",mult:2.65},bossHp:{ghostring:1800000,orc_hero:4200000,baphomet:12500000}},'
 assert shared.count('prt_castle:{map:"prt_throne"')==1
 shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+glast_heim_script+'prt_castle:{map:"prt_throne"')
-shared=shared.replace('Coffee 1.0','Coffee 2.0')
+shared=shared.replace('Coffee 1.0','myRagnarok')
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
     shared_path.write_bytes(shared.encode('utf8'))
@@ -597,7 +597,7 @@ patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a)
 patch_once('rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")',
            'rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")+`<label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"顯示公告走馬燈":"Show announcement marquee"}</b><small>${Be.lang==="zh-TW"?"底部半透明公告列（15 秒後自動消失，關閉後可在此重新開啟）":"Bottom translucent announcement banner (auto-hides after 15 s; re-enable anytime)"}</small></span><input type="checkbox" id="opt-marquee-toggle"${window.coffeeMarqueeHidden&&window.coffeeMarqueeHidden()?"":" checked"} onchange="window.coffeeSetMarqueeHidden&&window.coffeeSetMarqueeHidden(!this.checked)"></label><label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"掉落光柱":"Loot drop beams"}</b><small>${Be.lang==="zh-TW"?"史詩以上裝備、卡片、寵物蛋與寶箱顯示光柱特效":"Show light beams for Epic+ gear, cards, pet eggs, and chests"}</small></span><input type="checkbox" id="opt-loot-beams-toggle"${window.coffeeLootBeamsEnabled&&!window.coffeeLootBeamsEnabled()?"":" checked"} onchange="window.coffeeSetLootBeamsEnabled&&window.coffeeSetLootBeamsEnabled(this.checked)"></label>`')
 patch_once('mn("sp-version").textContent=`v\u2060\u200b\u200b\u200c\u200b\u200b\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u2060${Z$.date.slice(0,10).replaceAll("-",".")} · ${Z$.commit}`',
-           'mn("sp-version").textContent=`v2.3 · ${Z$.commit}`')
+           'mn("sp-version").textContent=`myRagnarok v2.3 · ${Z$.commit}`')
 # Seeded deterministic ground drops + pickup-gating (gear, cards, eggs, Tab 7 kill overrides).
 patch_once('return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}',
            'return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null,dropEconomy:u.dropEconomy??null,dropOverrides:u.dropOverrides??null}')
@@ -619,7 +619,7 @@ patch_once('...this.dropSeed!==null?{seed:this.dropSeed,idx:[...this.dropsIdx]}:
            '...this.dropSeed!==null?{seed:this.dropSeed,idx:[...this.dropsIdx],...this.coffeeDropEco?{eco:this.coffeeDropEco}:{},...this.coffeeDropOv?{ov:this.coffeeDropOv}:{}}:{}')
 patch_once('e.drops.seed&&(this.dropSeed=e.drops.seed,this.dropsIdx=new Map(e.drops.idx??[]))',
            'e.drops.seed&&(this.dropSeed=e.drops.seed,this.dropsIdx=new Map(e.drops.idx??[]),this.coffeeDropEco=e.drops.eco??null,this.coffeeDropOv=e.drops.ov??null)')
-source=source.replace('Coffee 1.0','Coffee 2.0')
+source=source.replace('Coffee 1.0','myRagnarok')
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')
 end=source.index(';export{',start)
@@ -660,4 +660,4 @@ for line in retired:
         empty_candidates.add(parent)
 for folder in sorted(empty_candidates,key=lambda p:len(p.parts),reverse=True):
     with suppress(OSError):folder.rmdir()
-print('Prepared Coffee 2.0 game client and server rules')
+print('Prepared myRagnarok game client and server rules')

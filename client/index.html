@@ -10,10 +10,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#8fa8de" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Coffee 2.0" />
+    <meta name="apple-mobile-web-app-title" content="myRagnarok" />
     <!-- con credenciales: en staging (contraseña de nginx) el navegador lo pedía sin ella y salía un 401 en la consola -->
     <link rel="manifest" href="app-manifest.json" crossorigin="use-credentials" />
     <!-- Google pide el favicon en un múltiplo de 48 px (el de 192) y mira también /favicon.ico -->
+    <link rel="icon" type="image/svg+xml" href="app-icons/myragnarok-mark.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="app-icons/app-ro-192.png" />
     <link rel="icon" type="image/png" sizes="64x64" href="app-icons/favicon-ro-64.png" />
     <link rel="icon" href="favicon.ico" sizes="any" />
@@ -21,12 +22,12 @@
     
     
     
-    <meta name="local-build" content="7e733d390"><title>Coffee 2.0</title>
+    <meta name="local-build" content="7e733d390"><title>myRagnarok</title>
     <!-- vista previa al compartir el enlace (Reddit, Discord, X...): URLs absolutas al dominio final -->
-    <meta name="description" content="Coffee 2.0: a free survival game. Play in your browser, no sign-up: pick a job, survive the hordes and meet other players in Prontera." />
+    <meta name="description" content="myRagnarok: a free survival game. Play in your browser, no sign-up: pick a job, survive the hordes and meet other players in Prontera." />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Coffee 2.0" />
-    <meta property="og:title" content="Coffee 2.0" />
+    <meta property="og:site_name" content="myRagnarok" />
+    <meta property="og:title" content="myRagnarok" />
     <meta property="og:description" content="A free survival game in your browser. No sign-up, no ads." />
     <meta property="og:image" content="app-icons/app-ro-512.png" />
     <meta property="og:image:width" content="1200" />
@@ -39,7 +40,7 @@
   <body>
     <div id="login-gate" role="dialog" aria-modal="true" aria-labelledby="login-gate-title">
       <div class="login-gate-card">
-        <div class="login-gate-title" id="login-gate-title">RO Survivors · Login</div>
+        <div class="login-gate-title" id="login-gate-title"><img class="login-gate-mark" src="app-icons/myragnarok-mark.svg" alt="" width="24" height="24" /><span>myRagnarok · Login</span></div>
         <form class="login-gate-body" id="login-gate-form" autocomplete="off" novalidate>
           <p class="login-gate-desc">Enter the password to continue to the game.</p>
           <label class="login-gate-label" for="login-gate-password">
@@ -234,7 +235,7 @@
     </div>
 
     <div id="charselect" class="overlay menu hidden">
-      <div class="brand"><div class="brand-name"><span>Coffee</span> <b>2.0</b></div></div>
+      <div class="brand"><img class="brand-emblem brand-emblem-sm" src="app-icons/myragnarok-mark.svg" alt="" width="56" height="56" /><div class="brand-name"><span>myRagnarok</span></div></div>
       <div class="ro-window select-window">
         <div class="ro-title">Selección de personaje</div>
         <div class="ro-body">
@@ -759,7 +760,8 @@
       <canvas id="sp-parade-fly"></canvas>
       <div class="sp-motes"></div>
       <div class="sp-logo">
-        <div class="sp-logo-name"><span>Coffee</span> <b>2.0</b></div>
+        <img class="brand-emblem" src="app-icons/myragnarok-mark.svg" alt="" width="88" height="88" />
+        <div class="sp-logo-name"><span>myRagnarok</span></div>
         
         <div class="sp-tags"><span class="sp-tag">BETA</span></div>
       </div>
@@ -841,7 +843,7 @@
         </div>
       </div>
       <div class="sp-foot">
-        <p class="sp-legal">Coffee 2.0 es un fan game no oficial y gratuito, sin anuncios ni compras. No está afiliado, patrocinado ni respaldado por Gravity Co., Ltd. ni por Lee Myoung-Jin (studio DTDS). Ragnarok Online y sus personajes, gráficos y músicas son propiedad de sus respectivos dueños. © Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS).</p>
+        <p class="sp-legal">myRagnarok es un fan game no oficial y gratuito, sin anuncios ni compras. No está afiliado, patrocinado ni respaldado por Gravity Co., Ltd. ni por Lee Myoung-Jin (studio DTDS). Ragnarok Online y sus personajes, gráficos y músicas son propiedad de sus respectivos dueños. © Gravity Co., Ltd. &amp; Lee Myoung-Jin (studio DTDS).</p>
         <p class="sp-meta"><a href="legal.html" target="_blank" id="sp-legal-link">Aviso legal, normas y privacidad</a> · <a href="credits.html" target="_blank" id="sp-credits-link">Créditos</a></p>
       </div>
     </div>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="myRagnarok emblem">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#3b5ec2"/>
+      <stop offset="55%" stop-color="#1e3470"/>
+      <stop offset="100%" stop-color="#101b3d"/>
+    </radialGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4b8"/>
+      <stop offset="35%" stop-color="#f7c948"/>
+      <stop offset="75%" stop-color="#d4941d"/>
+      <stop offset="100%" stop-color="#8a5608"/>
+    </linearGradient>
+    <linearGradient id="crownGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff6c4"/>
+      <stop offset="45%" stop-color="#ffd24c"/>
+      <stop offset="100%" stop-color="#c98412"/>
+    </linearGradient>
+    <radialGradient id="poringBody" cx="42%" cy="34%" r="62%">
+      <stop offset="0%" stop-color="#ffd6e6"/>
+      <stop offset="38%" stop-color="#ff9ec2"/>
+      <stop offset="82%" stop-color="#f06296"/>
+      <stop offset="100%" stop-color="#c93b71"/>
+    </radialGradient>
+    <radialGradient id="poringShine" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#080e24" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- Outer golden-rimmed royal crest medallion -->
+  <circle cx="64" cy="64" r="60" fill="url(#goldGrad)"/>
+  <circle cx="64" cy="64" r="54.5" fill="url(#bgGrad)"/>
+  <circle cx="64" cy="64" r="50.5" fill="none" stroke="#ffd86b" stroke-opacity="0.32" stroke-width="1.5"/>
+
+  <!-- Subtle RO starlight sparkles -->
+  <path d="M25 38 L27 43 L32 45 L27 47 L25 52 L23 47 L18 45 L23 43 Z" fill="#ffe899" opacity="0.9"/>
+  <path d="M103 44 L104.6 48 L108.6 49.6 L104.6 51.2 L103 55.2 L101.4 51.2 L97.4 49.6 L101.4 48 Z" fill="#ffe899" opacity="0.85"/>
+  <circle cx="97" cy="31" r="2.2" fill="#fff4c4" opacity="0.8"/>
+
+  <!-- Ground shadow beneath Poring -->
+  <ellipse cx="64" cy="100" rx="28" ry="6.5" fill="#09112b" opacity="0.45"/>
+
+  <!-- Glossy Pink Poring -->
+  <g filter="url(#softShadow)">
+    <!-- Poring blob silhouette with classic RO top droplet nub -->
+    <path d="M64 38
+             C68.5 38, 70 44, 73 47.5
+             C86 50.5, 97 62, 97 76.5
+             C97 91.5, 83.5 99, 64 99
+             C44.5 99, 31 91.5, 31 76.5
+             C31 62, 42 50.5, 55 47.5
+             C58 44, 59.5 38, 64 38 Z"
+          fill="url(#poringBody)" stroke="#8e1d4a" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- Specular jelly gloss -->
+    <ellipse cx="50" cy="63" rx="11" ry="6.5" transform="rotate(-26 50 63)" fill="url(#poringShine)"/>
+    <circle cx="43" cy="72" r="3" fill="#ffffff" opacity="0.55"/>
+
+    <!-- Cute RO eyes -->
+    <ellipse cx="53.5" cy="74.5" rx="3.4" ry="4.4" fill="#2c1020"/>
+    <ellipse cx="74.5" cy="74.5" rx="3.4" ry="4.4" fill="#2c1020"/>
+    <circle cx="52.5" cy="73" r="1.4" fill="#ffffff"/>
+    <circle cx="73.5" cy="73" r="1.4" fill="#ffffff"/>
+
+    <!-- Rosy cheeks -->
+    <ellipse cx="44" cy="80" rx="4.5" ry="2.6" fill="#ff548b" opacity="0.55"/>
+    <ellipse cx="84" cy="80" rx="4.5" ry="2.6" fill="#ff548b" opacity="0.55"/>
+
+    <!-- Happy little smile -->
+    <path d="M59.5 80.5 Q64 85 68.5 80.5" fill="none" stroke="#5c1733" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- Royal Golden Mini-Crown perched above Poring -->
+  <g filter="url(#softShadow)">
+    <path d="M47 41 L50 24 L59 32 L64 19 L69 32 L78 24 L81 41 Z"
+          fill="url(#crownGrad)" stroke="#7a4805" stroke-width="2.4" stroke-linejoin="round"/>
+    <rect x="46.5" y="38.5" width="35" height="5.5" rx="2.5" fill="url(#goldGrad)" stroke="#7a4805" stroke-width="2"/>
+    <!-- Center ruby gem -->
+    <circle cx="64" cy="34" r="3" fill="#e63956" stroke="#7a1226" stroke-width="1"/>
+    <circle cx="63.2" cy="33.1" r="1" fill="#ffb8c4"/>
+    <!-- Crown tips -->
+    <circle cx="50" cy="23.5" r="2.2" fill="#fff4b8" stroke="#7a4805" stroke-width="1.2"/>
+    <circle cx="64" cy="18.5" r="2.6" fill="#fff4b8" stroke="#7a4805" stroke-width="1.2"/>
+    <circle cx="78" cy="23.5" r="2.2" fill="#fff4b8" stroke="#7a4805" stroke-width="1.2"/>
+  </g>
+</svg>

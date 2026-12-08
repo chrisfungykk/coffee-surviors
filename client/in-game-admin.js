@@ -1688,7 +1688,7 @@
     gateEl.id = 'iga-gate';
     gateEl.hidden = true;
     const gCard = el('div', 'iga-gate-card');
-    gCard.append(el('h2', '', 'Coffee 2.0 管理面板'));
+    gCard.append(el('h2', '', 'myRagnarok 管理面板'));
     gCard.append(el('p', 'iga-gate-desc', '請輸入管理通行碼（1234）以開啟遊戲參數設定與角色除錯控制器。'));
     const gForm = document.createElement('form');
     gateInput = document.createElement('input');
@@ -1730,7 +1730,7 @@
     const modal = el('div', 'iga-modal');
     const header = el('header', 'iga-header');
     const hLeft = el('div', 'iga-header-left');
-    hLeft.append(el('h2', 'iga-title', 'Coffee 2.0 管理與除錯面板'));
+    hLeft.append(el('h2', 'iga-title', 'myRagnarok 管理與除錯面板'));
     revBadge = el('span', 'iga-badge', 'Rev -');
     hLeft.append(revBadge);
 

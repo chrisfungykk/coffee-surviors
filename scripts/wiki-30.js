@@ -79,7 +79,7 @@ const coffeeWikiFeatures = {
   render: () => [
     ra(
       S('Modos especiales', 'Special Modes & x3 Speed', '訓練室、競技場、交易與 x3 倍速', 'Modos Especiais', '特別モードと倍速'),
-      S('Guía rápida de Coffee 2.0', 'Coffee 2.0 quick guide', 'Coffee 2.0 新增玩法與實用功能總覽', 'Guia rápido Coffee 2.0', 'Coffee 2.0 クイックガイド'),
+      S('Guía rápida de myRagnarok', 'myRagnarok quick guide', 'myRagnarok 新增玩法與實用功能總覽', 'Guia rápido myRagnarok', 'myRagnarok クイックガイド'),
       '2.0'
     ),
     Le('⚡ x1 / x2 / x3 倍速模式（無損掉落）', Oe('單人出發前切換 x2 或 x3 倍速時，不再扣減裝備、卡片與寵物蛋基礎掉落率（完整保留 100% 難度戰利品倍率）。請注意怪物移動、攻擊與紅圈預警亦會同步加速 2×／3×。')),

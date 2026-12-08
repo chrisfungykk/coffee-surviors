@@ -42,6 +42,9 @@ html:not(.login-gate-locked) #login-gate {
 }
 
 .login-gate-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   background: linear-gradient(180deg, #5d7ec4, #3d5ca3);
   color: #fff;
   font-weight: 800;
@@ -51,6 +54,41 @@ html:not(.login-gate-locked) #login-gate {
   text-shadow: 1px 1px 0 #1d2d57;
   border-bottom: 1px solid #2f4a8a;
   box-shadow: inset 0 1px rgba(255, 255, 255, 0.55);
+}
+
+.login-gate-mark {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(10, 18, 44, 0.45));
+}
+
+.brand-emblem {
+  width: clamp(64px, 9vw, 96px);
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 6px 14px rgba(12, 20, 48, 0.55));
+  animation: pk-float 3.4s ease-in-out infinite alternate;
+}
+
+.brand-emblem-sm {
+  width: clamp(44px, 5.5vw, 60px);
+  margin: 0 auto 4px;
+}
+
+.sp-logo-name,
+.brand-name {
+  text-transform: none !important;
+}
+
+.sp-logo-name span {
+  font-size: clamp(44px, 7.5vw, 108px) !important;
+}
+
+.sp-tags {
+  display: flex !important;
+  justify-content: center;
 }
 
 .login-gate-body {

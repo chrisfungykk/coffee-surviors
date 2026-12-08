@@ -33,7 +33,7 @@ class InGameAdminTests(unittest.TestCase):
         self.assertIn('./in-game-admin.js', html)
         self.assertIn('./login-gate.js', html)
         self.assertIn('noindex, nofollow', html)
-        self.assertIn('Coffee 2.0', html)
+        self.assertIn('myRagnarok', html)
         self.assertIn('id="coffee-bulletin-close"', html)
         self.assertIn('bottom:calc(64px', html)
         self.assertIn('rgba(23,38,54,.72)', html)
@@ -82,7 +82,7 @@ class InGameAdminTests(unittest.TestCase):
                 import tempfile
                 check = (
                     stmt + ';\n'
-                    f'if (typeof {name} !== "string" || !{name}.includes("Coffee 2.0")) '
+                    f'if (typeof {name} !== "string" || !{name}.includes("myRagnarok")) '
                     f'throw new Error("{name} did not evaluate to the changelog string");\n'
                 )
                 with tempfile.NamedTemporaryFile('w', suffix='.js', delete=False) as tmp:

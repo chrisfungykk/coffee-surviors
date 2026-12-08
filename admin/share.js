@@ -73,7 +73,7 @@ async function sharePage() {
     }
   };
   $('share-send').onclick = async () => {
-    try { await navigator.share({title: 'Coffee 2.0', url: $('share-url').textContent}); }
+    try { await navigator.share({title: 'myRagnarok', url: $('share-url').textContent}); }
     catch (e) { if (e.name !== 'AbortError') status('無法分享，請使用「複製網址」。', true); }
   };
   await refresh();
