@@ -87,7 +87,7 @@
         return;
       }
 
-      errorEl.textContent = 'Incorrect password. Please try again.';
+      errorEl.textContent = '通行碼錯誤，請再試一次。';
       input.value = '';
       input.focus();
     });

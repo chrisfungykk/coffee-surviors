@@ -15,7 +15,7 @@ import time
 from aiohttp import web, WSMsgType
 import psycopg
 import tower
-from scripts import arena, party, party_loot, environment, admin, gear_affixes, config_panel
+from scripts import arena, party, party_loot, environment, admin, gear_affixes, config_panel, storage
 from scripts.dashboard import monitor
 from scripts.deployment import accepts_origin, public_origin
 from psycopg.rows import dict_row
@@ -442,6 +442,15 @@ def dispatch(method,action,b,token):
             con.execute("UPDATE localro.accounts SET answer_hash=%s,recovery='set' WHERE id=%s",(password_hash(recovery_answers(b)),aid))
             con.execute('DELETE FROM localro.recovery_tickets WHERE account=%s',(aid,))
             return {'ok':True}
+        if action=='storage/list' and method=='POST':
+            settings=environment.read(con)['settings']
+            return {'ok':True,'capacity':storage.capacity(settings),'used':storage._used(con,aid),'storage':storage.list_storage(con,aid)}
+        if action=='storage/deposit' and method=='POST':
+            settings=environment.read(con)['settings']
+            return storage.deposit(con,aid,b,RULES,settings,Reject)
+        if action=='storage/withdraw' and method=='POST':
+            settings=environment.read(con)['settings']
+            return storage.withdraw(con,aid,b,RULES,settings,Reject)
         if action=='questions/decline' and method=='POST':
             con.execute("UPDATE localro.accounts SET recovery='declined' WHERE id=%s AND answer_hash IS NULL",(aid,))
             return {'ok':True}

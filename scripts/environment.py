@@ -264,7 +264,7 @@ def _validate_equipment_rates(value, rules):
 
 def _validate_economy_rules(value):
     if not isinstance(value, dict): raise Invalid('經濟規則格式錯誤')
-    int_keys = {'weaponPrice','specResetCost','towerResetCost','petAccCost','jewelCraftKafra','jewelCraftDust'}
+    int_keys = {'weaponPrice','specResetCost','towerResetCost','petAccCost','jewelCraftKafra','jewelCraftDust','storageCapacity'}
     rate_keys = {'cardMobRate','cardBossRate','eggMobRate','eggBossRate'}
     allowed = int_keys | rate_keys | {'orePrices','qualityWeights','dropRateMult'}
     if set(value) - allowed: raise Invalid('未知的經濟參數')
