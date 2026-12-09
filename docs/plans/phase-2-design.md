@@ -340,7 +340,7 @@ Same method as v2.3: map each new skill to its effect ID via roBrowser `EffectTa
 
 **`data.grf` was deleted after extraction. No `.grf` file remains locally.** The local extracted set is 29 MB: **39 `.str` + 51 `.wav`**, almost all rank-2 / P3 skills from v2.3. Of the ~45–60 transcendent skills in §3.2, only **Meteor Storm** (`meteor1.str`, already in the local set) is confirmed present locally.
 
-**Consequence:** genuine `.str` / `.wav` for the other transcendent skills **cannot be extracted until `data.grf` is re-obtained** — a ~3.47 GB download (Internet Archive `roggh31072026`, file `roggh20260731.zip`, MD5 `43a46561770ae1af8488da39ff909a28`), which needs **fresh explicit user approval naming that download** (standing rule: state size, source, storage, licensing first; never infer approval). This is open decision **Q15** and it gates the whole effects workstream: without it, Phase 2 ships transcendent skills with **procedural effects only**.
+**Consequence:** genuine `.str` / `.wav` for the other transcendent skills **cannot be extracted until `data.grf` is re-obtained** — a ~3.47 GB download (Internet Archive `roggh31072026`, file `roggh20260731.zip`, MD5 `43a46561770ae1af8488da39ff909a28`). **Decided (Q15, 2026-12-09): yes — user approved the download by name.** Download, verify MD5, extract trans skill `.str` / `.wav`, convert, vision-check, then delete `data.grf`.
 
 ### 5.2 Per-skill effect outlook (pre-extraction assessment — verify on extraction)
 
@@ -519,7 +519,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 ## 11. Rollout
 
 1. User approves this design + answers the open decisions (§12) + approves the function selection (mockup screen e).
-2. If Q15 is yes: re-download `data.grf` (3.47 GB, fresh explicit approval naming the download), extract trans skill `.str` / `.wav`, convert, vision-check.
+2. Q15 is yes (decided 2026-12-09): re-download `data.grf` (3.47 GB), verify MD5, extract trans skill `.str` / `.wav`, convert, vision-check, then delete `data.grf`.
 3. Branch `phase-2-implementation` off `rename-myragnarok`. Implement server (S1–S7) then client (C1–C8), in the order: rebirth op → Valkyrie NPC → job select → skill trees → T4 stage → effects → gear/cards/pets.
 4. `prepare-client.py` + test suites + new `test-rebirth.py`. Commit on the branch. **Do not push or deploy without explicit user approval** (push auto-deploys on Render).
 5. Update the myRagnarok Roadmap space: mark Phase 2 items in progress/done as they land; correct the roadmap's Episode 11 → Episode 9 and 14 → 16 rank-2 figures (§0).
@@ -545,7 +545,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q12 | zh-TW trans job names (§3.1) — confirm against the game's own zh-TW name table before building. | — |
 | Q13 | Rebirth cost: none (recommended), Kafra Points, a fragment item (Midgard: 4 Ymir fragments + Randgris card), or zeny? Does Kafra Points survive rebirth? (Unverified in official RO.) | **Decided 2026-12-09: no cost. Instead, a rebirth story trial (a story battle, like the 2nd-job change quest) is required before the Valkyrie grants rebirth — trial details (stage, boss, difficulty) TBD. Kafra Points survive rebirth (kept, per the keep list).** |
 | Q14 | Later-wave trans skills (IDs 475–491: Shield Chain, Acid Demonstration, Gravitation Field, etc.): ship in Phase 2 or hold for Phase 2.x? | **Decided 2026-12-09: ship in Phase 2, labelled as later-wave in the wiki.** |
-| Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | User decision — gates §5. |
+| Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | **Decided 2026-12-09: yes — user approved the download by name (`roggh20260731.zip`, ~3.47 GB).** Download in progress; gates §5. |
 | Q16 | Does rebirth keep `stagesCleared` / `mvpsDefeated` (recommended: keep, so stages stay unlocked) or wipe them? | Recommended: keep. |
 | Q17 | **Version bump:** Phase 2 ships as v2.4, v3.0, or something else? (Footer still v2.3; `LOCAL_VERSION='second-jobs-1'`.) | User decision. |
 
