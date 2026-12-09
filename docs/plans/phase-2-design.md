@@ -547,7 +547,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q14 | Later-wave trans skills (IDs 475–491: Shield Chain, Acid Demonstration, Gravitation Field, etc.): ship in Phase 2 or hold for Phase 2.x? | **Decided 2026-12-09: ship in Phase 2, labelled as later-wave in the wiki.** |
 | Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | **Decided 2026-12-09: yes — user approved the download by name (`roggh20260731.zip`, ~3.47 GB).** Download in progress; gates §5. |
 | Q16 | Does rebirth keep `stagesCleared` / `mvpsDefeated` (recommended: keep, so stages stay unlocked) or wipe them? | Recommended: keep. |
-| Q17 | **Version bump:** Phase 2 ships as v2.4, v3.0, or something else? (Footer still v2.3; `LOCAL_VERSION='second-jobs-1'`.) | User decision. |
+| Q17 | **Version bump:** Phase 2 ships as v2.4, v3.0, or something else? (Footer still v2.3; `LOCAL_VERSION='second-jobs-1'`.) | **Decided 2026-12-09: v3.0.** Footer becomes v3.0 on the Phase 2 release; `LOCAL_VERSION` bump decided at implementation time. |
 
 ---
 
