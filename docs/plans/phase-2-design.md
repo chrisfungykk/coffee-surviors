@@ -338,39 +338,39 @@ Same method as v2.3: map each new skill to its effect ID via roBrowser `EffectTa
 
 ### 5.1 The hard constraint: no GRF on disk
 
-**`data.grf` was deleted after extraction. No `.grf` file remains locally.** The local extracted set is 29 MB: **39 `.str` + 51 `.wav`**, almost all rank-2 / P3 skills from v2.3. Of the ~45–60 transcendent skills in §3.2, only **Meteor Storm** (`meteor1.str`, already in the local set) is confirmed present locally.
+**`data.grf` re-downloaded 2026-12-09, MD5-verified, and KEPT permanently** at `~/workspace/data.grf` (3,576,641,955 bytes, v0x200, 220,460 entries) per user decision — breaks the delete-after-extraction practice. The local extracted set is now 42 MB: **50 `.str` + 80 `.wav`** (11 new `.str`, 29 new `.wav`, 21 loose textures from the 2026-12-09 trans extraction; converted files staged in `staged/`, 1.9 MB). Key finding: only **7 of ~45 trans skills map to a `.str`** — most are wav-only, FUNC/code effects, CYLINDER textures, or 3D textures.
 
-**Consequence:** genuine `.str` / `.wav` for the other transcendent skills **cannot be extracted until `data.grf` is re-obtained** — a ~3.47 GB download (Internet Archive `roggh31072026`, file `roggh20260731.zip`, MD5 `43a46561770ae1af8488da39ff909a28`). **Decided (Q15, 2026-12-09): yes — user approved the download by name.** Download, verify MD5, extract trans skill `.str` / `.wav`, convert, vision-check, then delete `data.grf`.
+**Consequence (resolved 2026-12-09):** `data.grf` was re-obtained (Internet Archive `roggh31072026`, file `roggh20260731.zip`, MD5 `43a46561770ae1af8488da39ff909a28` — verified). Trans skill `.str` / `.wav` extracted, converted, and staged; `data.grf` KEPT permanently per user decision. Vision-check of the new effects is still to do. Per-skill results are in §5.2.
 
-### 5.2 Per-skill effect outlook (pre-extraction assessment — verify on extraction)
+### 5.2 Per-skill effect outlook (extraction done 2026-12-09 — outlooks updated with verified results)
 
 "Likely .str" means the skill is a signature visual skill in official RO and roBrowser's EffectTable is expected to bind it; it is **not** a guarantee until the extraction is done.
 
 | Job | Skill | .str outlook | Notes |
 |---|---|---|---|
-| Lord Knight | Spiral Pierce | Likely .str | Signature drill effect; Midgard uses `fx: spiral_drill` |
+| Lord Knight | Spiral Pierce | **No .str — wav-only** (`permeter_attack` + `ef_magnumbreak` extracted) | Signature drill effect; Midgard uses `fx: spiral_drill` |
 | Lord Knight | Aura Blade / Parrying / Concentration / Frenzy / Traumatic Blow / Vital Strike | Procedural / buff-only | Buffs and passives; no big .str expected |
 | Paladin | Gloria Domini / Martyr's Reckoning / Battle Chant | Procedural / ground | Gospel has a ground effect in Midgard (`type: gospel`) |
-| Paladin | Shield Chain † | Likely .str | Chain projectile |
-| High Wizard | Meteor Storm | **Have it** — `meteor1.str` in local set | Verify on build |
+| Paladin | Shield Chain † | **No .str — `shield_boomerang.bmp` projectile extracted** | Chain projectile |
+| High Wizard | Meteor Storm | **Have it** — `meteor1.str` in local set; `meteor2/3/4` + `meteorstorm` variants extracted 2026-12-09 | Verify on build |
 | High Wizard | Napalm Vulcan / Soul Drain / Stave Crasher / Mystical Amplification | Procedural / projectile | |
-| High Wizard | Gravitation Field † | Likely .str | Midgard: `fx: hyper_novice/hn_ground_gravitation` |
+| High Wizard | Gravitation Field † | **No .str — no EffectTable entry** (eff 223 + ground 224) | Midgard: `fx: hyper_novice/hn_ground_gravitation` |
 | Professor | Spider Web / Blinding Mist / Mind Breaker / Indulge / Soul Exhale / Soul Siphon / Foresight | Procedural / ground | Midgard: `hit_sprite: fx_wideweb` (Spider Web) |
 | Professor | Double Casting † | Buff-only | |
 | Sniper | Falcon Assault / Focused Arrow Strike / Falcon Eyes / Wind Walker | Procedural / projectile | Falcon Assault has a falcon visual |
 | Clown/Gypsy | Vulcan Arrow / Sheltering Bliss / Marionette Control | Procedural / projectile | |
-| Clown/Gypsy | Tarot Card † | Likely .str | Card-throw visual |
-| Whitesmith | Cart Termination † / Meltdown | Likely .str | Midgard: `fx: cartrevolution`, `fx: melt` |
-| Whitesmith | Shattering Strike (Meltdown is the same line — see table) / Cart Boost / Create Coins / Create Nuggets | Procedural / buff | |
-| Creator | Acid Demonstration † | Likely .str | Midgard: `cell_sprite: fx_demonstration` |
+| Clown/Gypsy | Tarot Card † | **No .str — real visuals are `tarot01–14.tga`** (eff 523–536), all 14 extracted | Card-throw visual |
+| Whitesmith | Cart Termination † / Meltdown | **Cart Termination: no .str, no EffectTable entry** (eff 518); **Meltdown: `melt.str` extracted** (11 layers, staged) | Midgard: `fx: cartrevolution`, `fx: melt` |
+| Whitesmith | Shattering Strike (Meltdown is the same line — see table) / Cart Boost / Create Coins / Create Nuggets | **Cart Boost: `cart.str` extracted** (15 layers, staged) + `ef_incagility.wav`; rest procedural / buff | |
+| Creator | Acid Demonstration † | **No .str — quake-only FUNC** (eff 537); no `aciddemonstration.str` in GRF | Midgard: `cell_sprite: fx_demonstration` |
 | Creator | Aid Condensed Potion / Full Protection | Procedural / buff | |
-| High Priest | Assumptio | Likely .str | Midgard: `fx: asum`, `ring_fx: true` |
+| High Priest | Assumptio | **`asum.str` extracted** (33 layers, staged) + Korean wav | Midgard: `fx: asum`, `ring_fx: true` |
 | High Priest | Basilica / Meditatio / Mana Recharge | Procedural / ground / buff | |
 | Champion | Raging Palm Strike / Glacier Fist / Chain Crush Combo / Zen | Procedural / melee | Chain Crush has a bowling-style visual in Midgard (`fx: bowling`) |
-| Assassin Cross | Soul Destroyer / Meteor Assault / Enchant Deadly Poison / Advanced Katar Mastery / Create Deadly Poison | Soul Destroyer likely .str; EDP procedural (Midgard `fx: poison`) | |
-| Stalker | Stealth / Counter Instinct / Preserve / Divest All | Procedural / buff | Midgard: `fx: guardian` (Reject Sword) |
+| Assassin Cross | Soul Destroyer / Meteor Assault / Enchant Deadly Poison / Advanced Katar Mastery / Create Deadly Poison | **Soul Destroyer: no .str** — Korean wav + `purpleslash.tga` extracted; **Meteor Assault: Korean wav + `purpleslash.tga`**; EDP procedural (Midgard `fx: poison`) | |
+| Stalker | Stealth / Counter Instinct / Preserve / Divest All | Procedural / buff | Midgard: `fx: guardian` (Reject Sword); **`sword.str` (Reject Sword, eff 392) extracted**, 12 layers staged |
 
-**P0 (signature, do first once GRF is available):** Spiral Pierce, Meteor Storm (already have), Gravitation Field, Assumptio, Shield Chain, Cart Termination, Acid Demonstration, Soul Destroyer, Tarot Card, Falcon Assault.
+**P0 (signature — extraction done 2026-12-09):** Meteor Storm (`meteor2/3/4` + variants), Assumptio (`asum.str`, 33 layers), Tarot Card (`tarot01–14.tga`), Soul Destroyer (wav + `purpleslash.tga`), Shield Chain (`shield_boomerang.bmp`), Meltdown (`melt.str`), Cart Boost (`cart.str`) — originals in hand. **No original `.str`, procedural needed:** Spiral Pierce (wav only), Gravitation Field (no entry), Cart Termination (no entry), Acid Demonstration (quake FUNC only), Falcon Assault (no `.str`).
 **P1 (rest of the likely-.str list).** **P2 (procedural pass for everything else).**
 
 ### 5.3 What Midgard adds here
@@ -519,7 +519,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 ## 11. Rollout
 
 1. User approves this design + answers the open decisions (§12) + approves the function selection (mockup screen e).
-2. Q15 is yes (decided 2026-12-09): re-download `data.grf` (3.47 GB), verify MD5, extract trans skill `.str` / `.wav`, convert, vision-check, then delete `data.grf`.
+2. Q15 is yes (decided 2026-12-09): re-downloaded `data.grf` (3.47 GB), MD5 verified, trans skill `.str` / `.wav` extracted + converted + staged 2026-12-09; `data.grf` kept permanently. Vision-check next.
 3. Branch `phase-2-implementation` off `rename-myragnarok`. Implement server (S1–S7) then client (C1–C8), in the order: rebirth op → Valkyrie NPC → job select → skill trees → T4 stage → effects → gear/cards/pets.
 4. `prepare-client.py` + test suites + new `test-rebirth.py`. Commit on the branch. **Do not push or deploy without explicit user approval** (push auto-deploys on Render).
 5. Update the myRagnarok Roadmap space: mark Phase 2 items in progress/done as they land; correct the roadmap's Episode 11 → Episode 9 and 14 → 16 rank-2 figures (§0).
@@ -531,7 +531,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 
 | # | Question | Options / recommendation |
 |---|---|---|
-| Q1 | Player-facing term: 轉生, 轉生職業, or 超越者? | Spec uses 轉生 (rebirth). The game already uses 轉職 (job change) and 二轉 (2nd job). |
+| Q1 | Player-facing term: 轉生, 轉生職業, or 超越者? | **Decided 2026-12-09: 轉生.** The game already uses 轉職 (job change) and 二轉 (2nd job). |
 | Q2 | High Novice gate: pick the trans job immediately, or must High Novice reach Job Lv 10 first (RO canon)? | Spec assumes immediate. |
 | Q3 | Skill slots: 2nd jobs already have 5; trans +1 = **6 total**? Or does trans keep 5? | Spec assumes 6. (Roadmap's "5th skill slot" is not an official RO concept — §0.3.) |
 | Q4 | What can High Novice do? Tower / Arena / T3 barred until the trans job is chosen? | Spec assumes barred. |
@@ -545,8 +545,8 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q12 | zh-TW trans job names (§3.1) — confirm against the game's own zh-TW name table before building. | — |
 | Q13 | Rebirth cost: none (recommended), Kafra Points, a fragment item (Midgard: 4 Ymir fragments + Randgris card), or zeny? Does Kafra Points survive rebirth? (Unverified in official RO.) | **Decided 2026-12-09: no cost. Instead, a rebirth story trial (a story battle, like the 2nd-job change quest) is required before the Valkyrie grants rebirth — trial details (stage, boss, difficulty) TBD. Kafra Points survive rebirth (kept, per the keep list).** |
 | Q14 | Later-wave trans skills (IDs 475–491: Shield Chain, Acid Demonstration, Gravitation Field, etc.): ship in Phase 2 or hold for Phase 2.x? | **Decided 2026-12-09: ship in Phase 2, labelled as later-wave in the wiki.** |
-| Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | **Decided 2026-12-09: yes — user approved the download by name (`roggh20260731.zip`, ~3.47 GB).** Download in progress; gates §5. |
-| Q16 | Does rebirth keep `stagesCleared` / `mvpsDefeated` (recommended: keep, so stages stay unlocked) or wipe them? | Recommended: keep. |
+| Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | **Decided 2026-12-09: yes — downloaded + MD5-verified; extraction done 2026-12-09 (11 new .str, 29 new .wav, 21 textures; §5.2 updated). `data.grf` kept permanently. Vision-check next; gates §5.** |
+| Q16 | Does rebirth keep `stagesCleared` / `mvpsDefeated` (recommended: keep, so stages stay unlocked) or wipe them? | **Decided 2026-12-09: keep** (mockup keep list; user told it could be flipped, no objection). |
 | Q17 | **Version bump:** Phase 2 ships as v2.4, v3.0, or something else? (Footer still v2.3; `LOCAL_VERSION='second-jobs-1'`.) | **Decided 2026-12-09: v3.0.** Footer becomes v3.0 on the Phase 2 release; `LOCAL_VERSION` bump decided at implementation time. |
 
 ---
@@ -559,4 +559,4 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 - **Midgard Survivors (nearQ):** local extraction only (`~/workspace/midgard-survivors-rea/extracted/`, Godot 4.7.2, `com.pawgress.midgardsurvivors` v0.3.2). Key files: `web_pck/scripts/autoload/game_data.gdc` (`CLASSES`, `STAGES`, `REGIONS`, `SKILLS`, `TOWER_*`, `DANGER_*`), `web_pck/scripts/autoload/save.gdc` (rebirth, `rebirth_lv`, unlocks), `web_pck/scripts/core/player.gdc` (`next_job`, `job_change`), `web_pck/scripts/core/valhalla.gdc`, `web_pck/scripts/ui/menus.gdc` (`show_job_change`), `web_pck/scripts/ui/ro_char_select.gdc`, `web_pck/scripts/ui/world_select.gdc`, `web_pck/scripts/core/tower_run.gdc`. No `.tscn` scenes in the extraction — UI layouts inferred from code. Reference only; no assets extracted, no code copied.
 - **Codebase (read-only audit, branch `phase-2-design`, HEAD `d6f472c`):** `admin/talents.json`, `admin/skill-library.json`, `admin/rewards.json`, `scripts/environment.py`, `scripts/second-jobs.js`, `scripts/native-api.js`, `scripts/prepare-client.py`, `scripts/storage.py`, `scripts/party_loot.py`, `scripts/game-skill-library.js`, `scripts/damage-training.js`, `scripts/config_panel.py`, `standalone.py`, `standalone-schema.sql`, `client/rules.json`, `client/build/coffee-talents.mjs`, `client/build/coffee-skill-library.mjs`, `client/build/talents-C3qgea03.js`, `client/storage.css`, `scripts/storage.js`, `docs/plans/3.0-design.md`, `docs/plans/phase-1-design.md`.
 - **Provenance:** `~/workspace/research_notes/original-grf-rathena-robrowser-provenanc-20261207-1655/report.md`; Midgard report `~/workspace/midgard-survivors-rea/report.md`.
-- **Local assets (verified 2026-12-09):** `~/workspace/ro-original-assets/` — 29 MB, 39 `.str` + 51 `.wav`; no `.grf` remains on disk; 82 STR dirs shipped in `client/assets/str/`.
+- **Local assets (verified 2026-12-09):** `~/workspace/ro-original-assets/` — 42 MB, 50 `.str` + 80 `.wav` (after the trans extraction); `data.grf` kept permanently at `~/workspace/data.grf` (3,576,641,955 bytes, MD5-verified); 82 STR dirs shipped in `client/assets/str/`.
