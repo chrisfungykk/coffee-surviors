@@ -1,6 +1,6 @@
 // Each promoted skill has two mutually exclusive paths. Use the authored path and
 // row, since the hunter's named nodes do not follow the other jobs' ID scheme.
-export function completePromotionTrees(nodes, jobs, skills) {
+export function completePromotionTrees(nodes, jobs, skills, trees) {
   // Each extra projectile can return, chain, double, or trigger from a basic attack.
   // Retain the unmodified skill at entry and limit the extra volley on its A path.
   for (const id of ['knight.1.s2a1','hunter.2.strafe_count','assassin.2.s2a1','blacksmith.0.s2a1']) {
@@ -68,9 +68,66 @@ export function completePromotionTrees(nodes, jobs, skills) {
         else if (Array.isArray(n.req)) clone.req = n.req.map(remapId);
         nodes[newId] = clone;
       }
+      // Branch metadata (dK) lives outside the node table: without it the
+      // in-game talent panel and the talents page render nothing for the
+      // job (FA returns "" when yc[job] is missing). Share the template's
+      // branch objects so their live translated names keep working.
+      if (trees && trees[def.template] && !trees[def.id]) trees[def.id] = trees[def.template];
     }
   }
-  for (const job of jobs.filter(job => job.rank === 2)) {
+  // Phase 2: transcendent jobs (rank 3) inherit their 2nd-job tree, then gain
+  // a gold branch (branch 3) of new trans skills as learn nodes. The branch
+  // draws on the trans job's own talent pool (Job Lv up to 70).
+  // Skill ids follow the Phase 2 design doc §3.2 (rAthena Ep 9 + later wave).
+  const transcendentSpecs = [
+    { id: 'lord_knight', template: 'knight', skills: ['aura_blade','parrying','lk_concentration','tension_relax','frenzy','spiral_pierce','traumatic_blow','vital_strike'] },
+    { id: 'paladin', template: 'crusader', skills: ['gloria_domini','martyrs_reckoning','battle_chant','shield_chain'] },
+    { id: 'high_wizard', template: 'wizard', skills: ['soul_drain','stave_crasher','mystical_amplification','napalm_vulcan','ganbantein','gravitation_field'] },
+    { id: 'professor', template: 'sage', skills: ['indulge','soul_exhale','soul_siphon','mind_breaker','foresight','blinding_mist','fiber_lock','double_casting'] },
+    { id: 'sniper', template: 'hunter', skills: ['falcon_eyes','falcon_assault','focused_arrow_strike','wind_walker'] },
+    { id: 'clown', template: 'bard', skills: ['vulcan_arrow','sheltering_bliss','marionette_control','hermode','tarot_card'] },
+    { id: 'gypsy', template: 'bard', skills: ['vulcan_arrow','sheltering_bliss','marionette_control','hermode','tarot_card'] },
+    { id: 'whitesmith', template: 'blacksmith', skills: ['shattering_strike','create_coins','create_nuggets','cart_boost','upgrade_weapon','cart_termination','maximum_power_thrust'] },
+    { id: 'creator', template: 'alchemist', skills: ['aid_condensed_potion','full_protection','acid_demonstration'] },
+    { id: 'high_priest', template: 'priest', skills: ['assumptio','basilica','meditatio','mana_recharge'] },
+    { id: 'champion', template: 'monk', skills: ['raging_palm_strike','glacier_fist','chain_crush_combo','zen'] },
+    { id: 'assassin_cross', template: 'assassin', skills: ['advanced_katar_mastery','enchant_deadly_poison','soul_destroyer','meteor_assault','create_deadly_poison'] },
+    { id: 'stalker', template: 'rogue', skills: ['stealth','counter_instinct','preserve','divest_all'] },
+  ];
+  for (const def of transcendentSpecs) {
+    if (!Object.values(nodes).some(n => n.job === def.id)) {
+      const srcNodes = Object.values(nodes).filter(n => n.job === def.template);
+      const remapId = id => id.startsWith(def.template + '.') ? def.id + id.slice(def.template.length) : id;
+      for (const n of srcNodes) {
+        const newId = remapId(n.id);
+        const clone = { ...n, id: newId, job: def.id };
+        if (typeof n.req === 'string') clone.req = remapId(n.req);
+        else if (Array.isArray(n.req)) clone.req = n.req.map(remapId);
+        nodes[newId] = clone;
+      }
+      def.skills.forEach((skillId, i) => {
+        const skill = skills[skillId];
+        if (!skill) return;
+        const id = def.id + '.3.' + skillId;
+        nodes[id] = {
+          id, job: def.id, branch: 3, row: Math.floor(i / 4), col: i % 4,
+          maxRank: skill.maxLevel, name: skill.name, icon: skill.icon,
+          desc: skill.desc, learn: skillId,
+        };
+      });
+      // Branch metadata (dK): the 3 inherited spec branches plus a 4th
+      // branch holding the branch-3 learn nodes above. Without this the
+      // in-game talent panel and the talents page render nothing for the
+      // trans job. Template branches are shared by reference so their
+      // live translated names keep working; the 4th branch is zh-TW only
+      // (default game language) like the other Phase 2 zh-only strings.
+      if (trees && trees[def.template] && !trees[def.id]) {
+        const first = skills[def.skills[0]];
+        trees[def.id] = [...trees[def.template], { name: '轉生技能', icon: first?.icon ?? 'sm_sword', desc: '轉生後習得的新主動技能。' }];
+      }
+    }
+  }
+  for (const job of jobs.filter(job => job.rank === 2 || job.rank === 3)) {
     const paths = new Map();
     for (const node of Object.values(nodes).filter(node => node.job === job.id && node.path)) {
       const key = node.branch + ':' + node.path;
@@ -86,12 +143,16 @@ export function completePromotionTrees(nodes, jobs, skills) {
       }
     }
   }
-  for (const job of ['knight','crusader']) {
+  // Mount node (branch 0, p0) is the row-0 point pool: maxRank 5 lets the
+  // row-1 gate (5 points) be reached. The trans clones were made before
+  // this patch ran, so their p0 stayed maxRank 1 and no row-1+ node in
+  // the trans tree could ever validate — apply it to the clones too.
+  for (const job of ['knight','crusader','lord_knight','paladin']) {
     const mount=nodes[job+'.0.p0'], ride=mount.stat, description=mount.desc;
     mount.maxRank=5;
     mount.stat=(stats,rank)=>{ride(stats,rank); stats.vit+=rank};
     mount.desc=rank=>description(rank)+' · VIT +'+rank;
-    const dependent=job==='knight'?['p1','p2']:['p1','p2','p3'];
+    const dependent=(job==='knight'||job==='lord_knight')?['p1','p2']:['p1','p2','p3'];
     for (const key of dependent) {
       const talent=nodes[job+'.0.'+key];
       talent.req=mount.id;
