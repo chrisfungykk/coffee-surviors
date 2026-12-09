@@ -328,7 +328,7 @@ Midgard (local extraction, `game_data.gdc` `CLASSES`): trans roughly **doubles**
 
 **Rewards:** T4 gear tier (new `tier: 4` — see §6 risk: gear `tier` is currently validated `1<=tier<=3`), new boss cards, new pet eggs, T4 emerald/jewel eligibility (extend `admin/rewards.json` `boss.emerald.stages`). Unused MVPs/mini-bosses from the GRF era (`goblin_steamrider`, `gef_dragon_fly`) remain available as T4 minis if they fit the undead/shadow theme — otherwise they stay unused.
 
-**High Novice access:** barred from T4 (and from T3 / Tower / Arena until the trans job is chosen — Q4). The stage card is viewable but `[出發]` is disabled with the gate checklist shown, never an error popup.
+**High Novice access:** barred from T4 (and from T3 / Tower / Arena until the trans job is chosen — decided, Q4, 2026-12-09). The stage card is viewable but `[出發]` is disabled with the gate checklist shown, never an error popup.
 
 ---
 
@@ -534,7 +534,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q1 | Player-facing term: 轉生, 轉生職業, or 超越者? | **Decided 2026-12-09: 轉生.** The game already uses 轉職 (job change) and 二轉 (2nd job). |
 | Q2 | High Novice gate: pick the trans job immediately, or must High Novice reach Job Lv 10 first (RO canon)? | **Decided 2026-12-09: immediate pick, no grind.** |
 | Q3 | Skill slots: 2nd jobs already have 5; trans +1 = **6 total**? Or does trans keep 5? | **Decided 2026-12-09: 6 total.** (The "5th skill slot" is not an official RO concept — §0.3.) |
-| Q4 | What can High Novice do? Tower / Arena / T3 barred until the trans job is chosen? | Spec assumes barred. |
+| Q4 | What can High Novice do? Tower / Arena / T3 barred until the trans job is chosen? | **Decided 2026-12-09: barred until the trans job is chosen.** |
 | Q5 | **Kagerou/Oboro + Rebellion in Phase 2?** They are 2011/2013, post-3rd-job, no rebirth — including them is a deliberate anachronism. Also: which is the game's 14th rank-2 line (audit: 16 rank-2 jobs, 12 classic lines)? | **Decided 2026-12-09: hold — follow official RO. No transcendent form for the ninja/gunslinger lines; their advancement is a direct job change (Ninja → Kagerou/Oboro, Gunslinger → Rebellion), not rebirth.** |
 | Q6 | Valkyrie location: Plaza next to the expedition captain, inside Prontera Castle, or a Valhalla room? | Spec: Plaza next to the captain. |
 | Q7 | Is 卡芙拉 the right zh-TW for Kafra / Kafra Points (卡芙拉點數)? | Confirm against the game's zh-TW name table. |
