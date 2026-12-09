@@ -497,6 +497,8 @@ A **config/admin-style screen, not a player-facing game screen** — a new `Phas
 
 Why 16/17 default OFF: roadmap §6.2 places Tower-beyond-F100 and Arena rotations in **Phase 4** — including them here would silently expand Phase 2 scope. Why 10/11 OFF: one T4 map is the Phase 2 scope. Why 8 OFF: Kagerou/Oboro + Rebellion are 3rd-job-era in RO canon (Q5).
 
+**Decided 2026-12-09 ~21:01 HKT — function selection confirmed as-is:** the 4 default-OFF functions stay OFF in Phase 2 — #10 深淵湖 (Abyss Lake), #11 葛拉斯海姆深層 (Glast Heim Depths), #16 無盡之塔擴充 (Tower F100+), #17 MVP 競技場擴充 (Arena). Phase 2 ships **12/17 ON** (the 5th default-OFF, #8 ninja/gunslinger lines, was already settled OFF by Q5). The mockup's function-selection screen already matches these defaults, so no mockup change was needed.
+
 ### 9.3 What Midgard's UI is (and isn't) useful for
 
 Borrowable: the **two-step job change** (path card → starting-skill pick), the "guild recognises you" single-path auto-recognition copy, the **in-card price + balance + exact-shortfall** pattern for locked content, the dimmed/"???" treatment for unreached tower stretches, the danger selector with medals, and the **Valhalla-as-a-place** idea (a rebirth NPC in a dedicated space beats a bare menu — myRagnarok already has the Kafra NPC pattern to reuse). **Most important negative finding: Midgard has no skill-tree UI at all** — progression choices are level-up cards, so there is no tree layout to borrow; myRagnarok's talents calculator remains its own design. Ignore Godot-specific presentation, weekly champion/drop-bonus leaderboards (live-service), and Spanish copy (translate the pattern, not the text).
