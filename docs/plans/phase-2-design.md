@@ -100,7 +100,7 @@ Give maxed 2nd-job characters the RO-canonical next tier (Episode 9 Rebirth, 200
 | Gate | Base 99 / Job 50, 12 primary 2nd classes | Same, on the 12 classic lines (16 rank-2 jobs minus taekwon/ninja/gunslinger lines — those cannot rebirth, §3.4), **plus the rebirth story trial** (decided — Q13) |
 | Cost | 1,285,000 zeny + empty inventory/zeny | **No zeny cost, no empty-inventory requirement** — the game has no Juno/Sage Castle and no zeny sink of that kind; equipped gear auto-unequips to the (unbounded) account inventory. If the user wants a cost, Kafra Points or a fragment item are the candidates (Q13) |
 | Where | Juno → Valkyrie | **Valkyrie NPC in Prontera Plaza**, next to the expedition captain (the progression NPC). Alternative: inside Prontera Castle / a Valhalla room (Q6) |
-| High Novice grind | Job Lv 10 → High 1st → Job Lv 50 → trans job | **No High-Novice grind: transcendent job selectable immediately after rebirth** (recommended; the survivors-like has no 1st-class quest content to replay). If the user wants RO canon, add a Job Lv 10 gate (Q2) |
+| High Novice grind | Job Lv 10 → High 1st → Job Lv 50 → trans job | **No High-Novice grind: transcendent job selectable immediately after rebirth** (decided — Q2, 2026-12-09; the survivors-like has no 1st-class quest content to replay) |
 | Reset | Full reset to Lv 1/1 | Same: level/exp/jobLevel/jobExp/talents/spec reset on **one character**; account-level progress untouched (inventory, cards, Kafra Points, storage, dyes, pets, achievements, other characters) |
 | Growth | +25% HP/SP, +20 skill points (Job 70) | Same headline numbers (decided — Q8, 2026-12-09). Base Lv cap stays 99; Job Lv cap for trans jobs rises 50 → 70 (needs a bundle patch — see §7 risk R3) |
 | Skill slots | n/a (no slot system in RO) | 5 → **6** total (myRagnarok rule, Q3) |
@@ -532,7 +532,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | # | Question | Options / recommendation |
 |---|---|---|
 | Q1 | Player-facing term: 轉生, 轉生職業, or 超越者? | **Decided 2026-12-09: 轉生.** The game already uses 轉職 (job change) and 二轉 (2nd job). |
-| Q2 | High Novice gate: pick the trans job immediately, or must High Novice reach Job Lv 10 first (RO canon)? | Spec assumes immediate. |
+| Q2 | High Novice gate: pick the trans job immediately, or must High Novice reach Job Lv 10 first (RO canon)? | **Decided 2026-12-09: immediate pick, no grind.** |
 | Q3 | Skill slots: 2nd jobs already have 5; trans +1 = **6 total**? Or does trans keep 5? | Spec assumes 6. (Roadmap's "5th skill slot" is not an official RO concept — §0.3.) |
 | Q4 | What can High Novice do? Tower / Arena / T3 barred until the trans job is chosen? | Spec assumes barred. |
 | Q5 | **Kagerou/Oboro + Rebellion in Phase 2?** They are 2011/2013, post-3rd-job, no rebirth — including them is a deliberate anachronism. Also: which is the game's 14th rank-2 line (audit: 16 rank-2 jobs, 12 classic lines)? | **Decided 2026-12-09: hold — follow official RO. No transcendent form for the ninja/gunslinger lines; their advancement is a direct job change (Ninja → Kagerou/Oboro, Gunslinger → Rebellion), not rebirth.** |
