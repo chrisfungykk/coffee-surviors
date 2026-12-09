@@ -143,7 +143,7 @@ Give maxed 2nd-job characters the RO-canonical next tier (Episode 9 Rebirth, 200
 
 ### 3.2 Per-job new skills (rAthena `db/re/skill_db.yml`, master, read 2026-12-09)
 
-Two waves exist in the data. IDs **355–407** are the original Episode 9 block. IDs **475–491** (†) are a **later-added wave** — transcendent skills, but the exact adding patch was not verified; do **not** present them as Episode 9 launch skills. Default recommendation: ship the Ep 9 block in Phase 2; include the later wave as well (it is all in the current rAthena DB) but label it as later-wave in the wiki, or hold it for a Phase 2.x — user decision (Q14).
+Two waves exist in the data. IDs **355–407** are the original Episode 9 block. IDs **475–491** (†) are a **later-added wave** — transcendent skills, but the exact adding patch was not verified; do **not** present them as Episode 9 launch skills. Decided (Q14, 2026-12-09): ship both waves in Phase 2; label the later wave as later-wave in the wiki.
 
 **Lord Knight** (Knight →)
 
@@ -544,7 +544,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q11 | Function-selection placement: `/config` admin tab (spec) vs a player-facing screen vs a pre-deploy checklist outside the game? | Recommended: `/config` tab. |
 | Q12 | zh-TW trans job names (§3.1) — confirm against the game's own zh-TW name table before building. | — |
 | Q13 | Rebirth cost: none (recommended), Kafra Points, a fragment item (Midgard: 4 Ymir fragments + Randgris card), or zeny? Does Kafra Points survive rebirth? (Unverified in official RO.) | **Decided 2026-12-09: no cost. Instead, a rebirth story trial (a story battle, like the 2nd-job change quest) is required before the Valkyrie grants rebirth — trial details (stage, boss, difficulty) TBD. Kafra Points survive rebirth (kept, per the keep list).** |
-| Q14 | Later-wave trans skills (IDs 475–491: Shield Chain, Acid Demonstration, Gravitation Field, etc.): ship in Phase 2 or hold for Phase 2.x? | Recommended: ship, labelled as later-wave in the wiki. |
+| Q14 | Later-wave trans skills (IDs 475–491: Shield Chain, Acid Demonstration, Gravitation Field, etc.): ship in Phase 2 or hold for Phase 2.x? | **Decided 2026-12-09: ship in Phase 2, labelled as later-wave in the wiki.** |
 | Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | User decision — gates §5. |
 | Q16 | Does rebirth keep `stagesCleared` / `mvpsDefeated` (recommended: keep, so stages stay unlocked) or wipe them? | Recommended: keep. |
 | Q17 | **Version bump:** Phase 2 ships as v2.4, v3.0, or something else? (Footer still v2.3; `LOCAL_VERSION='second-jobs-1'`.) | User decision. |
