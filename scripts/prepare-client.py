@@ -215,8 +215,25 @@ patch_once('if(!o.ok)throw new Rt(o.status,i);return i}',
 source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/storage.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/rebirth.js').read_text('utf8')
+# Phase 2: Valkyrie NPC in Prontera Plaza, next to the expedition captain (Q6).
+patch_once('ce.addNpc("captain","npc_knight",d("Capitán de expediciones"),d("Hablar con el capitán"),141,378,0,()=>OV(a))',
+           'ce.addNpc("captain","npc_knight",d("Capitán de expediciones"),d("Hablar con el capitán"),141,378,0,()=>OV(a)),coffeeRebirth.enabled()&&ce.addNpc("valkyrie","npc_bishop",d("Valkyrie"),d("Hablar con la Valkyrie"),190,378,0,()=>coffeeRebirth.open(a,()=>void tc(a)))')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
            'function D0(){return coffeeWikiEntries()}')
+v3_ui_news_zh = """## myRagnarok 3.0 完整更新日誌 — 2026 年 12 月 9 日
+
+### 版本 3.0 — 轉生
+- [新增] **轉生系統：** 二轉職業達到 Base 99 / Job 50 並通過影子對決試煉後，可在普隆德拉廣場找女武神轉生為高等初心者，再即時選擇轉生職業。轉生後 HP +25%，Job 上限提升至 70（+20 技能點），技能欄位 5 → 6 格。
+- [新增] **13 個轉生職業：** 騎士領主、聖殿十字軍、超魔導師、智者、神射手、搞笑藝人、冷豔舞姬、神工匠、創造者、神官、武術宗師、十字刺客、神行太保（台灣原版名稱）。忍者／神槍手系無轉生形態（跟隨正史）。
+- [新增] **62 個轉生技能：** Episode 9 原版技能（355–407）加後期追加技能（475–491，Wiki 會標示為後期追加）。轉生技能特效沿用官方客戶端原版 .str / .wav（聖母之頌、碎擊、手推車終結、武器精煉、火煙爆裂、靈魂吐息、靈魂虹吸等），其餘為程序特效。
+- [新增] **第 4 階關卡 — 尼芙菲姆（Lv 61–70）：** 亡者國度，不死／影子主題，MVP 為亡靈君主。入場需要轉生職業、已通過葛拉斯海姆、GS ≥ 600。深淵湖（620）與葛拉斯海姆深層（640）今次未開放。
+- [新增] **第 4 階裝備、首領卡片與寵物蛋：** 尼芙菲姆掉落第 4 階裝備；首領與小首領掉落綠寶石（翡翠適用範圍擴充至第 4 階）。
+- [新增] **影子對決試煉：** 轉生前必先通過的單人試煉，在專用試煉關卡對戰自己職業的影子鏡像。
+- [新增] **Phase 2 功能選擇：** /config 新增「Phase 2」分頁，可開關 17 項功能（預設開 12 項）。
+- [注意] **高等初心者限制：** 未選擇轉生職業前，無法進入第 3 階、第 4 階關卡、無盡之塔與 MVP 競技場。
+
+"""
 v2_ui_news_zh = """## myRagnarok 2.3 完整更新日誌 — 2026 年 12 月 8 日
 
 ### 版本 2.3
@@ -273,6 +290,19 @@ v2_ui_news_zh = """## myRagnarok 2.3 完整更新日誌 — 2026 年 12 月 8 �
 - [調整] **移除 5 分鐘閒置踢出：** 在廣場閒置不再被踢出遊戲。
 - [修正] **Relic 中文名稱：** 中文介面統一使用「神話」。
 - [修正] **設定面板解鎖修正：** 修正跨來源驗證導致 /config 無法解鎖的問題。
+
+"""
+v3_ui_news_en = """## myRagnarok 3.0 Full Changelog — December 9, 2026
+
+### Version 3.0 — Transcendent
+- [New] **Rebirth system:** A 2nd-job character at Base 99 / Job 50 who clears the Shadow Duel trial can talk to the Valkyrie in Prontera Plaza to rebirth as a High Novice, then immediately pick a transcendent job. After rebirth: HP +25%, Job cap raised to 70 (+20 skill points), skill slots 5 → 6.
+- [New] **13 transcendent jobs:** Lord Knight, Paladin, High Wizard, Professor, Sniper, Clown, Gypsy, Whitesmith, Creator, High Priest, Champion, Assassin Cross, Stalker (Taiwan RO Online original names). The ninja / gunslinger lines have no transcendent form (following official RO).
+- [New] **62 transcendent skills:** The Episode 9 original skills (355–407) plus the later-added wave (475–491, labelled later-wave in the wiki). Skill effects use genuine .str / .wav converted from the official client where they exist (Assumptio, Meltdown, Cart Termination, Weapon Refine, Napalm Vulcan, Soul Change, Soul Burn, and more); the rest are procedural.
+- [New] **Tier 4 stage — Niflheim (Lv 61–70):** The land of the dead, undead / shadow themed, MVP Lord of Death. Entry needs a transcendent job, Glast Heim cleared, and GS ≥ 600. Abyss Lake (620) and Glast Heim Depths (640) are not open this time.
+- [New] **Tier 4 gear, boss cards, and pet eggs:** Niflheim drops tier 4 gear; bosses and mini-bosses drop emeralds (emerald eligibility extended to tier 4).
+- [New] **Shadow Duel trial:** A solo trial that must be cleared before rebirth — fight a shadow mirror of your own class in a dedicated trial stage.
+- [New] **Phase 2 function selection:** A new "Phase 2" tab in /config toggles 17 functions (12 on by default).
+- [Note] **High Novice limits:** Until a transcendent job is chosen, a High Novice cannot enter tier 3 / tier 4 stages, the Endless Tower, or the MVP arena.
 
 """
 v2_ui_news_en = """## myRagnarok 2.3 Full Changelog — December 8, 2026
@@ -333,9 +363,9 @@ v2_ui_news_en = """## myRagnarok 2.3 Full Changelog — December 8, 2026
 - [Fix] **Config unlock fix:** Fixed cross-origin verification that blocked /config unlock.
 
 """
-patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v2_ui_news_zh)
-patch_once('pV=`# 更新紀錄\n', 'pV=`# 更新紀錄\n\n' + v2_ui_news_zh)
-patch_once('hV=`# Changelog\n', 'hV=`# Changelog\n\n' + v2_ui_news_en)
+patch_once('const g3=`# Changelog\n', 'const g3=`# Changelog\n\n' + v3_ui_news_zh + v2_ui_news_zh)
+patch_once('pV=`# 更新紀錄\n', 'pV=`# 更新紀錄\n\n' + v3_ui_news_zh + v2_ui_news_zh)
+patch_once('hV=`# Changelog\n', 'hV=`# Changelog\n\n' + v3_ui_news_en + v2_ui_news_en)
 source+='\nexport const preservedRules={items:Ae,monsters:Xe,stages:pt,story:We,prices:hb,weaponPrice:Ml,drops:qi,cardDrops:dg,cardIds:Object.keys(Zt),petDrops:$n,qualities:Ue,gearCap:Fl(1)};export const preservationFunctions={refine:D_.toString(),refineOre:pb.toString(),dropRate:ry.toString(),quality:BE.toString(),affixes:Sh.toString()};\n'
 # Use the shipped character panel tree renderer for the game.
 shared=(ROOT/'reference/shared.js').read_text('utf8')
@@ -344,6 +374,18 @@ shared=(ROOT/'reference/shared.js').read_text('utf8')
 pierce_roll='a8(s.pierce?Math.round(s.pierce(n)):0,this.pierceChance(a,r))'
 assert shared.count(pierce_roll)==1
 shared=shared.replace(pierce_roll,'(s.coffeePierce?.()==null?'+pierce_roll+':s.coffeePierce()+a8(0,this.pierceChance(a,r)))')
+# Phase 2: Tier 4 weapon multiplier. Wb only lists tiers 1-3, so tier-4 gear
+# affixes would silently fall back to the tier-1 multiplier (m1() ?? Wb[0]).
+# w0(t) gives weaponMult 1.1**(t-1), so w0(4) = 1.331.
+assert shared.count('Wb=[w0(1),w0(2),w0(3)]')==1
+shared=shared.replace('Wb=[w0(1),w0(2),w0(3)]','Wb=[w0(1),w0(2),w0(3),w0(4)]')
+# Phase 2: Lord of Death card (custom id 300298, following 300297 Goblin
+# King). de() registers it in Df, which builds cardDrops (dg) and cardIds
+# (Zt); without this the engine has no such card and it can never drop.
+# X(.12) is +12% damage, matching admin/item-library.json.
+assert shared.count('de(300297,"goblin_king","shoes",3,[X(.1)]);')==1
+shared=shared.replace('de(300297,"goblin_king","shoes",3,[X(.1)]);',
+                      'de(300297,"goblin_king","shoes",3,[X(.1)]);de(300298,"lord_of_death","armor",4,[X(.12)]);')
 # ES module imports follow live bindings. Limit practice definitions to one synchronous combat/UI call.
 for old,new in [('const rt={},I1=', 'let rt={};const I1='),('dK={},Js={},JT=5','dK={};let Js={};const JT=5')]:
     assert shared.count(old)==1,old
@@ -375,7 +417,7 @@ for old,new in [
     ('deityTexts(e,a){return dM(e).map(o=>ga(o.text(a)))}','deityTexts(e,a){return dM(e).map(o=>ga(o.text(coffeeDeityRanks(e.id,a))))}')]:
     assert shared.count(old)==1,old
     shared=shared.replace(old,new)
-shared='import {completePromotionTrees,requiredTalentRank} from"./coffee-talents.mjs";\n'+shared+'\ncompletePromotionTrees(Js,sc,rt);\n'
+shared='import {completePromotionTrees,requiredTalentRank} from"./coffee-talents.mjs";\n'+shared+'\ncompletePromotionTrees(Js,sc,rt,dK);\n'
 shared='import {deityRanks as coffeeDeityRanks} from"./coffee-rewards.mjs";\n'+shared
 for signature,body in [
     ('function Rg(t){',"const libraryRule=coffeeGear[t];if(libraryRule?.name)return libraryRule.name;if(libraryRule?.template)t=libraryRule.template;"),
@@ -408,19 +450,29 @@ for old,new in [
      'Q({id:"orc_skeleton",name:"Orc Skeleton",level:42,hp:4600,speed:92,damage:44,exp:24,radius:18,undead:!0})'),
     ('Q({id:"osiris",name:"Osiris",level:1,hp:33e3,speed:86,damage:60,exp:550,radius:41,boss:"mvp",undead:!0,scale:1.5})',
      'Q({id:"osiris",name:"Osiris",level:50,hp:33e3,speed:86,damage:60,exp:2400,radius:41,boss:"mvp",undead:!0,scale:1.5,lootRolls:2})'),
+    ('Q({id:"osiris",name:"Osiris",level:50,hp:33e3,speed:86,damage:60,exp:2400,radius:41,boss:"mvp",undead:!0,scale:1.5,lootRolls:2})',
+     'Q({id:"osiris",name:"Osiris",level:50,hp:33e3,speed:86,damage:60,exp:2400,radius:41,boss:"mvp",undead:!0,scale:1.5,lootRolls:2});Q({id:"lord_of_death",name:"Lord of Death",level:70,hp:8e4,speed:96,damage:90,exp:5000,radius:42,boss:"mvp",undead:!0,scale:1.8});Q({id:"shadow_mirror",name:"Shadow Mirror",level:99,hp:1e5,speed:140,damage:85,exp:3000,radius:36,boss:"mvp",undead:!0,scale:2})'),
+    # Phase 2 job-name translations (zh-TW, Taiwan RO Online original names, Q12).
+    ('"Soul Linker":"悟靈士",',
+     '"Soul Linker":"悟靈士","Ninja Master":"忍者大師","Gunslinger Master":"神槍手大師","High Novice":"高等初心者","Lord Knight":"騎士領主",Paladin:"聖殿十字軍","High Wizard":"超魔導師",Professor:"智者",Sniper:"神射手",Clown:"搞笑藝人",Gypsy:"冷豔舞姬",Whitesmith:"神工匠",Creator:"創造者","High Priest":"神官",Champion:"武術宗師","Assassin Cross":"十字刺客",Stalker:"神行太保","Aura Blade":"氣刃斬",Parrying:"格擋",Concentration:"心神凝聚","Tension Relax":"放鬆",Frenzy:"狂怒之力","Spiral Pierce":"螺旋擊刺","Traumatic Blow":"重創打擊","Vital Strike":"要害打擊","Gloria Domini":"聖光十字","Martyr\'s Reckoning":"犧牲祈禱","Battle Chant":"戰鬥聖歌","Shield Chain":"盾牌連鎖","Soul Drain":"吸魂術","Stave Crasher":"法杖重擊","Mystical Amplification":"魔力增幅","Napalm Vulcan":"念力連擊",Ganbantein:"破魔之陣","Gravitation Field":"重力原野",Indulge:"放縱","Soul Exhale":"靈魂吐息","Soul Siphon":"靈魂虹吸","Mind Breaker":"心靈破壞",Foresight:"預見","Blinding Mist":"迷霧之牆","Fiber Lock":"蛛網束縛","Double Casting":"雙重施法","Falcon Eyes":"鷹眼","Falcon Assault":"獵鷹突擊","Focused Arrow Strike":"集中箭擊","Wind Walker":"風行者","Vulcan Arrow":"火神之箭","Sheltering Bliss":"庇護之樂","Marionette Control":"傀儡操控",Hermode:"赫爾默德之杖","Tarot Card of Fate":"命運塔羅牌","Shattering Strike":"碎擊","Create Coins":"製造金幣","Create Nuggets":"製造金塊","Cart Boost":"手推車加速","Upgrade Weapon":"武器精煉","Cart Termination":"手推車終結技","Maximum Power Thrust":"極限推進","Aid Condensed Potion":"濃縮藥水投擲","Full Protection":"完全保護","Acid Demonstration":"強酸火煙瓶",Assumptio:"聖母之祈福",Basilica:"聖域",Meditatio:"冥想術","Mana Recharge":"魔力回充","Raging Palm Strike":"怒雷掌","Glacier Fist":"冰川拳","Chain Crush Combo":"連環碎擊",Zen:"禪定","Advanced Katar Mastery":"高等拳刃精通","Enchant Deadly Poison":"致命塗毒","Soul Destroyer":"心靈震波","Meteor Assault":"黑暗瞬間","Create Deadly Poison":"製造劇毒",Stealth:"潛行","Counter Instinct":"反擊直覺",Preserve:"自由保護","Divest All":"全身剝除",'),
+    ('function FJ(t=1){return t>=2?Aw+1:Aw}',
+     'function FJ(t=1){return t>=3?Aw+2:t>=2?Aw+1:Aw}'),
     ('taekwon:[2301]', 'taekwon:[1801,2301]'),
     ('{from:0,to:90,pool:["poring","lunatic","fabre"],perSecond:1.2,maxAlive:40},{from:90,to:180,pool:["poring","lunatic","drops","picky","roda_frog"],perSecond:2,maxAlive:70}',
      '{from:0,to:90,pool:["poring","lunatic","fabre","pupa"],perSecond:1.2,maxAlive:40},{from:90,to:180,pool:["poring","lunatic","drops","picky","roda_frog","peco_egg","chonchon"],perSecond:2,maxAlive:70}'),
     ('id:"soul_linker",base:"taekwon",name:"Soul Linker",desc:"Conjuros de espíritu y protecciones Ka.",hp:220,speed:160,armor:0,start:"tornado_kick",castAction:"cast",tier:"extended",scaling:"magic",rank:2}]',
-     'id:"soul_linker",base:"taekwon",name:"Soul Linker",desc:"Conjuros de espíritu y protecciones Ka.",hp:220,speed:160,armor:0,start:"tornado_kick",castAction:"cast",tier:"extended",scaling:"magic",rank:2},{id:"ninja_master",base:"ninja",name:"Ninja Master",desc:"Maestría Kagerou/Oboro de rango 2: 6 skills shinobi exclusivas, Torre Infinita y 5 ranuras de skill.",hp:235,speed:165,armor:0,start:"shuriken",castAction:"attack",tier:"extended",scaling:"ranged",rank:2},{id:"gunslinger_master",base:"gunslinger",name:"Gunslinger Master",desc:"Maestría Rebellion de rango 2: 6 skills de artillería exclusivas, Torre Infinita y 5 ranuras de skill.",hp:245,speed:155,armor:0,start:"triple_action",castAction:"attack",tier:"extended",scaling:"ranged",rank:2}]'),
+     'id:"soul_linker",base:"taekwon",name:"Soul Linker",desc:"Conjuros de espíritu y protecciones Ka.",hp:220,speed:160,armor:0,start:"tornado_kick",castAction:"cast",tier:"extended",scaling:"magic",rank:2},{id:"ninja_master",base:"ninja",name:"Ninja Master",desc:"Maestría Kagerou/Oboro de rango 2: 6 skills shinobi exclusivas, Torre Infinita y 5 ranuras de skill.",hp:235,speed:165,armor:0,start:"shuriken",castAction:"attack",tier:"extended",scaling:"ranged",rank:2},{id:"gunslinger_master",base:"gunslinger",name:"Gunslinger Master",desc:"Maestría Rebellion de rango 2: 6 skills de artillería exclusivas, Torre Infinita y 5 ranuras de skill.",hp:245,speed:155,armor:0,start:"triple_action",castAction:"attack",tier:"extended",scaling:"ranged",rank:2},{id:"high_novice",name:"High Novice",desc:"Novicio renacido: vuelve a empezar desde el nivel 1 para trascender.",hp:100,speed:150,armor:0,start:"bash",castAction:"attack2",tier:"first",scaling:"melee",rank:1},{id:"lord_knight",base:"knight",name:"Lord Knight",desc:"Caballero trascendido: aura, frenesí y lanzas en espiral.",hp:450,speed:150,armor:1,start:"spiral_pierce",castAction:"attack2",tier:"first",scaling:"melee",rank:3,mount:"peco"},{id:"paladin",base:"crusader",name:"Paladin",desc:"Cruzado trascendido: luz sagrada, sacrificio y escudo encadenado.",hp:475,speed:150,armor:1,start:"shield_chain",castAction:"attack2",tier:"first",scaling:"melee",rank:3,mount:"peco"},{id:"high_wizard",base:"wizard",name:"High Wizard",desc:"Mago trascendido: drenaje de almas, amplificación y campos de gravedad.",hp:256,speed:145,armor:0,start:"napalm_vulcan",castAction:"cast",tier:"first",scaling:"magic",rank:3},{id:"professor",base:"sage",name:"Professor",desc:"Sabio trascendido: almas, niebla y doble conjuro.",hp:300,speed:145,armor:0,start:"soul_siphon",castAction:"cast",tier:"first",scaling:"magic",rank:3},{id:"sniper",base:"hunter",name:"Sniper",desc:"Cazador trascendido: ojo de halcón y flechas certeras.",hp:288,speed:165,armor:0,start:"focused_arrow_strike",castAction:"attack",tier:"first",scaling:"ranged",rank:3},{id:"clown",base:"bard",name:"Clown",desc:"Bardo trascendido: flechas volcánicas y cartas del destino.",hp:275,speed:165,armor:0,start:"vulcan_arrow",castAction:"attack",tier:"first",scaling:"ranged",rank:3},{id:"gypsy",base:"bard",name:"Gypsy",desc:"Bailarina trascendida: flechas volcánicas y cartas del destino.",hp:275,speed:165,armor:0,start:"vulcan_arrow",castAction:"attack",tier:"first",scaling:"ranged",rank:3},{id:"whitesmith",base:"blacksmith",name:"Whitesmith",desc:"Herrero trascendido: fundición, carros y terminación.",hp:463,speed:145,armor:1,start:"cart_termination",castAction:"attack",tier:"first",scaling:"melee",rank:3},{id:"creator",base:"alchemist",name:"Creator",desc:"Alquimista trascendido: protección total y ácido.",hp:463,speed:145,armor:1,start:"acid_demonstration",castAction:"attack",tier:"first",scaling:"melee",rank:3},{id:"high_priest",base:"priest",name:"High Priest",desc:"Sacerdote trascendido: asumptio, basílica y meditación.",hp:338,speed:150,armor:1,start:"assumptio",castAction:"cast",tier:"first",scaling:"magic",rank:3},{id:"champion",base:"monk",name:"Champion",desc:"Monje trascendido: palmas, puños de hielo y combos.",hp:375,speed:150,armor:1,start:"raging_palm_strike",castAction:"attack",tier:"first",scaling:"melee",rank:3},{id:"assassin_cross",base:"assassin",name:"Assassin Cross",desc:"Asesino trascendido: venenos, destructor de almas y meteoros.",hp:313,speed:175,armor:0,start:"soul_destroyer",castAction:"attack",tier:"first",scaling:"melee",rank:3},{id:"stalker",base:"rogue",name:"Stalker",desc:"Pícaro trascendido: sigilo, contraataque y despojo total.",hp:256,speed:175,armor:0,start:"divest_all",castAction:"attack",tier:"first",scaling:"melee",rank:3}]'),
     ('goblin_camp:{map:"gef_fild09_sur",bgm:"geffen",start:[200,186],waves:_O,runLength:540,jobCap:20,jobExp:3,bosses:[{t:180,id:"goblin_leader"},{t:390,id:"goblin_king"}],',
      'goblin_camp:{map:"gef_fild09_sur",bgm:"geffen",start:[200,186],waves:_O,runLength:540,jobCap:20,jobExp:3,bosses:[{t:180,id:"goblin_leader"},{t:285,id:"goblin_steamrider"},{t:390,id:"goblin_king"}],')]:
     assert shared.count(old)==1,old
     shared=shared.replace(old,new)
 pyramid_script='pyramid:{map:"payon_cave",bgm:"payon_cave",waves:[{from:0,to:120,pool:["zombie","skeleton","skel_archer"],perSecond:1.6,maxAlive:60},{from:120,to:270,pool:["skel_soldier","orc_skeleton","munak","whisper"],perSecond:2.8,maxAlive:120},{from:270,to:420,pool:["orc_skeleton","pirate_skel","bon_gun","horong"],perSecond:4.2,maxAlive:200},{from:420,to:540,pool:["orc_skeleton","skel_archer","pirate_skel","sohee","nine_tail"],perSecond:5.8,maxAlive:300}],runLength:540,jobCap:50,jobExp:3,mood:"cave",bosses:[{t:150,id:"ghostring"},{t:270,id:"wanderer"},{t:390,id:"deviling"},{t:540,id:"osiris"}],ramp:{hp:.104,damage:.3,gems:.25,full:450,early:{hp:.24,until:60}},climb:2.059,hpClimb:2.091,mobHp:.791,mobAtk:.857,mobDmg:.75,gemExp:.42,mobCurve:{like:"payon_cave",mult:2.1},bossHp:{ghostring:1200000,wanderer:1800000,deviling:2400000,osiris:8000000}},'
 glast_heim_script='glast_heim:{map:"geffen_field",bgm:"geffen",waves:[{from:0,to:150,pool:["orc_skeleton","skel_archer","whisper"],perSecond:2.0,maxAlive:80},{from:150,to:330,pool:["orc_skeleton","pirate_skel","sohee","nine_tail"],perSecond:3.5,maxAlive:150},{from:330,to:480,pool:["orc_skeleton","pirate_skel","kobold","kobold_3"],perSecond:5.0,maxAlive:240},{from:480,to:600,pool:["orc_skeleton","kobold_3","sohee","nine_tail","wanderer"],perSecond:6.4,maxAlive:320}],runLength:600,jobCap:50,jobExp:3.5,mood:"gloom",bosses:[{t:150,id:"ghostring"},{t:330,id:"orc_hero"},{t:600,id:"baphomet"}],ramp:{hp:.11,damage:.32,gems:.25,full:500,early:{hp:.24,until:60}},climb:2.1,hpClimb:2.12,mobHp:.85,mobAtk:.9,mobDmg:.8,gemExp:.45,mobCurve:{like:"payon_cave",mult:2.65},bossHp:{ghostring:1800000,orc_hero:4200000,baphomet:12500000}},'
+# Phase 2: Tier 4 Niflheim (Lv 61-70, GS 600, MVP Lord of Death) + Shadow Duel trial.
+niflheim_script='niflheim:{map:"geffen_field",bgm:"geffen",waves:[{from:0,to:150,pool:["zombie","skeleton","skel_archer"],perSecond:2.2,maxAlive:80},{from:150,to:330,pool:["skeleton","skel_soldier","munak","whisper"],perSecond:3.8,maxAlive:150},{from:330,to:480,pool:["skel_soldier","orc_skeleton","pirate_skel","sohee"],perSecond:5.2,maxAlive:240},{from:480,to:660,pool:["orc_skeleton","pirate_skel","bon_gun","horong","whisper"],perSecond:6.8,maxAlive:340}],runLength:660,jobCap:70,jobExp:4,mood:"gloom",bosses:[{t:150,id:"ghostring"},{t:330,id:"wanderer"},{t:480,id:"deviling"},{t:660,id:"lord_of_death"}],ramp:{hp:.12,damage:.35,gems:.25,full:550,early:{hp:.24,until:60}},climb:2.15,hpClimb:2.18,mobHp:.9,mobAtk:.95,mobDmg:.85,gemExp:.5,mobCurve:{like:"payon_cave",mult:3.2},bossHp:{ghostring:2500000,wanderer:5000000,deviling:7000000,lord_of_death:20000000}},'
+shadow_duel_script='shadow_duel:{map:"prt_throne",bgm:"prontera",waves:[{from:0,to:60,pool:["whisper","munak"],perSecond:1.5,maxAlive:30},{from:60,to:120,pool:["whisper","wanderer","munak"],perSecond:2.2,maxAlive:50}],runLength:180,jobCap:50,jobExp:2,mood:"gloom",bosses:[{t:120,id:"shadow_mirror"}],ramp:{hp:.12,damage:.35,gems:.25,full:550,early:{hp:.24,until:60}},climb:2.1,hpClimb:2.12,mobHp:1.1,mobAtk:1.1,mobDmg:1,bossHp:{shadow_mirror:6000000}},'
 assert shared.count('prt_castle:{map:"prt_throne"')==1
-shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+glast_heim_script+'prt_castle:{map:"prt_throne"')
+shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+glast_heim_script+niflheim_script+shadow_duel_script+'prt_castle:{map:"prt_throne"')
 shared=shared.replace('Coffee 1.0','myRagnarok')
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
@@ -568,17 +620,17 @@ patch_once('spawnEnemy(e,t,s=!0,n,o=!1){','spawnEnemy(e,t,s=!0,n,o=!1){if(coffee
 # Keep the existing save key and egg identifier. Only the pet uses Ms008's
 # composed eight-direction avatar, leaving the castle NPC unchanged.
 patch_once('const $n=Object.fromEntries(Fo.map',
-           'Ft("npc_princess",99008,void 0,[eg(3),ar(.01)],void 0,{secret:true,scale:.68,sprite:"pet_ms008",label:"Ms008"});Ft("osiris",99009,void 0,[wh(.04),Hv(.04)],void 0,{secret:true,scale:.75,label:"Osiris"});Ft("baphomet",99010,void 0,[wh(.06),SE(.05),ar(.03)],void 0,{secret:true,scale:.75,label:"Baphomet"});const $n=Object.fromEntries(Fo.map')
+           'Ft("npc_princess",99008,void 0,[eg(3),ar(.01)],void 0,{secret:true,scale:.68,sprite:"pet_ms008",label:"Ms008"});Ft("osiris",99009,void 0,[wh(.04),Hv(.04)],void 0,{secret:true,scale:.75,label:"Osiris"});Ft("baphomet",99010,void 0,[wh(.06),SE(.05),ar(.03)],void 0,{secret:true,scale:.75,label:"Baphomet"});Ft("lord_of_death",99011,void 0,[wh(.08),SE(.05),ar(.04)],void 0,{secret:true,scale:.75,label:"Lord of Death"});Ft("horong",9047,10041,[wh(.03),SE(.03)]);const $n=Object.fromEntries(Fo.map')
 patch_once('function Wo(a){','function Wo(a){if($n[a]?.sprite)return $n[a].sprite;if(coffeePetEdits[a]?.monster)return Xe[coffeePetEdits[a].monster]?.sprite??coffeePetEdits[a].monster;')
 patch_once('function Aa(a){','function Aa(a){if(coffeePetEdits[a]?.name)return coffeePetEdits[a].name;if($n[a]?.label)return d($n[a].label);')
 patch_once('return a.pet&&mg(a.pet)?a.pet:null','return a.pet&&!coffeePetEdits[a.pet]?.disabled&&mg(a.pet)?a.pet:null')
 patch_once('return Fo.filter(e=>!e.secret||!!a.pets[e.id])','return Fo.filter(e=>(!coffeePetEdits[e.id]?.disabled||!!a.pets[e.id])&&(!e.secret||!!a.pets[e.id]))')
 patch_once('const h=$n[e.def.id];h&&','const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&')
-# Allow secret pets (dark_snake_lord and Ms008 / npc_princess) to hatch and drop in gameplay.
+# Allow secret pets (dark_snake_lord, Lord of Death, and Ms008 / npc_princess) to hatch and drop in gameplay.
 patch_once('B5=Object.fromEntries(Fo.filter(a=>!a.from&&!a.secret).map(a=>[a.egg,a.id]))',
            'B5=Object.fromEntries(Fo.filter(a=>!a.from).map(a=>[a.egg,a.id]))')
 patch_once('const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&!h.from&&!h.secret&&!l&&!this.noEgg.has(h.id)&&ge()<un(!!e.def.boss)*c&&(this.noEgg.add(h.id),this.dropPickup("egg",e.x+14,e.y+4,0,h.egg,Gn));',
-           'const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&!h.from&&(!h.secret||h.id==="dark_snake_lord")&&!l&&!this.noEgg.has(h.id)&&ge()<un(!!e.def.boss)*c&&(this.noEgg.add(h.id),this.dropPickup("egg",e.x+14,e.y+4,0,h.egg,Gn));if(e.def.boss==="mvp"&&$n.npc_princess&&!coffeePetEdits.npc_princess?.disabled&&!l&&!this.noEgg.has("npc_princess")&&!Ln().pets.npc_princess&&ge()<.005*c){this.noEgg.add("npc_princess");this.dropPickup("egg",e.x-14,e.y+4,0,$n.npc_princess.egg,Gn)}')
+           'const h=$n[e.def.id];h&&!coffeePetEdits[h.id]?.disabled&&!h.from&&(!h.secret||h.id==="dark_snake_lord"||h.id==="lord_of_death")&&!l&&!this.noEgg.has(h.id)&&ge()<un(!!e.def.boss)*c&&(this.noEgg.add(h.id),this.dropPickup("egg",e.x+14,e.y+4,0,h.egg,Gn));if(e.def.boss==="mvp"&&$n.npc_princess&&!coffeePetEdits.npc_princess?.disabled&&!l&&!this.noEgg.has("npc_princess")&&!Ln().pets.npc_princess&&ge()<.005*c){this.noEgg.add("npc_princess");this.dropPickup("egg",e.x-14,e.y+4,0,$n.npc_princess.egg,Gn)}')
 # Unlock the stylist dyes on Endless Tower floor milestones (F15/30/50/75/100) and clear placeholder tooltips.
 patch_once('const Dg=[{name:"Blood Savage",towerFloor:50}];',
            'const Dg=[{name:"Bronze Sentry",towerFloor:15},{name:"Black Guard",towerFloor:30},{name:"Blood Savage",towerFloor:50},{name:"Shadow",towerFloor:75},{name:"Royal Gold",towerFloor:100}];')
@@ -589,6 +641,27 @@ patch_once('function _1(a){const e=Dg.find(t=>a>=t.towerFloor&&!sC().includes(t.
 # Wire Morroc Pyramids (GS 380) and Glast Heim Sanctum (GS 460) stage entries in We.
 patch_once('{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,monsters:["zombie","orc_skeleton"],minis:[{id:"ghostring"},{id:"deviling"}],mvp:{id:"osiris"},gsMin:1200}',
            '{id:"pyramid",name:"Pirámides de Morroc",place:"Desierto de Morroc",levels:"41–50",tier:3,gsMin:380,...sn("pyramid")},{id:"glast_heim",name:"Glast Heim Sanctum",place:"Glast Heim",levels:"51–60",tier:3,gsMin:460,...sn("glast_heim")}')
+# Phase 2: Niflheim Tier 4 stage entry (appended at the end of We; prev pins its
+# MVP gate to Glast Heim so Louyang's gate is untouched).
+patch_once('{id:"louyang",name:"Festival de los Faroles",place:"Louyang",levels:"26–30",tier:2,gsMin:0,...sn("louyang")}',
+           '{id:"louyang",name:"Festival de los Faroles",place:"Louyang",levels:"26–30",tier:2,gsMin:0,...sn("louyang")},{id:"niflheim",name:"Niflheim",place:"Tierra de los muertos",levels:"61–70",tier:4,gsMin:600,transOnly:!0,prev:"glast_heim",...sn("niflheim")}')
+# Phase 2 stage gates: transOnly stages need a rank-3 job; High Novice (Q4) is
+# barred from tier 3+ stages until the transcendent job is chosen.
+patch_once('function Ym(a,e,t=hl(a)){const s=We[e],n=a.mvpsDefeated??[];let o=e-1;for(;o>=0&&We[o].season;)o--;const i=s.season||o<0?null:We[o],r=!i||Xm(n,i.mvp.id),l=t>=s.gsMin,c=!s.jobLvMin||a.jobLevel>=s.jobLvMin||(s.id==="prt_castle"&&_e(a.job).rank===2),u=!s.story||(a.stagesCleared??[]).includes(s.story),h=!!s.storyOnly&&(!!localSecondJobId(a)||(a.stagesCleared??[]).includes(s.id));return{needMvp:i,mvpOk:r,gsOk:l,jobOk:c,unlocked:r&&l&&c,cleared:Xm(n,s.mvp.id),storyOk:u,closed:h}}',
+           'function Ym(a,e,t=hl(a)){const s=We[e],n=a.mvpsDefeated??[];let o=s.prev?We.findIndex(x=>x.id===s.prev):e-1;for(;o>=0&&We[o].season;)o--;const i=s.season||o<0?null:We[o],r=!i||Xm(n,i.mvp.id),l=t>=s.gsMin,c=!s.jobLvMin||a.jobLevel>=s.jobLvMin||(s.id==="prt_castle"&&_e(a.job).rank===2),u=!s.story||(a.stagesCleared??[]).includes(s.story),h=!!s.storyOnly&&(!!localSecondJobId(a)||(a.stagesCleared??[]).includes(s.id)),w=!s.transOnly||(_e(a.job).rank??1)===3,y=a.job!=="high_novice"||(s.tier??1)<3;return{needMvp:i,mvpOk:r,gsOk:l,jobOk:c,transOk:w,noviceOk:y,unlocked:r&&l&&c&&w&&y,cleared:Xm(n,s.mvp.id),storyOk:u,closed:h}}')
+patch_once('p.story?M(b.storyOk,d("Supera la historia")):""].filter(Boolean),',
+           'p.story?M(b.storyOk,d("Supera la historia")):"",p.transOnly?M(b.transOk,d("Se necesita un trabajo transcendido","Requires a transcendent job","需要轉生職業","É preciso um trabalho transcendente","転生職が必要です")):"",!b.noviceOk?M(!1,d("El Novicio Superior no puede entrar","High Novice cannot enter","高等初心者無法進入","O Noviço Superior não pode entrar","ハイ・ノービスは入れません")):""].filter(Boolean),')
+# Phase 2 (Q4): High Novice tower panel message. The panel already disables
+# the start button when the merged (server-verified) character has no
+# promotion, but its message tells a High Novice to clear the Prontera
+# Castle story — already done. Point them at the Valkyrie instead.
+patch_once('A=Pu(j)?D<=0?d("La torre está cerrada para ti. Supera el MVP de {stage} con este personaje para abrir sus 10 primeros pisos.",{stage:Ps[0].name}):"":d("La torre solo abre sus puertas a quien ha ascendido a 2nd job. Supera la historia del Castillo de Prontera con este personaje y vuelve a hablar conmigo.")',
+           'A=j.job==="high_novice"?d("Eres un High Novice: elige tu trabajo transcendente con la Valkyrie para volver a entrar en la torre.","You are a High Novice: choose your transcendent job from the Valkyrie to enter the tower again.","你是高等初心者：請先向瓦爾基里選擇轉生職業，才能再次進入無盡之塔。","Você é um High Novice: escolha seu trabalho transcendente com a Valkyrie para entrar na torre novamente.","あなたはハイ・ノービスです：ヴァルキリーから転生職を選んでから、再び塔に入ってください。"):Pu(j)?D<=0?d("La torre está cerrada para ti. Supera el MVP de {stage} con este personaje para abrir sus 10 primeros pisos.",{stage:Ps[0].name}):"":d("La torre solo abre sus puertas a quien ha ascendido a 2nd job. Supera la historia del Castillo de Prontera con este personaje y vuelve a hablar conmigo.")')
+# Phase 2 (Q4): High Novice arena entry. The Ms008 challenge (Ou stage) has
+# no client gate at all — the server run gate would reject it with an
+# error. Show the Valkyrie dialog instead, never an error popup.
+patch_once('function HV(a){const e=st(a);if(e){if(ce!=null&&ce.inParty())return U1(e,Ou);K1(e,Ou)}}',
+           'function HV(a){const e=st(a);if(e){if(e.job==="high_novice")return void qe(d("Desafío de Ms008"),d("Eres un High Novice: elige tu trabajo transcendente con la Valkyrie para entrar en la arena.","You are a High Novice: choose your transcendent job from the Valkyrie to enter the arena.","你是高等初心者：請先向瓦爾基里選擇轉生職業，才能進入頭目競技場。","Você é um High Novice: escolha seu trabalho transcendente com a Valkyrie para entrar na arena.","あなたはハイ・ノービスです：ヴァルキリーから転生職を選んでから、アリーナに入ってください。"),[{label:d("Cerrar")},{label:d("Elegir trabajo transcendente","Choose transcendent job","選擇轉生職業","Escolher trabalho transcendente","転生職を選ぶ"),primary:!0,run:()=>coffeeRebirth.open(a,()=>void tc(a))}]);if(ce!=null&&ce.inParty())return U1(e,Ou);K1(e,Ou)}}')
 # Refresh account save rev immediately after a completed player trade.
 patch_once('case"tradeDone":case"tradeEnd":case"tradeChat":this.on.trade(s);break;',
            'case"tradeDone":if(typeof fl==="function")fl();case"tradeEnd":case"tradeChat":this.on.trade(s);break;')
@@ -598,7 +671,7 @@ patch_once('function eW(a){const e=new Set,t=new Set,s=(n,o)=>{','function eW(a)
 patch_once('rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")',
            'rn("profanityFilter","Filtro de palabras","Tapa palabrotas e insultos en el chat; lo más grave se tapa siempre")+`<label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"顯示公告走馬燈":"Show announcement marquee"}</b><small>${Be.lang==="zh-TW"?"底部半透明公告列（15 秒後自動消失，關閉後可在此重新開啟）":"Bottom translucent announcement banner (auto-hides after 15 s; re-enable anytime)"}</small></span><input type="checkbox" id="opt-marquee-toggle"${window.coffeeMarqueeHidden&&window.coffeeMarqueeHidden()?"":" checked"} onchange="window.coffeeSetMarqueeHidden&&window.coffeeSetMarqueeHidden(!this.checked)"></label><label class="opt-row opt-toggle"><span><b>${Be.lang==="zh-TW"?"掉落光柱":"Loot drop beams"}</b><small>${Be.lang==="zh-TW"?"史詩以上裝備、卡片、寵物蛋與寶箱顯示光柱特效":"Show light beams for Epic+ gear, cards, pet eggs, and chests"}</small></span><input type="checkbox" id="opt-loot-beams-toggle"${window.coffeeLootBeamsEnabled&&!window.coffeeLootBeamsEnabled()?"":" checked"} onchange="window.coffeeSetLootBeamsEnabled&&window.coffeeSetLootBeamsEnabled(this.checked)"></label>`')
 patch_once('mn("sp-version").textContent=`v\u2060\u200b\u200b\u200c\u200b\u200b\u200c\u200b\u200b\u200b\u200c\u200b\u200b\u200c\u200c\u200c\u200c\u200c\u200b\u200c\u200b\u200c\u200b\u200c\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u2060${Z$.date.slice(0,10).replaceAll("-",".")} · ${Z$.commit}`',
-           'mn("sp-version").textContent=`myRagnarok v2.3 · ${Z$.commit}`')
+           'mn("sp-version").textContent=`myRagnarok v3.0 · ${Z$.commit}`')
 # Seeded deterministic ground drops + pickup-gating (gear, cards, eggs, Tab 7 kill overrides).
 patch_once('return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}',
            'return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null,dropEconomy:u.dropEconomy??null,dropOverrides:u.dropOverrides??null}')
@@ -635,7 +708,7 @@ html=(ROOT/'reference/index.html').read_text('utf8')
 html=re.sub(r'<link[^>]*href="https://fonts\.[^"]*"[^>]*>','',html)
 html=html.replace('<title>','<meta name="local-build" content="7e733d390"><title>')
 html=html.replace('</head>','<style>#coffee-bulletin{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));height:26px;display:flex;align-items:center;overflow:hidden;pointer-events:none;background:rgba(23,38,54,.72);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:white;font:15px/26px system-ui;z-index:2147483000;padding-right:env(safe-area-inset-right,0px)}#coffee-bulletin[hidden]{display:none!important}#coffee-bulletin .cb-track{flex:1 1 auto;min-width:0;overflow:hidden;pointer-events:none}#coffee-bulletin .cb-track span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}#coffee-bulletin-close{flex:0 0 auto;pointer-events:auto;width:32px;height:26px;border:none;border-left:1px solid rgba(255,255,255,.18);background:rgba(15,23,42,.6);color:#e2e8f0;font:700 13px/1 system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}#coffee-bulletin-close:hover,#coffee-bulletin-close:focus-visible{background:#334155;color:#fff;outline:none}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin .cb-track span{animation:none;padding-left:1em}}.loot-labels{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}.loot-lbl{position:absolute;left:0;top:0;padding:1px 6px;border-radius:3px;background:rgba(12,16,24,.76);border:1px solid rgba(255,255,255,.3);font:600 11px/1.35 system-ui,-apple-system,sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 1px 4px rgba(0,0,0,.45);will-change:transform}</style></head>')
-html=html.replace('</head>','<link rel="stylesheet" href="./training.css"><link rel="stylesheet" href="./in-game-admin.css"><link rel="stylesheet" href="./storage.css"></head>')
+html=html.replace('</head>','<link rel="stylesheet" href="./training.css"><link rel="stylesheet" href="./in-game-admin.css"><link rel="stylesheet" href="./storage.css"><link rel="stylesheet" href="./rebirth.css"></head>')
 html=html.replace('</body>','<aside id="coffee-bulletin" aria-live="polite" hidden><div class="cb-track"><span></span></div><button type="button" id="coffee-bulletin-close" aria-label="關閉公告走馬燈" title="關閉公告">✕</button></aside><script src="./in-game-admin.js" defer></script></body>')
 write_if_changed(client/'index.html',html)
 write_if_changed(client/'status.json','{"state":"ok"}')

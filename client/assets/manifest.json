@@ -252,7 +252,9 @@
     "t3_caster": "sprites/t3_caster.json",
     "petite_acc": "sprites/petite_acc.json",
     "petite_pet": "sprites/petite_pet.json",
-    "goblin_leader_pet": "sprites/goblin_leader_pet.json"
+    "goblin_leader_pet": "sprites/goblin_leader_pet.json",
+    "lord_of_death": "sprites/lord_of_death.json",
+    "shadow_mirror": "sprites/shadow_mirror.json"
   },
   "icons": {
     "job_knight": "icons/job_knight.png",
@@ -2186,7 +2188,28 @@
     "sl_estin_estun": "sounds/sl_estin_estun.wav",
     "sl_kaahi": "sounds/sl_kaahi.wav",
     "wizard_fire_pillar_a": "sounds/wizard_fire_pillar_a.wav",
-    "wizard_fire_pillar_b": "sounds/wizard_fire_pillar_b.wav"
+    "wizard_fire_pillar_b": "sounds/wizard_fire_pillar_b.wav",
+    "cru_gospel": "sounds/cru_gospel.wav",
+    "mon_palmstrike": "sounds/mon_palmstrike.wav",
+    "bard_moonlit": "sounds/bard_moonlit.wav",
+    "wizard_magicpower": "sounds/wizard_magicpower.wav",
+    "wizard_magiccrasher": "sounds/wizard_magiccrasher.wav",
+    "mon_tigerfist": "sounds/mon_tigerfist.wav",
+    "assassin_meteorassault": "sounds/assassin_meteorassault.wav",
+    "knight_berserk": "sounds/knight_berserk.wav",
+    "knight_jointbeat": "sounds/knight_jointbeat.wav",
+    "hunter_sharpshooting": "sounds/hunter_sharpshooting.wav",
+    "sage_soulchange": "sounds/sage_soulchange.wav",
+    "priest_assumptio": "sounds/priest_assumptio.wav",
+    "knight_aurablade": "sounds/knight_aurablade.wav",
+    "hunter_windwalk": "sounds/hunter_windwalk.wav",
+    "cru_pressure": "sounds/cru_pressure.wav",
+    "knight_headcrush": "sounds/knight_headcrush.wav",
+    "bard_hermode": "sounds/bard_hermode.wav",
+    "black_maximize_power_sword_bic": "sounds/black_maximize_power_sword_bic.wav",
+    "black_overthrust": "sounds/black_overthrust.wav",
+    "assasin_venomdust": "sounds/assasin_venomdust.wav",
+    "assasin_cloaking": "sounds/assasin_cloaking.wav"
   },
   "bgm": {
     "field": "bgm/field.mp3",
@@ -3147,7 +3170,7 @@
       },
       {
         "id": 21,
-        "name": "Carmes\u00ed",
+        "name": "Carmesí",
         "creation": true,
         "rgb": [
           162,
@@ -12524,6 +12547,62 @@
         "Requirement:",
         "Base Level 20"
       ]
+    },
+    "2421": {
+      "name": "Valkyrian Shoes",
+      "slots": 1,
+      "icon": "items/2421.png",
+      "description": [
+        "A pair of shoes worn by the Valkyries, Odin's battle maidens.",
+        "_______________________",
+        "Cannot be destroyed in battle",
+        "_______________________",
+        "Mage, Archer and Acolyte classes:",
+        "MaxHP +5 per Base Level",
+        "_______________________",
+        "Swordman, Merchant and Thief classes:",
+        "MaxSP +2 per Job Level",
+        "_______________________",
+        "When equipped with Valkyrie Helm, Valkyrie Armor and Valkyrie Manteau:",
+        "All Basic Stats +1",
+        "_______________________",
+        "Type: Shoes",
+        "Defense: 4",
+        "Weight: 50",
+        "Armor Level: 1",
+        "_______________________",
+        "Requirement:",
+        "All Transcendent classes except Novice"
+      ],
+      "art": "items/2421_art.png"
+    },
+    "2524": {
+      "name": "Valkyrian Manteau",
+      "slots": 1,
+      "icon": "items/2524.png",
+      "description": [
+        "A manteau that is worn by the Valkyries, Odin's battle maidens.",
+        "_______________________",
+        "Cannot be destroyed in battle",
+        "_______________________",
+        "Mage, Archer and Acolyte classes:",
+        "Perfect Dodge +5",
+        "_______________________",
+        "Swordman, Merchant and Thief classes:",
+        "Reflect 5% of all Physical Melee Damage",
+        "_______________________",
+        "When equipped with Valkyrie Helm, Valkyrie Armor and Valkyrie Shoes:",
+        "All Basic Stats +1",
+        "_______________________",
+        "Type: Garment",
+        "Defense: 3",
+        "Weight: 50",
+        "Armor Level: 1",
+        "_______________________",
+        "Requirement:",
+        "All Transcendent classes except Novice"
+      ],
+      "art": "items/2524_art.png"
     }
   },
   "cards": {
@@ -13929,6 +14008,19 @@
         "_______________________",
         "Type: Card",
         "Compound on: Shoes",
+        "Weight: 1"
+      ]
+    },
+    "300298": {
+      "name": "Lord of Death Card",
+      "image": "cards/300298.png",
+      "description": [
+        "ATK +12%",
+        "_______________________",
+        "Increases Physical Damage against Undead race by 30%.",
+        "_______________________",
+        "Type: Card",
+        "Compound on: Armor",
         "Weight: 1"
       ]
     }
@@ -17043,14 +17135,14 @@
     "dual": {
       "assassin": {
         "m": {
-          "\ub2e8\uac80_\ub2e8\uac80": "parts/equip/wpn_assassin_m_dagger_dagger.json",
-          "\ub2e8\uac80_\uac80": "parts/equip/wpn_assassin_m_dagger_sword.json",
-          "\uac80_\uac80": "parts/equip/wpn_assassin_m_sword_sword.json"
+          "단검_단검": "parts/equip/wpn_assassin_m_dagger_dagger.json",
+          "단검_검": "parts/equip/wpn_assassin_m_dagger_sword.json",
+          "검_검": "parts/equip/wpn_assassin_m_sword_sword.json"
         },
         "f": {
-          "\ub2e8\uac80_\ub2e8\uac80": "parts/equip/wpn_assassin_f_dagger_dagger.json",
-          "\ub2e8\uac80_\uac80": "parts/equip/wpn_assassin_f_dagger_sword.json",
-          "\uac80_\uac80": "parts/equip/wpn_assassin_f_sword_sword.json"
+          "단검_단검": "parts/equip/wpn_assassin_f_dagger_dagger.json",
+          "단검_검": "parts/equip/wpn_assassin_f_dagger_sword.json",
+          "검_검": "parts/equip/wpn_assassin_f_sword_sword.json"
         }
       }
     }
@@ -17144,7 +17236,13 @@
     "str_solar_burst": "str/str_solar_burst/str.json",
     "str_fullmoon_kick": "str/str_fullmoon_kick/str.json",
     "str_newmoon_kick": "str/str_newmoon_kick/str.json",
-    "str_falling_star": "str/str_falling_star/str.json"
+    "str_falling_star": "str/str_falling_star/str.json",
+    "str_asum": "str/str_asum/str.json",
+    "str_cart": "str/str_cart/str.json",
+    "str_melt": "str/str_melt/str.json",
+    "str_sword": "str/str_sword/str.json",
+    "str_soulchange": "str/str_soulchange/str.json",
+    "str_soulburn": "str/str_soulburn/str.json"
   },
   "fxTextures": {
     "tex_poisonbottle": "fxtex/tex_poisonbottle.png",
@@ -17216,6 +17314,23 @@
     "tex_missile": "fxtex/tex_missile.png",
     "tex_hog_beam": "fxtex/tex_hog_beam.png",
     "tex_blue_ivy": "fxtex/tex_blue_ivy.png",
-    "tex_guardk": "fxtex/tex_guardk.png"
+    "tex_guardk": "fxtex/tex_guardk.png",
+    "tex_tarot01": "fxtex/tex_tarot01.png",
+    "tex_tarot02": "fxtex/tex_tarot02.png",
+    "tex_tarot03": "fxtex/tex_tarot03.png",
+    "tex_tarot04": "fxtex/tex_tarot04.png",
+    "tex_tarot05": "fxtex/tex_tarot05.png",
+    "tex_tarot06": "fxtex/tex_tarot06.png",
+    "tex_tarot07": "fxtex/tex_tarot07.png",
+    "tex_tarot08": "fxtex/tex_tarot08.png",
+    "tex_tarot09": "fxtex/tex_tarot09.png",
+    "tex_tarot10": "fxtex/tex_tarot10.png",
+    "tex_tarot11": "fxtex/tex_tarot11.png",
+    "tex_tarot12": "fxtex/tex_tarot12.png",
+    "tex_tarot13": "fxtex/tex_tarot13.png",
+    "tex_tarot14": "fxtex/tex_tarot14.png",
+    "tex_purpleslash": "fxtex/tex_purpleslash.png",
+    "tex_shield_boomerang": "fxtex/tex_shield_boomerang.png",
+    "tex_ring_jadu": "fxtex/tex_ring_jadu.png"
   }
 }

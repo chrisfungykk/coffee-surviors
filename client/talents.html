@@ -34,6 +34,9 @@
       /* arriba el 1st job; debajo, un poco metidos, sus 2nd jobs (siempre dos filas, aunque no tenga) */
       .line { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
       .line .seconds { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; min-height: 32px; padding-left: 14px; border-left: 2px solid var(--line); margin-left: 15px; }
+      /* Phase 2: trans jobs nest under their 2nd job, one more level in. */
+      .line .second { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+      .line .thirds { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding-left: 14px; border-left: 2px solid var(--gold, #c9a227); margin-left: 15px; }
       .line .none { font-size: 12px; color: var(--muted); padding: 0 6px; }
       .job { flex: none; align-self: auto; height: 32px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: none; font: inherit; font-weight: 800; font-size: 13px; color: var(--text); padding: 3px 9px 3px 4px; border-radius: 999px; cursor: pointer; }
       .job img { width: 24px; height: 24px; image-rendering: pixelated; object-fit: contain; }
