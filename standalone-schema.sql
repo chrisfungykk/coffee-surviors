@@ -145,6 +145,20 @@ CREATE TABLE IF NOT EXISTS localro.trade_history (
 );
 CREATE INDEX IF NOT EXISTS trade_history_by_party ON localro.trade_history(party_a, party_b, traded_at);
 
+-- Kafra Storage (warehouse): account-wide long-term vault for gear and cards.
+-- kind='gear': uid is the item uid, item is the full inventory item JSON, count=1.
+-- kind='card': uid is 'card:<id>', item is NULL, count is the stored card count.
+CREATE TABLE IF NOT EXISTS localro.storage (
+ account bigint NOT NULL REFERENCES localro.accounts(id) ON DELETE CASCADE,
+ uid text NOT NULL,
+ kind text NOT NULL CHECK (kind IN ('gear','card')),
+ item jsonb,
+ count integer NOT NULL DEFAULT 1 CHECK (count > 0),
+ stored_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY (account, uid)
+);
+CREATE INDEX IF NOT EXISTS storage_by_account ON localro.storage(account, stored_at);
+
 CREATE TABLE IF NOT EXISTS localro.config_gate_sessions (
  digest text PRIMARY KEY,
  expires timestamptz NOT NULL,

@@ -1,0 +1,95 @@
+/* Kafra Storage (warehouse) window — myRagnarok Phase 1 */
+
+.storage-window {
+  width: min(860px, calc(100vw - 24px));
+}
+
+.storage-top {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 2px 8px;
+}
+
+.storage-cols {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.storage-col {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.storage-col h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ro-text, #24304f);
+}
+
+.storage-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.storage-grid .cand {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+}
+
+.storage-grid .cand img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.storage-grid .cand img.cardimg {
+  width: 28px;
+  height: 38px;
+}
+
+.storage-grid .cand-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.storage-grid .cand-info b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.storage-grid .cand-info small {
+  color: var(--ro-muted, #6c7896);
+}
+
+.storage-grid .card-count {
+  width: 56px;
+  padding: 4px 6px;
+  border: 1px solid var(--ro-border, #6b7ba8);
+  border-radius: 8px;
+  background: #fff;
+  color: #24304f;
+  font: inherit;
+  font-weight: 700;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .storage-cols {
+    flex-direction: column;
+  }
+  .storage-grid {
+    max-height: 32vh;
+  }
+}
