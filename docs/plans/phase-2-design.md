@@ -97,7 +97,7 @@ Give maxed 2nd-job characters the RO-canonical next tier (Episode 9 Rebirth, 200
 
 | | Official RO | myRagnarok Phase 2 (recommended) |
 |---|---|---|
-| Gate | Base 99 / Job 50, 12 primary 2nd classes | Same, on the 12 classic lines (16 rank-2 jobs minus taekwon/ninja/gunslinger lines — those cannot rebirth, §3.4) |
+| Gate | Base 99 / Job 50, 12 primary 2nd classes | Same, on the 12 classic lines (16 rank-2 jobs minus taekwon/ninja/gunslinger lines — those cannot rebirth, §3.4), **plus the rebirth story trial** (decided — Q13) |
 | Cost | 1,285,000 zeny + empty inventory/zeny | **No zeny cost, no empty-inventory requirement** — the game has no Juno/Sage Castle and no zeny sink of that kind; equipped gear auto-unequips to the (unbounded) account inventory. If the user wants a cost, Kafra Points or a fragment item are the candidates (Q13) |
 | Where | Juno → Valkyrie | **Valkyrie NPC in Prontera Plaza**, next to the expedition captain (the progression NPC). Alternative: inside Prontera Castle / a Valhalla room (Q6) |
 | High Novice grind | Job Lv 10 → High 1st → Job Lv 50 → trans job | **No High-Novice grind: transcendent job selectable immediately after rebirth** (recommended; the survivors-like has no 1st-class quest content to replay). If the user wants RO canon, add a Job Lv 10 gate (Q2) |
@@ -108,8 +108,8 @@ Give maxed 2nd-job characters the RO-canonical next tier (Episode 9 Rebirth, 200
 
 ### 2.3 Rebirth flow (player-facing)
 
-1. Player at Base 99 / Job 50 on a 2nd-job character talks to the **Valkyrie** in the Plaza.
-2. Dialog shows the requirements checklist (Base Lv ✓/✗, Job Lv ✓/✗, current 2nd job). If not met: no rebirth button, muted hint with the shortfall. A `[什麼是轉生？]` button opens the explainer (kept/lost, diagram).
+1. Player at Base 99 / Job 50 on a 2nd-job character completes the **rebirth story trial** (a story battle, like the 2nd-job change quest — stage/boss/difficulty TBD), then talks to the **Valkyrie** in the Plaza.
+2. Dialog shows the requirements checklist (Base Lv ✓/✗, Job Lv ✓/✗, story trial ✓/✗, current 2nd job). If not met: no rebirth button, muted hint with the shortfall. A `[什麼是轉生？]` button opens the explainer (kept/lost, diagram).
 3. Confirm dialog (`ga()`): keeps vs loses, "此操作無法復原" — `[取消]` / `[確認轉生]`. No local mutation until the server confirms (storage/trading pattern).
 4. On success: character becomes **High Novice** (gold banner in the character panel, `✦ 已轉生`), transcendent job select opens immediately.
 5. Player picks the **matching line only** (other lines locked/greyed); per-card confirm; character becomes the transcendent job, HUD/character panel update, announce `你已成為{job}！`.
@@ -477,7 +477,7 @@ A **config/admin-style screen, not a player-facing game screen** — a new `Phas
 
 | # | Function | One-line description | Default |
 |---|---|---|---|
-| 1 | 轉生系統 | 達到 Base 99 / Job 50 可找女武神轉生為初心者。 | **開** |
+| 1 | 轉生系統 | 達到 Base 99 / Job 50 並完成轉生試煉劇情，可找女武神轉生為初心者。 | **開** |
 | 2 | 轉生職業 — 騎士系 | 領主騎士、聖殿十字軍。 | **開** |
 | 3 | 轉生職業 — 法師系 | 大巫師、教授。 | **開** |
 | 4 | 轉生職業 — 服事系 | 大祭司、武術宗師。 | **開** |
@@ -543,7 +543,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q10 | T4 map + MVP: **Niflheim / Lord of Death (recommended)** vs Abyss Lake / Detale vs Glast Heim Depths / Baphomet variant? | **Decided 2026-12-09: Niflheim / Lord of Death.** Abyss Lake + Glast Heim Depths stay as held alternates (functions 10–11 OFF). |
 | Q11 | Function-selection placement: `/config` admin tab (spec) vs a player-facing screen vs a pre-deploy checklist outside the game? | Recommended: `/config` tab. |
 | Q12 | zh-TW trans job names (§3.1) — confirm against the game's own zh-TW name table before building. | — |
-| Q13 | Rebirth cost: none (recommended), Kafra Points, a fragment item (Midgard: 4 Ymir fragments + Randgris card), or zeny? Does Kafra Points survive rebirth? (Unverified in official RO.) | Recommended: no cost. |
+| Q13 | Rebirth cost: none (recommended), Kafra Points, a fragment item (Midgard: 4 Ymir fragments + Randgris card), or zeny? Does Kafra Points survive rebirth? (Unverified in official RO.) | **Decided 2026-12-09: no cost. Instead, a rebirth story trial (a story battle, like the 2nd-job change quest) is required before the Valkyrie grants rebirth — trial details (stage, boss, difficulty) TBD. Kafra Points survive rebirth (kept, per the keep list).** |
 | Q14 | Later-wave trans skills (IDs 475–491: Shield Chain, Acid Demonstration, Gravitation Field, etc.): ship in Phase 2 or hold for Phase 2.x? | Recommended: ship, labelled as later-wave in the wiki. |
 | Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | User decision — gates §5. |
 | Q16 | Does rebirth keep `stagesCleared` / `mvpsDefeated` (recommended: keep, so stages stay unlocked) or wipe them? | Recommended: keep. |
