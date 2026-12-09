@@ -245,5 +245,128 @@ class RebirthContracts(unittest.TestCase):
         self.assertEqual(ctx.exception.body.get('field'), 'rebirth.disabled')
 
 
+class RunGateContracts(unittest.TestCase):
+    """Pure run-gate contracts: no DB needed (scripts/rebirth.py helper)."""
+
+    def test_niflheim_allowed_by_default(self):
+        self.assertIsNone(rebirth.run_gate_error('niflheim', 'lord_knight', {}))
+        self.assertIsNone(rebirth.run_gate_error('niflheim', 'knight', {'phase2': {}}))
+
+    def test_niflheim_refused_when_flag_off(self):
+        self.assertEqual(
+            rebirth.run_gate_error('niflheim', 'lord_knight', {'phase2': {'niflheim': False}}),
+            ('stageDisabled', 403))
+
+    def test_shadow_duel_refused_when_rebirth_off(self):
+        self.assertEqual(
+            rebirth.run_gate_error('shadow_duel', 'knight', {'phase2': {'rebirth': False}}),
+            ('stageDisabled', 403))
+
+    def test_shadow_duel_refused_for_high_novice_and_trans(self):
+        self.assertEqual(
+            rebirth.run_gate_error('shadow_duel', 'high_novice', {}), ('authority', 403))
+        self.assertEqual(
+            rebirth.run_gate_error('shadow_duel', 'lord_knight', {}), ('authority', 403))
+        self.assertIsNone(rebirth.run_gate_error('shadow_duel', 'knight', {}))
+
+    def test_high_novice_barred_from_t3_tower_arena_niflheim(self):
+        for stage in ('geffen', 'goblin_camp', 'goblin_throne', 'pyramid',
+                      'glast_heim', 'niflheim', 'endless', 'mvp_arena'):
+            self.assertEqual(
+                rebirth.run_gate_error(stage, 'high_novice', {}), ('authority', 403),
+                stage)
+        # ... but not from Tier 1/2 stages or the trial (trial is barred
+        # separately above; a novice simply has no trial to run).
+        for stage in ('prontera', 'sewer', 'byalan', 'payon', 'louyang'):
+            self.assertIsNone(rebirth.run_gate_error(stage, 'high_novice', {}), stage)
+
+    def test_trans_job_may_run_t3_and_niflheim(self):
+        self.assertIsNone(rebirth.run_gate_error('glast_heim', 'lord_knight', {}))
+        self.assertIsNone(rebirth.run_gate_error('endless', 'lord_knight', {}))
+
+
+class Phase2SettingsContracts(unittest.TestCase):
+    """scripts/environment.py phase2 settings validation (no DB needed)."""
+
+    def test_phase2_in_defaults_and_editable(self):
+        from scripts import environment
+        self.assertIn('phase2', environment.DEFAULT)
+        self.assertIn('phase2', environment.EDITABLE)
+
+    def test_full_phase2_accepted(self):
+        from scripts import environment
+        environment.validate({'phase2': {
+            'rebirth': True,
+            'lines': {'knight': True, 'bard': False},
+            'ninjaGunslinger': False, 'niflheim': True, 'abyssLake': False,
+            'glastHeimDepths': False, 'transSkills': True, 't4Gear': True,
+            'bossCards': True, 'petEggs': True, 'towerBeyond100': False,
+            'arenaExtensions': False,
+        }}, {})
+
+    def test_phase2_rejects_unknown_key(self):
+        from scripts import environment
+        with self.assertRaises(environment.Invalid):
+            environment.validate({'phase2': {'unknownFlag': True}}, {})
+
+    def test_phase2_rejects_non_bool(self):
+        from scripts import environment
+        with self.assertRaises(environment.Invalid):
+            environment.validate({'phase2': {'rebirth': 'yes'}}, {})
+        with self.assertRaises(environment.Invalid):
+            environment.validate({'phase2': {'lines': {'knight': 1}}}, {})
+
+    def test_phase2_rejects_unknown_line_job(self):
+        from scripts import environment
+        with self.assertRaises(environment.Invalid):
+            environment.validate({'phase2': {'lines': {'ninja': True}}}, {})
+
+    def test_phase2_accepts_reset_none_values(self):
+        # config-panel reset sends {sub: None} for every stored sub-key;
+        # validation must accept it (update() drops the Nones afterwards).
+        from scripts import environment
+        environment.validate({'phase2': {
+            'rebirth': None, 'lines': None, 'niflheim': None,
+        }}, {})
+        environment.validate({'phase2': {
+            'lines': {'knight': None, 'bard': False},
+        }}, {})
+
+    def test_phase2_reset_round_trip(self):
+        # Save non-default phase2 settings, then reset them the way
+        # config-panel does ({sub: None}); the stored value must come
+        # back clean (no None entries, no leftover lines).
+        from scripts import environment
+        rules = json.loads(
+            (Path(__file__).resolve().parents[1] / 'client/rules.json')
+            .read_text(encoding='utf-8'))
+        with connect() as con:
+            con.execute(
+                "INSERT INTO localro.environment(id) VALUES(1) "
+                "ON CONFLICT DO NOTHING")
+            updated = environment.update(con, {'phase2': {
+                'rebirth': False,
+                'lines': {'knight': False, 'bard': True},
+                'niflheim': False,
+            }}, rules)
+            self.assertEqual(updated['settings']['phase2']['rebirth'], False)
+            self.assertEqual(
+                updated['settings']['phase2']['lines']['knight'], False)
+            reset = environment.update(con, {'phase2': {
+                'rebirth': None, 'lines': None, 'niflheim': None,
+            }}, rules)
+            self.assertEqual(reset['settings']['phase2'], {})
+            # Partial line reset: only that line is dropped.
+            environment.update(con, {'phase2': {
+                'lines': {'knight': False, 'bard': False},
+            }}, rules)
+            partial = environment.update(con, {'phase2': {
+                'lines': {'knight': None},
+            }}, rules)
+            self.assertEqual(
+                partial['settings']['phase2']['lines'], {'bard': False})
+            con.commit()
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

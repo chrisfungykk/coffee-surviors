@@ -25,7 +25,7 @@ if(project){
   process.stdout.write(JSON.stringify(finish(JSON.parse(Buffer.concat(chunks).toString('utf8')))));process.exit(0);
 }
 const fixtures=[];
-for(const stage of ['sunken_story','prt_castle'])for(const job of stage==='prt_castle'?rules.c:rules.J)for(const gender of ['m','f']){
+for(const stage of ['sunken_story','prt_castle'])for(const job of stage==='prt_castle'?rules.c.filter(j=>j.rank===2):rules.J)for(const gender of ['m','f']){
   const base=job.base??job.id;
   const c={...p.RI(base,false),job:base,id:'story-'+job.id+'-'+gender,name:'Story QA',slot:0,level:70,jobLevel:50,jobExp:0,look:{gender,hair:1,hairColor:0,cloth:0},starterGiven:false,record:{bestTime:0,bestLevel:0,bestKills:0,totalKills:0,runs:0,wins:0,totalTime:0}};
   p.ng(1);p.Fu({'characters.v1':JSON.stringify([c]),'account.v1':JSON.stringify({inventory:[],cards:{},kafra:0,materials:{},unlocks:[]})});p.js();const before=p.Wc();
@@ -40,7 +40,7 @@ for(const stage of ['sunken_story','prt_castle'])for(const job of stage==='prt_c
   assert.equal(nativeTransaction(before,{op:'secondJobsValidate',next:validated.doc,castle:stage==='prt_castle',growth:true,storyItems:validated.items}).ok,true);
   fixtures.push({stage,job:job.id,gender,promotion,char:c.id,before});
 }
-assert.equal(fixtures.length,46);
+assert.equal(fixtures.length,50);
 for(const stage of ['sunken_story','prt_castle']){
   const {char,before}=fixtures.find(f=>f.stage===stage);
   const offer=nativeTransaction(before,{op:'storyOffers',char,stage});
@@ -64,5 +64,5 @@ for(const stage of ['sunken_story','prt_castle']){
   assert.deepEqual(JSON.parse(repaired.doc['characters.v1'])[0].record,record.record);
 }
 writeFileSync(resolve(root,'var/story-fixtures.json'),JSON.stringify(fixtures));
-console.log('PASS: 18 ship and 28 castle original reward/settlement paths; canonical items accepted by both authoritative validators');
+console.log('PASS: 18 ship and 32 castle original reward/settlement paths; canonical items accepted by both authoritative validators');
 process.exit(0);

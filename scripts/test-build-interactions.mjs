@@ -11,7 +11,9 @@ const qa=await import('../var/interaction-engine.mjs');
 const configure=qa.configureTalents;
 const book=json('admin/skill-library.json').skills,trees=json('admin/talents.json'),items=json('admin/item-library.json');
 const builds=json('var/gameplay-builds.json');
-assert.equal(builds.length,trees.jobs.length*3);
+// High Novice has no talent tree, so it contributes no branch builds.
+const buildJobs=trees.jobs.filter(j=>Object.values(trees.nodes).some(n=>n.job===j.id));
+assert.equal(builds.length,buildJobs.length*3);
 const dir='client/assets/maps/endless/',map=json(dir+'map.json');
 Object.assign(map,{name:'endless',walk:{...map.collision,mask:new Uint8Array(read(dir+map.collision.file))},warps:map.warps??[],fires:[],lights:[],ambient:null});
 shared.s({lang:'zh-TW'});
