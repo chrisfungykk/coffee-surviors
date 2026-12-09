@@ -124,20 +124,20 @@ Give maxed 2nd-job characters the RO-canonical next tier (Episode 9 Rebirth, 200
 
 | 1st class | 2nd class | **Transcendent 2nd class** | zh-TW (RO Taiwan usage — confirm, Q12) | 3rd class (reference) |
 |---|---|---|---|---|
-| Swordsman | Knight | **Lord Knight** | 領主騎士 | Rune Knight |
+| Swordsman | Knight | **Lord Knight** | 騎士領主 | Rune Knight |
 | Swordsman | Crusader | **Paladin** | 聖殿十字軍 | Royal Guard |
-| Mage | Wizard | **High Wizard** | 大巫師 | Warlock |
-| Mage | Sage | **Professor** | 教授 | Sorcerer |
-| Archer | Hunter | **Sniper** | 狙擊手 | Ranger |
-| Archer | Bard (♂) / Dancer (♀) | **Clown** (♂) / **Gypsy** (♀) | 小丑 / 吉普賽人 | Maestro / Wanderer |
-| Merchant | Blacksmith | **Whitesmith** | 白匠 | Mechanic |
+| Mage | Wizard | **High Wizard** | 超魔導師 | Warlock |
+| Mage | Sage | **Professor** | 智者 | Sorcerer |
+| Archer | Hunter | **Sniper** | 神射手 | Ranger |
+| Archer | Bard (♂) / Dancer (♀) | **Clown** (♂) / **Gypsy** (♀) | 搞笑藝人 / 冷豔舞姬 | Maestro / Wanderer |
+| Merchant | Blacksmith | **Whitesmith** | 神工匠 | Mechanic |
 | Merchant | Alchemist | **Creator** | 創造者 | Geneticist |
-| Acolyte | Priest | **High Priest** | 大祭司 | Arch Bishop |
+| Acolyte | Priest | **High Priest** | 神官 | Arch Bishop |
 | Acolyte | Monk | **Champion** | 武術宗師 | Sura |
 | Thief | Assassin | **Assassin Cross** | 十字刺客 | Guillotine Cross |
-| Thief | Rogue | **Stalker** | 追蹤者 | Shadow Chaser |
+| Thief | Rogue | **Stalker** | 神行太保 | Shadow Chaser |
 
-**Naming trap — Classic vs Renewal:** Renewal renamed three of these (Whitesmith → Mastersmith, Creator → Biochemist, Professor → Scholar). The **Classic (pre-Renewal) names above are correct** for a 2nd-job-era game. Some modern wikis mix the two — use Classic names.
+**Naming trap — Classic vs Renewal:** Renewal renamed three of these (Whitesmith → Mastersmith, Creator → Biochemist, Professor → Scholar) — do not use the Renewal names here. **Correction 2026-12-09:** the table's first draft used RO Mobile-style names (領主騎士、大巫師、教授、狙擊手、小丑、吉普賽人、白匠、大祭司、追蹤者); the names above are the **Taiwan RO Online original names**, verified 2026-12-09 against Taiwan guides citing official data (UpToGo, tyaward, 2015 Bahamut guide, 2018 PIXNET).
 
 **General rule (confirmed):** a transcendent job **keeps every skill of its 2nd-job version** and adds the new ones below — a superset, not a replacement. This is why the Midgard overlay model (trans = job2 + merged overlay) fits so well, and why `jobSkills` overlays (§6) are the right implementation shape.
 
@@ -478,12 +478,12 @@ A **config/admin-style screen, not a player-facing game screen** — a new `Phas
 | # | Function | One-line description | Default |
 |---|---|---|---|
 | 1 | 轉生系統 | 達到 Base 99 / Job 50 並完成轉生試煉劇情，可找女武神轉生為初心者。 | **開** |
-| 2 | 轉生職業 — 騎士系 | 領主騎士、聖殿十字軍。 | **開** |
-| 3 | 轉生職業 — 法師系 | 大巫師、教授。 | **開** |
-| 4 | 轉生職業 — 服事系 | 大祭司、武術宗師。 | **開** |
-| 5 | 轉生職業 — 弓箭手系 | 狙擊手、小丑、吉普賽人。 | **開** |
-| 6 | 轉生職業 — 盜賊系 | 十字刺客、追蹤者。 | **開** |
-| 7 | 轉生職業 — 商人系 | 白匠、創造者。 | **開** |
+| 2 | 轉生職業 — 騎士系 | 騎士領主、聖殿十字軍。 | **開** |
+| 3 | 轉生職業 — 法師系 | 超魔導師、智者。 | **開** |
+| 4 | 轉生職業 — 服事系 | 神官、武術宗師。 | **開** |
+| 5 | 轉生職業 — 弓箭手系 | 神射手、搞笑藝人、冷豔舞姬。 | **開** |
+| 6 | 轉生職業 — 盜賊系 | 十字刺客、神行太保。 | **開** |
+| 7 | 轉生職業 — 商人系 | 神工匠、創造者。 | **開** |
 | 8 | 轉生職業 — 忍者／神槍手 | 陽炎／朧、反抗軍（無轉生形態，正史 — Q5 已決定）。 | **關** |
 | 9 | 第 4 階關卡 — 尼芙菲姆 | Lv 61–70 新巔峰關卡（不死／影子）。 | **開** |
 | 10 | 第 4 階關卡 — 深淵湖 | Lv 61–70 備選關卡（龍族）。 | **關** |
@@ -542,7 +542,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q9 | **T4 GS gate:** roadmap says ~600+, but max attainable GS is only ~640. 500? 550? 600? Or gate on trans job + Glast Heim clear with GS 500 as a soft gate (recommended)? | **Decided 2026-12-09: keep 600 / 620 / 640 per-stage gates (Niflheim 600, Abyss Lake 620, Glast Heim Depths 640).** Doc's 500 recommendation overruled. |
 | Q10 | T4 map + MVP: **Niflheim / Lord of Death (recommended)** vs Abyss Lake / Detale vs Glast Heim Depths / Baphomet variant? | **Decided 2026-12-09: Niflheim / Lord of Death.** Abyss Lake + Glast Heim Depths stay as held alternates (functions 10–11 OFF). |
 | Q11 | Function-selection placement: `/config` admin tab (spec) vs a player-facing screen vs a pre-deploy checklist outside the game? | **Decided 2026-12-09: `/config` admin tab first （先放）.** |
-| Q12 | zh-TW trans job names (§3.1) — confirm against the game's own zh-TW name table before building. | **Decided 2026-12-09: use the doc's 13 names as-is** (領主騎士、聖殿十字軍、大巫師、教授、狙擊手、小丑、吉普賽人、白匠、創造者、大祭司、武術宗師、十字刺客、追蹤者). |
+| Q12 | zh-TW trans job names (§3.1) — confirm against the game's own zh-TW name table before building. | **Decided 2026-12-09, corrected 2026-12-09 ~21:00 HKT: use the Taiwan RO Online original names** (騎士領主、聖殿十字軍、超魔導師、智者、神射手、搞笑藝人、冷豔舞姬、神工匠、創造者、神官、武術宗師、十字刺客、神行太保). The earlier 'use the doc's names' decision rested on a wrong set (RO Mobile-style names); verified against Taiwan guides citing official data, incl. a 2015 guide. |
 | Q13 | Rebirth cost: none (recommended), Kafra Points, a fragment item (Midgard: 4 Ymir fragments + Randgris card), or zeny? Does Kafra Points survive rebirth? (Unverified in official RO.) | **Decided 2026-12-09: no cost. Instead, a rebirth story trial (a story battle, like the 2nd-job change quest) is required before the Valkyrie grants rebirth — trial details (stage, boss, difficulty) TBD. Kafra Points survive rebirth (kept, per the keep list).** |
 | Q14 | Later-wave trans skills (IDs 475–491: Shield Chain, Acid Demonstration, Gravitation Field, etc.): ship in Phase 2 or hold for Phase 2.x? | **Decided 2026-12-09: ship in Phase 2, labelled as later-wave in the wiki.** |
 | Q15 | **Re-download `data.grf` (~3.47 GB) for transcendent skill `.str` / `.wav`?** Without it, Phase 2 ships procedural effects only. Needs fresh explicit approval naming the download (size, source, storage, licensing). | **Decided 2026-12-09: yes — downloaded + MD5-verified; extraction done 2026-12-09 (11 new .str, 29 new .wav, 21 textures; §5.2 updated). `data.grf` kept permanently. Vision-check next; gates §5.** |
