@@ -492,6 +492,8 @@ def dispatch(method,action,b,token):
                 duplicate=con.execute("SELECT 1 FROM localro.runs WHERE account=%s AND request ? 'party' AND request->>'party'=%s",(aid,b['party'])).fetchone()
                 if duplicate:raise Reject('intent',409)
             settings=environment.read(con)['settings']
+            _gate_err=rebirth.run_gate_error(stage, next(c for c in chars if c['id']==cid).get('job'), settings)
+            if _gate_err:raise Reject(*_gate_err)
             if stage=='prt_castle':
                 character=next(c for c in chars if c['id']==cid)
                 paths=[j for j,v in environment.JOBS.items() if v.get('base')==character['job']]

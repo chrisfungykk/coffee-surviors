@@ -2,6 +2,10 @@
 const coffeeTrainingId='coffee_damage_test';
 let coffeeTraining=null;
 function coffeeJobGate(job){
+  // Phase 2: High Novice and transcendent jobs are never creatable directly
+  // (rebirth only, via the Valkyrie + server op). Without this, ox() would
+  // return undefined for them and the creation screen would list them.
+  if(job.id==="high_novice"||(job.rank??1)>=3)return false;
   const policy=coffeeRules?.jobs?.[job.id];
   if(policy===false)return false;
   if(policy===true||job.rank===2||job.tier==='extended')return undefined;

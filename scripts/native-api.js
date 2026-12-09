@@ -282,7 +282,7 @@ export function nativeTransaction(doc, b, run=null) {
         for(const [id,rank] of Object.entries(c.talents??{})) {
           const t=It[id];
           const inherited=t?.job===definition.base&&old.job===c.job;
-          if(!t||!ao(c.job).includes(t.job)||!Number.isInteger(rank)||rank<1||rank>t.maxRank&&(!(configured||inherited)||rank>(old.talents?.[id]??0))||(t.job===c.job&&(c.spec===undefined||c.spec!==t.branch)))fail();
+          if(!t||!ao(c.job).includes(t.job)||!Number.isInteger(rank)||rank<1||rank>t.maxRank&&(!(configured||inherited)||rank>(old.talents?.[id]??0))||(t.job===c.job&&t.branch!==3&&(c.spec===undefined||c.spec!==t.branch)))fail();
         }
         const baseTalents=talents=>Object.fromEntries(Object.entries(talents??{}).filter(([id])=>It[id]?.job!==c.job));
         // Captured first-job saves may contain legacy prerequisites that the
@@ -611,7 +611,7 @@ export function nativeTransaction(doc, b, run=null) {
             if(Object.hasOwn(eggObj,'mob')){
               const idx=integer(eggObj.mob,1,k,'loot.drops');
               const pet=$n[mob];
-              if(!pet||coffeePetEdits[pet.id]?.disabled||pet.from||(pet.secret&&pet.id!=='dark_snake_lord')||owned[pet.id]||grantedEggs.has(pet.id))fail('loot.drops');
+              if(!pet||coffeePetEdits[pet.id]?.disabled||pet.from||(pet.secret&&pet.id!=='dark_snake_lord'&&pet.id!=='lord_of_death')||owned[pet.id]||grantedEggs.has(pet.id))fail('loot.drops');
               const chance=Math.min(1,(boss?eggBossRate:eggMobRate)*mult);
               if(rr(dropSeed,mob,idx,8)>=chance)fail('loot.drops');
               grantedEggs.add(pet.id);
@@ -702,7 +702,7 @@ export function nativeTransaction(doc, b, run=null) {
         for(const [id,killsOfMob] of Object.entries(kills)){
           if(killsOfMob&&Xe[id]?.boss==='mvp')mvpKills+=killsOfMob;
           const pet=$n[id];
-          if(!killsOfMob||!pet||coffeePetEdits[pet.id]?.disabled||(pet.secret&&pet.id!=='dark_snake_lord')||pet.from||owned[pet.id])continue;
+          if(!killsOfMob||!pet||coffeePetEdits[pet.id]?.disabled||(pet.secret&&pet.id!=='dark_snake_lord'&&pet.id!=='lord_of_death')||pet.from||owned[pet.id])continue;
           const chance=Math.min(1,un(!!Xe[id].boss)*(run.request.mult??1));
           if(Math.random() < -Math.expm1(killsOfMob*Math.log1p(-chance)))granted.eggs.push(pet.egg);
         }

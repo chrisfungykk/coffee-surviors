@@ -9,7 +9,8 @@ const TABS = [
   { id: 'items', label: '8. 裝備與卡片目錄', keys: ['gearLibrary', 'cardLibrary'] },
   { id: 'creatures', label: '9. 怪物與寵物目錄', keys: ['monsterLibrary', 'petLibrary'] },
   { id: 'economy', label: '10. 經濟與變更紀錄', keys: ['economyRules'] },
-  { id: 'debug', label: '11. 角色除錯控制器', keys: [] },
+  { id: 'phase2', label: '11. 轉生（Phase 2）', keys: ['phase2'] },
+  { id: 'debug', label: '12. 角色除錯控制器', keys: [] },
 ];
 
 const debugState = {
@@ -67,6 +68,10 @@ function renderTabContent() {
   const tab = TABS.find(t => t.id === activeTab);
   if (tab.id === 'debug') {
     renderDebugTab(root);
+    return;
+  }
+  if (tab.id === 'phase2') {
+    renderPhase2Tab(root);
     return;
   }
   const editors = {};
@@ -160,6 +165,172 @@ function renderTabContent() {
   }
 }
 
+// --- Phase 2 轉生功能選擇 (17 functions, 12 ON / 5 OFF by default) ---
+// Decided 2026-12-09 (Q11: /config tab first). Friendly toggles, no raw JSON.
+// `lines` is stored per 2nd job (12 keys); each line group maps to 2 jobs.
+const PHASE2_DEFAULTS = {
+  rebirth: true,
+  lines: { knight: true, crusader: true, wizard: true, sage: true, hunter: true, bard: true, priest: true, monk: true, assassin: true, rogue: true, blacksmith: true, alchemist: true },
+  ninjaGunslinger: false,
+  niflheim: true, abyssLake: false, glastHeimDepths: false,
+  transSkills: true, t4Gear: true, bossCards: true, petEggs: true,
+  towerBeyond100: false, arenaExtensions: false,
+};
+const PHASE2_GROUPS = [
+  { title: '轉生系統', items: [
+    { key: 'rebirth', label: '轉生系統', desc: '女武神轉生、影子對決試煉。關閉後無人可以轉生。' },
+  ] },
+  { title: '轉生職業線', items: [
+    { line: ['knight', 'crusader'], label: '騎士系', desc: '騎士領主、聖殿十字軍' },
+    { line: ['wizard', 'sage'], label: '法師系', desc: '超魔導師、智者' },
+    { line: ['priest', 'monk'], label: '服事系', desc: '神官、武術宗師' },
+    { line: ['hunter', 'bard'], label: '弓箭手系', desc: '神射手、搞笑藝人／冷豔舞姬' },
+    { line: ['assassin', 'rogue'], label: '盜賊系', desc: '十字刺客、神行太保' },
+    { line: ['blacksmith', 'alchemist'], label: '商人系', desc: '神工匠、創造者' },
+    { key: 'ninjaGunslinger', label: '忍者／神槍手線', desc: '陽炎／朧、反抗軍 — 正史無轉生形態，預設關閉' },
+  ] },
+  { title: '第 4 階關卡', items: [
+    { key: 'niflheim', label: '尼芙菲姆', desc: 'Lv 61–70，MVP 亡靈君主' },
+    { key: 'abyssLake', label: '深淵湖', desc: '備選關卡，預設關閉' },
+    { key: 'glastHeimDepths', label: '葛拉斯海姆深層', desc: '備選關卡，預設關閉' },
+  ] },
+  { title: '轉生內容', items: [
+    { key: 'transSkills', label: '轉生技能特效', desc: 'GRF 原版 .str / .wav 特效' },
+    { key: 't4Gear', label: 'T4 裝備階級', desc: '第 4 階裝備掉落與精煉' },
+    { key: 'bossCards', label: '新首領卡片', desc: '尼芙菲姆首領卡片' },
+    { key: 'petEggs', label: '新寵物蛋', desc: '尼芙菲姆寵物蛋' },
+  ] },
+  { title: '擴充（Phase 4 預留）', items: [
+    { key: 'towerBeyond100', label: '無盡之塔 F100 之後', desc: '暫無內容，預設關閉' },
+    { key: 'arenaExtensions', label: 'MVP 競技場擴充', desc: '暫無內容，預設關閉' },
+  ] },
+];
+
+function phase2Effective() {
+  const raw = state.settings.phase2 || {};
+  return {
+    ...PHASE2_DEFAULTS,
+    ...raw,
+    lines: { ...PHASE2_DEFAULTS.lines, ...(raw.lines || {}) },
+  };
+}
+
+function phase2CountOn(v) {
+  let n = 0;
+  if (v.rebirth) n += 1;
+  for (const g of PHASE2_GROUPS[1].items) {
+    if (g.line) { if (g.line.every(j => v.lines[j])) n += 1; }
+    else if (v[g.key]) n += 1;
+  }
+  for (const gi of [2, 3, 4]) for (const it of PHASE2_GROUPS[gi].items) if (v[it.key]) n += 1;
+  return n;
+}
+
+function renderPhase2Tab(root) {
+  const draft = phase2Effective();
+  const summary = document.createElement('p');
+  summary.className = 'status-bar';
+  const refreshSummary = () => {
+    const on = phase2CountOn(draft);
+    summary.textContent = `已選 ${on}/17 項功能開啟（預設 12 開 5 關）。關閉「轉生系統」會同時停用全部轉生職業線；單獨關閉某職業線只影響該線。`;
+  };
+  root.append(summary);
+  refreshSummary();
+
+  for (const group of PHASE2_GROUPS) {
+    const h = document.createElement('h3');
+    h.textContent = group.title;
+    root.append(h);
+    const row = document.createElement('div');
+    row.className = 'topbar-actions';
+    const allOn = document.createElement('button');
+    allOn.type = 'button';
+    allOn.className = 'btn';
+    allOn.textContent = '全開';
+    const allOff = document.createElement('button');
+    allOff.type = 'button';
+    allOff.className = 'btn';
+    allOff.textContent = '全關';
+    allOn.onclick = () => { setGroup(group, true); };
+    allOff.onclick = () => { setGroup(group, false); };
+    row.append(allOn, allOff);
+    root.append(row);
+    const list = document.createElement('div');
+    list.className = 'field-group';
+    for (const item of group.items) {
+      const wrap = document.createElement('label');
+      wrap.className = 'checkbox-row';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      const get = () => item.line ? item.line.every(j => draft.lines[j]) : !!draft[item.key];
+      const set = (val) => {
+        if (item.line) for (const j of item.line) draft.lines[j] = val;
+        else draft[item.key] = val;
+      };
+      chk.checked = get();
+      chk.onchange = () => { set(chk.checked); refreshSummary(); };
+      const txt = document.createElement('span');
+      txt.textContent = item.label + (item.desc ? ' — ' + item.desc : '');
+      wrap.append(chk, txt);
+      list.append(wrap);
+      item._chk = chk;
+      item._get = get;
+    }
+    root.append(list);
+    group._setAll = (val) => {
+      for (const item of group.items) {
+        if (item.line) for (const j of item.line) draft.lines[j] = val;
+        else draft[item.key] = val;
+        if (item._chk) item._chk.checked = item._get();
+      }
+      refreshSummary();
+    };
+  }
+  function setGroup(group, val) { if (group._setAll) group._setAll(val); }
+
+  const actions = document.createElement('div');
+  actions.className = 'topbar-actions';
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'btn primary';
+  saveBtn.textContent = '儲存此分頁設定';
+  saveBtn.onclick = async () => {
+    try {
+      const res = await api('update', {
+        method: 'POST',
+        body: JSON.stringify({ revision: state.revision, changes: { phase2: draft }, note: 'phase2' }),
+      });
+      state.revision = res.revision;
+      state.settings = res.settings;
+      $('rev-badge').textContent = 'Revision: ' + state.revision;
+      setStatus('已儲存並生效（Revision ' + state.revision + '）');
+    } catch (err) {
+      setStatus('儲存失敗：' + err.message);
+    }
+  };
+  const resetBtn = document.createElement('button');
+  resetBtn.type = 'button';
+  resetBtn.className = 'btn danger';
+  resetBtn.textContent = '重設此分頁為預設';
+  resetBtn.onclick = async () => {
+    try {
+      const res = await api('reset', {
+        method: 'POST',
+        body: JSON.stringify({ revision: state.revision, keys: ['phase2'] }),
+      });
+      state.revision = res.revision;
+      state.settings = res.settings;
+      $('rev-badge').textContent = 'Revision: ' + state.revision;
+      renderTabContent();
+      setStatus('已重設分頁為預設值');
+    } catch (err) {
+      setStatus('重設失敗：' + err.message);
+    }
+  };
+  actions.append(saveBtn, resetBtn);
+  root.append(actions);
+}
+
 $('unlock-form').onsubmit = async e => {
   e.preventDefault();
   $('gate-error').textContent = '';
@@ -179,7 +350,7 @@ $('btn-logout').onclick = async () => {
 };
 
 $('btn-reset-all').onclick = async () => {
-  if (!confirm('確定要將所有 22 項遊戲參數恢復為預設值嗎？')) return;
+  if (!confirm('確定要將所有 23 項遊戲參數恢復為預設值嗎？')) return;
   try {
     const res = await api('reset', { method: 'POST', body: JSON.stringify({ revision: state.revision, keys: '*' }) });
     state.revision = res.revision;

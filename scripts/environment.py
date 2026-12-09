@@ -23,7 +23,19 @@ TALENT_NODES = json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['n
 JOBS = {job['id']: job for job in json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['jobs']}
 REWARDS = json.loads((PATCHES.parent/'admin/rewards.json').read_bytes())
 SKILL_BOOK = json.loads((PATCHES.parent/'admin/skill-library.json').read_bytes())
-DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'jobSkills': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': '', 'economyRules': {}, 'stageRules': {}}
+DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'jobSkills': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': '', 'economyRules': {}, 'stageRules': {}, 'phase2': {}}
+
+# Phase 2 (Transcendent / Rebirth) function selection — 17 functions, 12 ON / 5 OFF
+# by default (decided 2026-12-09, Q11: /config tab first). `lines` is keyed by
+# the 12 classic 2nd jobs (scripts/rebirth.py TRANS keys); the six line
+# groups in the panel map to two jobs each. Absent keys mean the default:
+# rebirth/lines/niflheim/transSkills/t4Gear/bossCards/petEggs ON, everything
+# else OFF. The client reads this through coffeeRules.phase2.
+PHASE2_LINE_JOBS = ('knight', 'crusader', 'wizard', 'sage', 'hunter', 'bard',
+                    'priest', 'monk', 'assassin', 'rogue', 'blacksmith', 'alchemist')
+PHASE2_KEYS = {'rebirth', 'lines', 'ninjaGunslinger', 'niflheim', 'abyssLake',
+               'glastHeimDepths', 'transSkills', 't4Gear', 'bossCards',
+               'petEggs', 'towerBeyond100', 'arenaExtensions'}
 
 class Invalid(ValueError):
     pass
@@ -121,7 +133,7 @@ def resource_rule(group,key,rule):
         if field in rule and (not isinstance(rule[field],str) or len(rule[field])>limit or not rule[field].strip() or re.search(r'[<>&"\x00-\x08]',rule[field])):raise Invalid('名稱或說明格式錯誤')
     if 'disabled' in rule and type(rule['disabled']) is not bool:raise Invalid('停用狀態錯誤')
     if 'icon' in rule:png_image(rule['icon'])
-    if 'tier' in rule and (type(rule['tier']) is not int or not 1<=rule['tier']<=3):raise Invalid('階級超出範圍')
+    if 'tier' in rule and (type(rule['tier']) is not int or not 1<=rule['tier']<=4):raise Invalid('階級超出範圍')
     numeric={'base':{'atk','matk','def'} if kind=='gear' else {},'stats':meta.get('stats',{}) if kind=='monsters' else ITEMS['affixes'],
              'bonuses':{str(i) for i,b in enumerate(meta.get('bonuses',[])) if b.get('value')}}
     for field,keys in numeric.items():
@@ -155,7 +167,23 @@ def resource_rule(group,key,rule):
         for weight in v.values():number(weight,0.001,100000)
 
 ENGINE_OVERRIDES = {'jobs','talents','jobSkills','skillLibrary','skillSlots','treeLayout','rewardRules','equipmentRates','drops','cardRates','gradeAffixCounts'}
-EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine','economyRules','stageRules'} | ENGINE_OVERRIDES
+EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine','economyRules','stageRules','phase2'} | ENGINE_OVERRIDES
+
+def _validate_phase2(value):
+    if not isinstance(value, dict): raise Invalid('轉生設定格式錯誤')
+    if set(value) - PHASE2_KEYS: raise Invalid('未知的轉生設定')
+    for k, v in value.items():
+        # None means "reset this key" (config-panel reset sends {sub: None}
+        # for every stored sub-key); update() drops it after validation.
+        if v is None: continue
+        if k == 'lines':
+            if not isinstance(v, dict) or set(v) - set(PHASE2_LINE_JOBS):
+                raise Invalid('轉生職業線設定錯誤')
+            for lv in v.values():
+                if lv is not None and type(lv) is not bool:
+                    raise Invalid('轉生職業線須為布林值')
+        elif type(v) is not bool:
+            raise Invalid('轉生開關須為布林值')
 
 def _validate_talents(value):
     if not isinstance(value, dict): raise Invalid('天賦設定格式錯誤')
@@ -334,6 +362,7 @@ def validate(changes, rules):
         elif key=='cardRates': _validate_card_rates(value, rules)
         elif key=='equipmentRates': _validate_equipment_rates(value, rules)
         elif key=='economyRules': _validate_economy_rules(value)
+        elif key=='phase2': _validate_phase2(value)
         elif key=='stageRules': _validate_stage_rules(value, rules)
         elif key=='stageMonsters':
             if not isinstance(value,dict):raise Invalid('設定格式錯誤')
@@ -363,6 +392,14 @@ def read(con, lock=False):
 
 def update(con,changes,rules,revision=None):
     current=read(con,True)
+    # phase2.lines is a nested dict: a partial update (e.g. one line) must
+    # merge per-line instead of replacing the whole lines object, so a
+    # single-line reset does not wipe the other lines.
+    if isinstance(changes,dict) and isinstance(changes.get('phase2'),dict):
+        _p2=dict(changes['phase2'])
+        if isinstance(_p2.get('lines'),dict):
+            _p2['lines']={**current['settings'].get('phase2',{}).get('lines',{}),**_p2['lines']}
+            changes={**changes,'phase2':_p2}
     additions={k:{**current['settings'][k],**v} for k,v in changes.items() if k in LIBRARIES and isinstance(v,dict)} if isinstance(changes,dict) else {}
     rules=with_catalog(rules,{**current['settings'],**additions});validate(changes,rules)
     if revision is not None and current['revision']!=revision: raise Invalid('設定已被更新，請重新載入')
@@ -371,6 +408,10 @@ def update(con,changes,rules,revision=None):
         if isinstance(value,dict):
             merged={**settings[key],**value}
             settings[key]={k:v for k,v in merged.items() if v is not None}
+            if key=='phase2' and isinstance(settings[key].get('lines'),dict):
+                # Partial line resets (lines: {knight: None}) must not leave
+                # junk None entries behind; absent lines default to ON.
+                settings[key]['lines']={j:v for j,v in settings[key]['lines'].items() if v is not None}
         else: settings[key]=value
     for key,rule in settings['cardLibrary'].items():
         if set(rule.get('variants',{}))-set(rules['cardIds']):raise Invalid('候選卡片不存在')

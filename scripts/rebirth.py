@@ -60,6 +60,36 @@ TRANS = {
 CLASSIC_SECOND_JOBS = frozenset(TRANS)
 TRANS_JOBS = frozenset(job for jobs in TRANS.values() for job in jobs)
 
+# Tier 3 stages + Tower / Arena, for the High Novice run gate (Q4: High
+# Novice is barred from T3 / Tower / Arena until the trans job is chosen).
+# Tier lives in the client's We stage list, so the server keeps the id set.
+T3_STAGES = frozenset({'geffen', 'goblin_camp', 'goblin_throne', 'pyramid', 'glast_heim'})
+TOWER_ARENA_STAGES = frozenset({'endless', 'mvp_arena'})
+
+
+def run_gate_error(stage, job, settings):
+    """Return (code, status) if a run start must be refused, else None.
+
+    Pure function (no DB) so the contracts can test it directly:
+    - Niflheim is refused when the phase2 niflheim function is OFF.
+    - Shadow Duel is refused when rebirth is OFF, or for a High Novice /
+      already-transcendent character (the trial is for 2nd jobs only).
+    - High Novice may not start T3, Tier 4, Tower, or Arena runs.
+    Absent phase2 keys mean the shipped defaults (ON for rebirth/niflheim).
+    """
+    p2 = (settings or {}).get('phase2') or {}
+    if stage == 'niflheim' and p2.get('niflheim', True) is False:
+        return ('stageDisabled', 403)
+    if stage == 'shadow_duel':
+        if p2.get('rebirth', True) is False:
+            return ('stageDisabled', 403)
+        if job == HIGH_NOVICE or job in TRANS_JOBS:
+            return ('authority', 403)
+    if job == HIGH_NOVICE and (stage in T3_STAGES or stage in TOWER_ARENA_STAGES
+                               or stage == 'niflheim'):
+        return ('authority', 403)
+    return None
+
 
 def _load_account(con, aid, Reject):
     row = con.execute(

@@ -31,6 +31,71 @@ const coffeeWikiPromotion = {
   ].join(''),
 };
 
+const coffeeWikiRebirth = {
+  id: 'rebirth',
+  name: () => S('Ascenso transcendente', 'Transcendent Rebirth', '轉生指南', 'Renascimento Transcendente', '転生ガイド'),
+  sub: () => S('Requisitos, la Valkyrie y Niflheim', 'Requirements, the Valkyrie & Niflheim', '轉生條件、女武神與尼芙菲姆', 'Requisitos, a Valkyrie e Niflheim', '転生条件・ヴァルキリー・ニヴルヘイム'),
+  face: () => or('✦'),
+  render: () => [
+    ra(
+      S('Ascenso transcendente', 'Transcendent Rebirth', '轉生指南', 'Renascimento Transcendente', '転生ガイド'),
+      S('De 2nd job a trabajo transcendente', 'From 2nd job to transcendent job', '從二轉到轉生職業：條件、流程與第 4 階', 'Da 2ª classe ao trabalho transcendente', '二次職から転生職へ'),
+      '3.0',
+      { art: xs('niflheim') }
+    ),
+    Le(
+      S('Lista de verificación', 'Rebirth Checklist', '轉生四步檢核', 'Checklist de Renascimento', '転生チェックリスト'),
+      Wa(
+        ['步驟', '條件與說明'],
+        [
+          ['1. 二轉職業 Base 99 / Job 50', '12 個經典二轉職業（騎士、十字軍、巫師、賢者、獵人、吟遊詩人、祭司、武僧、刺客、盜賊、鐵匠、鍊金術士）達到 Base Lv 99、Job Lv 50。忍者／神槍手、跆拳系無轉生形態。'],
+          ['2. 通過影子對決試煉', '影子對決（Shadow Duel）：單人試煉關卡，對手是你自己二轉職業的影子鏡像，難度為配裝滿級水準。通關後才可轉生，不收費用。'],
+          ['3. 找普隆德拉廣場女武神', '在普隆德拉廣場遠征隊長旁邊找女武神（Valkyrie）對話，確認轉生。'],
+          ['4. 即時選擇轉生職業', '轉生為高等初心者（Lv 1 / Job 1）後即時選擇轉生職業，不用練高等初心者。詩人線按性別分流：男角→搞笑藝人，女角→冷豔舞姬。'],
+        ]
+      )
+    ),
+    Le(
+      S('Qué se conserva y qué se pierde', 'What You Keep & Lose', '保留與失去', 'O que se mantém e o que se perde', '残るもの・失うもの'),
+      Wa(
+        ['項目', '內容'],
+        [
+          ['保留', '裝備、卡片、卡芙拉點數、倉庫、已通關關卡、MVP 擊殺紀錄。'],
+          ['失去', '等級、屬性、天賦、專精、已裝備的裝備（會回到背包）。'],
+        ]
+      )
+    ),
+    Le(
+      S('Trabajos transcendentes', 'Transcendent Jobs', '轉生職業一覽（台灣原版名）', 'Trabalhos transcendentes', '転生職一覧'),
+      Wa(
+        ['職業線', '轉生職業'],
+        [
+          ['騎士系', '騎士領主、聖殿十字軍'],
+          ['法師系', '超魔導師、智者'],
+          ['服事系', '神官、武術宗師'],
+          ['弓箭手系', '神射手、搞笑藝人、冷豔舞姬'],
+          ['盜賊系', '十字刺客、神行太保'],
+          ['商人系', '神工匠、創造者'],
+          ['忍者／神槍手', '無轉生形態（正史）：陽炎／朧、反抗軍維持原線。'],
+        ]
+      )
+    ),
+    Le(
+      S('Bonos de transcendido', 'Transcendent Bonuses', '轉生加成', 'Bônus de transcendido', '転生ボーナス'),
+      Oe('轉生後 HP +25%，Job 上限提升至 70（+20 技能點），技能欄位 5 → 6 格。轉生職業保留一轉＋二轉天賦樹（50＋50 點），再加金色「轉生技能」分支，共 62 個轉生技能（Episode 9 主體＋後期追加技能，後者於圖鑑標示為後期追加）。')
+    ),
+    Le(
+      S('Tier 4: Niflheim', 'Tier 4: Niflheim', '第 4 階：尼芙菲姆', 'Tier 4: Niflheim', '第4階：ニヴルヘイム'),
+      Oe('第 4 階關卡尼芙菲姆（Lv 61–70，不死／影子），入場須轉生職業、GS 600，並先擊敗古城頭目。最終頭目為亡靈君主（Lord of Death）。尼芙菲姆掉落第 4 階裝備、亡靈君主卡片、亡靈君主／鬼火寵物蛋，頭目亦掉落綠寶石。')
+    ),
+    Le(
+      S('Límites del High Novice', 'High Novice Limits', '高等初心者限制', 'Limites do High Novice', 'ハイ・ノービスの制限'),
+      Oe('未選擇轉生職業前，高等初心者無法進入第 3 階、第 4 階關卡、無盡之塔與 MVP 競技場。關卡卡片會顯示原因，不會彈出錯誤；選好轉生職業後即解除限制。')
+      + '<p><a class="ro-btn wk-link" href="talents.html" target="_blank" rel="noopener">🌳 在天賦模擬器查看轉生職業天賦樹</a></p>'
+    ),
+  ].join(''),
+};
+
 const coffeeWikiDroptable = {
   id: 'droptable',
   name: () => S('Tabla de drops', 'Drop Tables', '掉落總覽與機率', 'Tabela de Drops', 'ドロップ率一覧'),
@@ -93,6 +158,7 @@ function coffeeWikiEntries() {
   return [
     a3, P9, q9, I9, R9, B9, N9, O9, Q9, F9,
     coffeeWikiPromotion,
+    coffeeWikiRebirth,
     z9, H9, tK, nK,
     coffeeWikiDroptable,
     oK, G9,
