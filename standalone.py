@@ -15,7 +15,7 @@ import time
 from aiohttp import web, WSMsgType
 import psycopg
 import tower
-from scripts import arena, party, party_loot, environment, admin, gear_affixes, config_panel, storage
+from scripts import arena, party, party_loot, environment, admin, gear_affixes, config_panel, storage, rebirth
 from scripts.dashboard import monitor
 from scripts.deployment import accepts_origin, public_origin
 from psycopg.rows import dict_row
@@ -451,6 +451,12 @@ def dispatch(method,action,b,token):
         if action=='storage/withdraw' and method=='POST':
             settings=environment.read(con)['settings']
             return storage.withdraw(con,aid,b,RULES,settings,Reject)
+        if action=='rebirth' and method=='POST':
+            settings=environment.read(con)['settings']
+            return rebirth.rebirth(con,aid,b,settings,Reject)
+        if action=='rebirth/choose' and method=='POST':
+            settings=environment.read(con)['settings']
+            return rebirth.choose_job(con,aid,b,settings,Reject)
         if action=='questions/decline' and method=='POST':
             con.execute("UPDATE localro.accounts SET recovery='declined' WHERE id=%s AND answer_hash IS NULL",(aid,))
             return {'ok':True}
