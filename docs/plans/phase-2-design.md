@@ -317,7 +317,7 @@ Midgard (local extraction, `game_data.gdc` `CLASSES`): trans roughly **doubles**
 | T1 | 1–15 | 0–40 | Prontera · Sewer · Sunken |
 | T2 | 16–35 | 110–185 | Byalan · Payon · Payon Cave · Prt Castle (Job Lv 50) |
 | T3 | 31–60 | 280–460 | Geffen 280 · Goblin Camp 310 · Goblin Throne 340 · Pyramid 380 · Glast Heim 460 |
-| **T4** | **61–70** | **600 / 620 / 640 per stage (decided — Q9)** | **Niflheim (recommended)** |
+| **T4** | **61–70** | **600 / 620 / 640 per stage (decided — Q9)** | **Niflheim (decided — Q10)** |
 
 **Gate discussion (Q9 — DECIDED 2026-12-09):** the user chose to keep the mockup's per-stage gates — **Niflheim GS 600, Abyss Lake GS 620, Glast Heim Depths GS 640** — over the doc's earlier recommended single gate of 500. Note: max attainable GS is only ~640, so Glast Heim Depths at 640 is endgame-only at launch, and T4 gear must be obtainable at or below the gate it unlocks (bootstrapping: T3 gear plus T4's own drops must bridge the gap). Entry still also requires transcendent job + Glast Heim cleared.
 
@@ -540,7 +540,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q7 | Is 卡芙拉 the right zh-TW for Kafra / Kafra Points (卡芙拉點數)? | Confirm against the game's zh-TW name table. |
 | Q8 | **Trans numbers:** base HP bonus (+25% recommended), extra talent points (+20 skill points from Job 70 recommended), stat/ATK multipliers per trans job? (2nd job is ×1.1 ATK/MATK, ×2–3 HP, +50 talent points — what are the trans equivalents?) | Needs user numbers, or accept RO headline numbers (+25% HP/SP, +20 points). Job-cap spike (R3) first. |
 | Q9 | **T4 GS gate:** roadmap says ~600+, but max attainable GS is only ~640. 500? 550? 600? Or gate on trans job + Glast Heim clear with GS 500 as a soft gate (recommended)? | **Decided 2026-12-09: keep 600 / 620 / 640 per-stage gates (Niflheim 600, Abyss Lake 620, Glast Heim Depths 640).** Doc's 500 recommendation overruled. |
-| Q10 | T4 map + MVP: **Niflheim / Lord of Death (recommended)** vs Abyss Lake / Detale vs Glast Heim Depths / Baphomet variant? | Recommended: Niflheim. |
+| Q10 | T4 map + MVP: **Niflheim / Lord of Death (recommended)** vs Abyss Lake / Detale vs Glast Heim Depths / Baphomet variant? | **Decided 2026-12-09: Niflheim / Lord of Death.** Abyss Lake + Glast Heim Depths stay as held alternates (functions 10–11 OFF). |
 | Q11 | Function-selection placement: `/config` admin tab (spec) vs a player-facing screen vs a pre-deploy checklist outside the game? | Recommended: `/config` tab. |
 | Q12 | zh-TW trans job names (§3.1) — confirm against the game's own zh-TW name table before building. | — |
 | Q13 | Rebirth cost: none (recommended), Kafra Points, a fragment item (Midgard: 4 Ymir fragments + Randgris card), or zeny? Does Kafra Points survive rebirth? (Unverified in official RO.) | Recommended: no cost. |
