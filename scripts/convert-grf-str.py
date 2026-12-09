@@ -15,7 +15,17 @@ from PIL import Image
 
 def convert_image_to_rgba_png(src: Path, dst: Path) -> None:
     """Convert an RO .bmp or .tga texture to RGBA PNG, keying out RO magenta
-    (255, 0, 255) and pure-black background corners when no alpha channel exists."""
+    (255, 0, 255) and black backgrounds when no alpha channel exists.
+
+    Original RO glow textures often have a near-black background (e.g. dark
+    grey 27,27,27 from the .bmp) rather than pure black (0,0,0). A strict
+    pure-black key leaves those fully opaque, and they render as a black
+    square at large scale. For a dark corner we therefore use
+    luminance-to-alpha unpremultiplication (threshold 40): the dark
+    background becomes transparent and only the glowing part stays.
+    """
+    import numpy as np
+
     img = Image.open(src)
     had_alpha = img.mode in ("RGBA", "LA") or (
         img.mode == "P" and "transparency" in img.info
@@ -26,14 +36,29 @@ def convert_image_to_rgba_png(src: Path, dst: Path) -> None:
         w, h = rgba.size
         corner = px[0, 0]
         is_magenta_bg = corner[0] >= 250 and corner[1] <= 5 and corner[2] >= 250
-        is_black_bg = corner[0] == 0 and corner[1] == 0 and corner[2] == 0
-        for y in range(h):
-            for x in range(w):
-                r, g, b, a = px[x, y]
-                if r >= 250 and g <= 5 and b >= 250:
-                    px[x, y] = (0, 0, 0, 0)
-                elif is_black_bg and not is_magenta_bg and r == 0 and g == 0 and b == 0:
-                    px[x, y] = (0, 0, 0, 0)
+        corner_lum = max(corner[0], corner[1], corner[2])
+        if is_magenta_bg:
+            for y in range(h):
+                for x in range(w):
+                    r, g, b, a = px[x, y]
+                    if r >= 250 and g <= 5 and b >= 250:
+                        px[x, y] = (0, 0, 0, 0)
+        elif corner_lum < 40:
+            # Near-black background: luminance-to-alpha unpremultiplication.
+            arr = np.array(rgba).astype(np.float32)
+            rgb = arr[:, :, :3]
+            lum = rgb.max(axis=2)
+            bg = lum <= 40
+            new_alpha = np.where(bg, 0, lum)
+            safe = np.where(lum > 0, lum, 1)
+            new_rgb = np.where(
+                bg[:, :, None],
+                0,
+                np.clip(rgb / (safe[:, :, None] / 255.0), 0, 255),
+            )
+            rgba = Image.fromarray(
+                np.dstack([new_rgb, new_alpha]).astype(np.uint8), "RGBA"
+            )
     dst.parent.mkdir(parents=True, exist_ok=True)
     rgba.save(dst, format="PNG")
 
