@@ -103,7 +103,7 @@ Give maxed 2nd-job characters the RO-canonical next tier (Episode 9 Rebirth, 200
 | High Novice grind | Job Lv 10 → High 1st → Job Lv 50 → trans job | **No High-Novice grind: transcendent job selectable immediately after rebirth** (decided — Q2, 2026-12-09; the survivors-like has no 1st-class quest content to replay) |
 | Reset | Full reset to Lv 1/1 | Same: level/exp/jobLevel/jobExp/talents/spec reset on **one character**; account-level progress untouched (inventory, cards, Kafra Points, storage, dyes, pets, achievements, other characters) |
 | Growth | +25% HP/SP, +20 skill points (Job 70) | Same headline numbers (decided — Q8, 2026-12-09). Base Lv cap stays 99; Job Lv cap for trans jobs rises 50 → 70 (needs a bundle patch — see §7 risk R3) |
-| Skill slots | n/a (no slot system in RO) | 5 → **6** total (myRagnarok rule, Q3) |
+| Skill slots | n/a (no slot system in RO) | 5 → **6** total (myRagnarok rule, decided — Q3, 2026-12-09) |
 | Midgard parallel | — | Midgard's model is the closest structural reference: trans = job2 dict + merged `trans` overlay; rebirth resets the class to Lv 1, Lv 50 cap, +2 stats, 4 Ymir fragments, Randgris card; trans adds **no** skill slot but **+1 passive slot**; trans roughly **doubles** hp/dmg bonuses and adds `dmg_more` 1.2–2.3 (High Priest excepted). Midgard also has a separate 50-level **Rebirth Lv prestige climb** (xp_mult 1.5→14.5, wings currency up to 10, 10 cosmetic auras, +1 legendary slot) — a template for a later prestige ladder, **not** Phase 2 scope |
 
 ### 2.3 Rebirth flow (player-facing)
@@ -533,7 +533,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 |---|---|---|
 | Q1 | Player-facing term: 轉生, 轉生職業, or 超越者? | **Decided 2026-12-09: 轉生.** The game already uses 轉職 (job change) and 二轉 (2nd job). |
 | Q2 | High Novice gate: pick the trans job immediately, or must High Novice reach Job Lv 10 first (RO canon)? | **Decided 2026-12-09: immediate pick, no grind.** |
-| Q3 | Skill slots: 2nd jobs already have 5; trans +1 = **6 total**? Or does trans keep 5? | Spec assumes 6. (Roadmap's "5th skill slot" is not an official RO concept — §0.3.) |
+| Q3 | Skill slots: 2nd jobs already have 5; trans +1 = **6 total**? Or does trans keep 5? | **Decided 2026-12-09: 6 total.** (The "5th skill slot" is not an official RO concept — §0.3.) |
 | Q4 | What can High Novice do? Tower / Arena / T3 barred until the trans job is chosen? | Spec assumes barred. |
 | Q5 | **Kagerou/Oboro + Rebellion in Phase 2?** They are 2011/2013, post-3rd-job, no rebirth — including them is a deliberate anachronism. Also: which is the game's 14th rank-2 line (audit: 16 rank-2 jobs, 12 classic lines)? | **Decided 2026-12-09: hold — follow official RO. No transcendent form for the ninja/gunslinger lines; their advancement is a direct job change (Ninja → Kagerou/Oboro, Gunslinger → Rebellion), not rebirth.** |
 | Q6 | Valkyrie location: Plaza next to the expedition captain, inside Prontera Castle, or a Valhalla room? | Spec: Plaza next to the captain. |
