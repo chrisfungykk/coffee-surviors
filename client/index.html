@@ -36,28 +36,28 @@
     <link rel="stylesheet" crossorigin href="./build/main-hOcO6pzu.css">
     <link rel="stylesheet" href="./login-gate.css">
     <script src="./login-gate.js"></script>
-  <style>#coffee-bulletin{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));height:26px;display:flex;align-items:center;overflow:hidden;pointer-events:none;background:rgba(23,38,54,.72);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:white;font:15px/26px system-ui;z-index:2147483000;padding-right:env(safe-area-inset-right,0px)}#coffee-bulletin[hidden]{display:none!important}#coffee-bulletin .cb-track{flex:1 1 auto;min-width:0;overflow:hidden;pointer-events:none}#coffee-bulletin .cb-track span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}#coffee-bulletin-close{flex:0 0 auto;pointer-events:auto;width:32px;height:26px;border:none;border-left:1px solid rgba(255,255,255,.18);background:rgba(15,23,42,.6);color:#e2e8f0;font:700 13px/1 system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}#coffee-bulletin-close:hover,#coffee-bulletin-close:focus-visible{background:#334155;color:#fff;outline:none}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin .cb-track span{animation:none;padding-left:1em}}.loot-labels{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}.loot-lbl{position:absolute;left:0;top:0;padding:1px 6px;border-radius:3px;background:rgba(12,16,24,.76);border:1px solid rgba(255,255,255,.3);font:600 11px/1.35 system-ui,-apple-system,sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 1px 4px rgba(0,0,0,.45);will-change:transform}</style><link rel="stylesheet" href="./training.css"><link rel="stylesheet" href="./in-game-admin.css"></head>
+  <style>#coffee-bulletin{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));height:26px;display:flex;align-items:center;overflow:hidden;pointer-events:none;background:rgba(23,38,54,.72);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:white;font:15px/26px system-ui;z-index:2147483000;padding-right:env(safe-area-inset-right,0px)}#coffee-bulletin[hidden]{display:none!important}#coffee-bulletin .cb-track{flex:1 1 auto;min-width:0;overflow:hidden;pointer-events:none}#coffee-bulletin .cb-track span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}#coffee-bulletin-close{flex:0 0 auto;pointer-events:auto;width:32px;height:26px;border:none;border-left:1px solid rgba(255,255,255,.18);background:rgba(15,23,42,.6);color:#e2e8f0;font:700 13px/1 system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}#coffee-bulletin-close:hover,#coffee-bulletin-close:focus-visible{background:#334155;color:#fff;outline:none}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin .cb-track span{animation:none;padding-left:1em}}.loot-labels{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}.loot-lbl{position:absolute;left:0;top:0;padding:1px 6px;border-radius:3px;background:rgba(12,16,24,.76);border:1px solid rgba(255,255,255,.3);font:600 11px/1.35 system-ui,-apple-system,sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 1px 4px rgba(0,0,0,.45);will-change:transform}</style><link rel="stylesheet" href="./training.css"><link rel="stylesheet" href="./in-game-admin.css"><link rel="stylesheet" href="./storage.css"><link rel="stylesheet" href="./phase2-preview.css"></head>
   <body>
     <div id="login-gate" role="dialog" aria-modal="true" aria-labelledby="login-gate-title">
       <div class="login-gate-card">
-        <div class="login-gate-title" id="login-gate-title"><img class="login-gate-mark" src="app-icons/myragnarok-mark.svg" alt="" width="24" height="24" /><span>myRagnarok · Login</span></div>
+        <div class="login-gate-title" id="login-gate-title"><img class="login-gate-mark" src="app-icons/myragnarok-mark.svg" alt="" width="24" height="24" /><span>myRagnarok · 登入</span></div>
         <form class="login-gate-body" id="login-gate-form" autocomplete="off" novalidate>
-          <p class="login-gate-desc">Enter the password to continue to the game.</p>
+          <p class="login-gate-desc">請輸入通行碼以繼續進入遊戲。</p>
           <label class="login-gate-label" for="login-gate-password">
-            Password
+            通行碼
             <input
               class="login-gate-input"
               id="login-gate-password"
               name="password"
               type="password"
-              placeholder="Enter password"
+              placeholder="請輸入通行碼"
               autocomplete="current-password"
               autofocus
               required
             />
           </label>
           <div class="login-gate-error" id="login-gate-error" role="alert" aria-live="assertive"></div>
-          <button class="login-gate-submit" id="login-gate-submit" type="submit">Log In</button>
+          <button class="login-gate-submit" id="login-gate-submit" type="submit">登入</button>
         </form>
       </div>
     </div>
@@ -120,6 +120,7 @@
         <button class="ro-btn" id="lobby-char">Personaje <kbd class="desktop-only">C</kbd></button>
         <button class="ro-btn" id="lobby-switch">Cambiar personaje <kbd class="desktop-only">X</kbd></button>
         <button class="ro-btn" id="lobby-options" aria-label="Opciones">⚙ <kbd class="desktop-only">Esc</kbd></button>
+        <button class="ro-btn" id="lobby-p2-preview">Phase 2 預覽</button>
       </div>
       <button id="chat-toggle" class="touch-only hidden" aria-label="Chat">💬<span id="chat-unread" class="hidden"></span></button>
       <div id="party-frame" class="hidden"></div>
@@ -581,6 +582,58 @@
         <div class="btn-row pad">
           <span class="spacer"></span>
           <button class="ro-btn" id="ps-close">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="storage" class="overlay hidden">
+      <div class="ro-window storage-window">
+        <div class="ro-title">Kafra de almacén</div>
+        <div class="ro-body">
+          <div class="storage-top">
+            <span id="storage-cap" class="muted"></span>
+          </div>
+          <div class="storage-cols">
+            <div class="storage-col">
+              <h3>Inventario</h3>
+              <div id="storage-inv" class="storage-grid"></div>
+            </div>
+            <div class="storage-col">
+              <h3>Almacén</h3>
+              <div id="storage-stored" class="storage-grid"></div>
+            </div>
+          </div>
+          <div id="storage-note" class="info-panel"></div>
+        </div>
+        <div class="btn-row pad">
+          <span class="spacer"></span>
+          <button class="ro-btn" id="storage-close">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="phase2-preview" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="p2-dialog-title">
+      <div class="ro-window p2-window" data-dir="original">
+        <div class="ro-title p2-titlebar">
+          <div class="p2-title-left">
+            <span class="p2-diamond" aria-hidden="true"></span>
+            <span id="p2-dialog-title" class="p2-title-text">Phase 2 轉生方向預覽</span>
+            <span class="p2-preview-badge">設計預覽</span>
+          </div>
+          <div class="p2-title-right">
+            <div id="p2-dir-bar" class="p2-dir-bar" aria-label="設計方向切換"></div>
+            <button type="button" class="p2-close-btn" data-p2-close aria-label="關閉設計預覽">✕</button>
+          </div>
+        </div>
+        <div class="p2-readonly-bar">
+          <span>設計預覽（唯讀）— 不寫入存檔、不呼叫 API、不更動帳號與角色資料</span>
+          <span>Esc 關閉 · 方向鍵移動 · Enter 選取</span>
+        </div>
+        <div id="p2-tabs" class="p2-tabs" role="tablist" aria-label="Phase 2 預覽分頁"></div>
+        <div id="p2-body" class="ro-body p2-body"></div>
+        <div class="p2-footer">
+          <span>風格選擇僅暫存於本次瀏覽階段（sessionStorage），不寫入存檔。</span>
+          <button type="button" class="p2-btn" data-p2-close>關閉預覽</button>
         </div>
       </div>
     </div>

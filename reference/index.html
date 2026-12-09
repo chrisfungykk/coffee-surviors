@@ -120,6 +120,7 @@
         <button class="ro-btn" id="lobby-char">Personaje <kbd class="desktop-only">C</kbd></button>
         <button class="ro-btn" id="lobby-switch">Cambiar personaje <kbd class="desktop-only">X</kbd></button>
         <button class="ro-btn" id="lobby-options" aria-label="Opciones">⚙ <kbd class="desktop-only">Esc</kbd></button>
+        <button class="ro-btn" id="lobby-p2-preview">Phase 2 預覽</button>
       </div>
       <button id="chat-toggle" class="touch-only hidden" aria-label="Chat">💬<span id="chat-unread" class="hidden"></span></button>
       <div id="party-frame" class="hidden"></div>
@@ -607,6 +608,32 @@
         <div class="btn-row pad">
           <span class="spacer"></span>
           <button class="ro-btn" id="storage-close">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="phase2-preview" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="p2-dialog-title">
+      <div class="ro-window p2-window" data-dir="original">
+        <div class="ro-title p2-titlebar">
+          <div class="p2-title-left">
+            <span class="p2-diamond" aria-hidden="true"></span>
+            <span id="p2-dialog-title" class="p2-title-text">Phase 2 轉生方向預覽</span>
+            <span class="p2-preview-badge">設計預覽</span>
+          </div>
+          <div class="p2-title-right">
+            <div id="p2-dir-bar" class="p2-dir-bar" aria-label="設計方向切換"></div>
+            <button type="button" class="p2-close-btn" data-p2-close aria-label="關閉設計預覽">✕</button>
+          </div>
+        </div>
+        <div class="p2-readonly-bar">
+          <span>設計預覽（唯讀）— 不寫入存檔、不呼叫 API、不更動帳號與角色資料</span>
+          <span>Esc 關閉 · 方向鍵移動 · Enter 選取</span>
+        </div>
+        <div id="p2-tabs" class="p2-tabs" role="tablist" aria-label="Phase 2 預覽分頁"></div>
+        <div id="p2-body" class="ro-body p2-body"></div>
+        <div class="p2-footer">
+          <span>風格選擇僅暫存於本次瀏覽階段（sessionStorage），不寫入存檔。</span>
+          <button type="button" class="p2-btn" data-p2-close>關閉預覽</button>
         </div>
       </div>
     </div>
