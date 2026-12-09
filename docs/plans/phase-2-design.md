@@ -51,7 +51,7 @@ Give maxed 2nd-job characters the RO-canonical next tier (Episode 9 Rebirth, 200
 |---|---|---|
 | 1 | Rebirth system (Valkyrie NPC, requirements, confirm, High Novice) | ✅ Include |
 | 2–7 | Transcendent jobs, 6 classic lines (Knight, Mage, Acolyte, Archer, Thief, Merchant) — 13 jobs | ✅ Include |
-| 8 | Transcendent paths for ninja_master / gunslinger_master (Kagerou/Oboro, Rebellion) | ❌ Hold (Q5 — anachronism) |
+| 8 | Transcendent paths for ninja_master / gunslinger_master (Kagerou/Oboro, Rebellion) | ❌ Hold — no trans form in official RO (Q5 decided 2026-12-09) |
 | 9 | Tier 4 stage — Niflheim, Lv 61–70 (recommended, §4) | ✅ Include |
 | 10–11 | Tier 4 alternates — Abyss Lake, Glast Heim Depths | ❌ Hold (one T4 map in Phase 2) |
 | 12 | Transcendent skill effects (GRF originals, v2.3 pattern) | ✅ Include |
@@ -535,7 +535,7 @@ Borrowable: the **two-step job change** (path card → starting-skill pick), the
 | Q2 | High Novice gate: pick the trans job immediately, or must High Novice reach Job Lv 10 first (RO canon)? | Spec assumes immediate. |
 | Q3 | Skill slots: 2nd jobs already have 5; trans +1 = **6 total**? Or does trans keep 5? | Spec assumes 6. (Roadmap's "5th skill slot" is not an official RO concept — §0.3.) |
 | Q4 | What can High Novice do? Tower / Arena / T3 barred until the trans job is chosen? | Spec assumes barred. |
-| Q5 | **Kagerou/Oboro + Rebellion in Phase 2?** They are 2011/2013, post-3rd-job, no rebirth — including them is a deliberate anachronism. Also: which is the game's 14th rank-2 line (audit: 16 rank-2 jobs, 12 classic lines)? | Recommended: **hold** for Phase 3-era work, or approve as a labelled deviation. |
+| Q5 | **Kagerou/Oboro + Rebellion in Phase 2?** They are 2011/2013, post-3rd-job, no rebirth — including them is a deliberate anachronism. Also: which is the game's 14th rank-2 line (audit: 16 rank-2 jobs, 12 classic lines)? | **Decided 2026-12-09: hold — follow official RO. No transcendent form for the ninja/gunslinger lines; their advancement is a direct job change (Ninja → Kagerou/Oboro, Gunslinger → Rebellion), not rebirth.** |
 | Q6 | Valkyrie location: Plaza next to the expedition captain, inside Prontera Castle, or a Valhalla room? | Spec: Plaza next to the captain. |
 | Q7 | Is 卡芙拉 the right zh-TW for Kafra / Kafra Points (卡芙拉點數)? | Confirm against the game's zh-TW name table. |
 | Q8 | **Trans numbers:** base HP bonus (+25% recommended), extra talent points (+20 skill points from Job 70 recommended), stat/ATK multipliers per trans job? (2nd job is ×1.1 ATK/MATK, ×2–3 HP, +50 talent points — what are the trans equivalents?) | Needs user numbers, or accept RO headline numbers (+25% HP/SP, +20 points). Job-cap spike (R3) first. |
