@@ -2,7 +2,7 @@
 
 - **Branch:** `phase-1-core-systems` (to be created off `rename-myragnarok`)
 - **Scope:** Warehouse (Kafra Storage) + the three small 3.0 leftovers. No Transcendent work.
-- **Status:** Design + implementation. No deploy until the user approves push/deploy.
+- **Status:** Implemented and deployed live 2026-12-09 (branch `phase-1-core-systems` `e625a3b`, merged into `rename-myragnarok` as `c455866`); awaiting the user's in-game verification. No further deploy from this design.
 
 ---
 

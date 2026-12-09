@@ -2,6 +2,7 @@
 
 - **Current version:** myRagnarok v2.3 (branch `rename-myragnarok`, live on Render)
 - **Current stage:** 2nd jobs (14 rank-2 jobs + `ninja_master` / `gunslinger_master`), Tier 3 up to Glast Heim Lv 51–60, Endless Tower F100, MVP Arena, Trading v2, Training Room 2.0, accurate drops, loot beams, GRF original skill effects
+- **Phase 1 status:** ✅ DONE — live 2026-12-09 (merge `c455866`). Next up is Phase 2 (Transcendent), not yet started.
 - **Basis:** Official RO progression timeline (2nd job → Transcendent → 3rd job), Midgard Survivors (nearQ) as a survivors-like reference, and the original GRF / rAthena / roBrowser provenance research
 - **Status:** Planning document only. No code, branch, or deploy is implied by this document. Each phase needs explicit approval before implementation.
 
@@ -14,17 +15,16 @@
 | Jobs | 9 rank-1 (incl. taekwon / ninja / gunslinger) + 14 rank-2 + ninja_master / gunslinger_master |
 | Stages | T1 prontera / sewer / sunken; T2 byalan / payon / payon_cave / prt_castle / louyang / deviling; T3 geffen / goblin_camp / goblin_throne / pyramid / glast_heim |
 | Endgame | Endless Tower (F100 Royal Gold dye), MVP Arena (39 bosses, weekly bounty), boss pets (Osiris / Baphomet), secret pets |
-| Systems | Trading v2 (ores), Training Room 2.0, accurate drops (server seed), loot beams, solo x1/x2/x3 (no drop penalty) |
+| Systems | Trading v2 (ores), Training Room 2.0, accurate drops (server seed), loot beams, solo x1/x2/x3 (no drop penalty), Kafra Storage warehouse (capacity 200, account-wide) |
 | Effects | GRF original STR/WAV for P0/P1/P2/P3 + continuation (31 black-box textures fixed, Lord of Vermilion 4000ms) |
 | Hosting | Render free tier, public interim with casual 1234 gate; private-only access still the end goal |
 
-Remaining small 3.0 items (from `docs/plans/3.0-design.md`, not yet done):
-- Remove the "En desarrollo" / dev tag from 2nd jobs in the talent calculator (`client/build/talents-*.js`)
-- Pass `settings.treeLayout` (6th arg) and apply `jobSkills` in the talent calculator so the wiki matches in-game trees
-- Localise the login gate to zh-TW ("請輸入通行碼…")
+Phase 1 is complete — live 2026-12-09 (see §3). The 3.0 leftovers are done, and the warehouse is live:
 
-Missing core system:
-- **No warehouse / Kafra Storage.** There is no storage API and no storage NPC in Prontera Plaza. CORRECTION (verified 2026-12-09): gear/cards are **already account-wide** (`account.v1.inventory` / `account.v1.cards`, shared by every character; `characters.v1` stores no inventory), so the warehouse is **not** a cross-character transfer mechanism. It is a separate long-term vault (RO's Kafra Storage): a place to park gear/cards you are keeping but not carrying in the active inventory, so the active inventory stays clean and has headroom. Design: `docs/plans/phase-1-design.md`.
+- "En desarrollo" dev tag removed from 2nd jobs in the talent calculator and in-game wiki.
+- Talent calculator passes `settings.treeLayout` and applies per-job `jobSkills`, so the wiki matches in-game trees.
+- Login gate localised to zh-TW ("請輸入通行碼…").
+- **Warehouse / Kafra Storage — LIVE.** Storage API (`POST /api/storage/{list,deposit,withdraw}`, `localro.storage` table) and a Kafra Storage NPC in Prontera Plaza next to the presets Kafra. CORRECTION (verified 2026-12-09): gear/cards are **already account-wide** (`account.v1.inventory` / `account.v1.cards`, shared by every character; `characters.v1` stores no inventory), so the warehouse is **not** a cross-character transfer mechanism. It is a separate long-term vault (RO's Kafra Storage): a place to park gear/cards you are keeping but not carrying in the active inventory, so the active inventory stays clean and has headroom. Design: `docs/plans/phase-1-design.md`. Still awaiting the user's in-game verification (deposit/withdraw gear + cards, capacity count).
 
 ---
 
@@ -40,7 +40,9 @@ Midgard Survivors (nearQ, Godot 4.7.2, Vulkan reference build) follows the same 
 
 ---
 
-## 3. Phase 1 — Core systems (warehouse + 3.0 leftovers)
+## 3. Phase 1 — Core systems (warehouse + 3.0 leftovers) — ✅ DONE, live 2026-12-09
+
+**Status:** implemented on branch `phase-1-core-systems` (`e625a3b`), merged into `rename-myragnarok` as `c455866`, deployed live 2026-12-09 ~16:21 HKT and curl-verified (`/api/health` OK, `storage.css` 200, `coffeeStorage` in main bundle, `storage/list` returns 401 when unauthenticated, login gate zh-TW, "En desarrollo" 0 in main bundle). Roadmap Space updated the same day: all four Phase 1 items marked complete. Still awaiting the user's in-game verification of the warehouse (deposit/withdraw, capacity count).
 
 Goal: fill the missing core system and the small 3.0 gaps first. Small, self-contained, high value for the current game.
 
