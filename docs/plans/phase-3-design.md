@@ -66,7 +66,7 @@ Give transcendent characters the RO-canonical next tier (Renewal 3rd jobs, 2009)
 | 1 | 3rd-job advancement system (requirements, job change, caps) | ✅ Include |
 | 2–8 | 3-1 jobs (7): Rune Knight, Royal Guard, Warlock, Ranger, Arch Bishop, Guillotine Cross, Mechanic | ✅ Include (v3.1) |
 | 9–14 | 3-2 jobs (6): Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro, Wanderer | ❌ Hold for v3.2 — **decided 2026-12-10 (Q1: waves)** |
-| 15 | 3rd-job paths for ninja_master / gunslinger_master (Kagerou/Oboro, Rebellion) | ❌ Hold — 2011/2013, post-3rd-job, no rebirth (Q2, same as Phase 2 Q5) |
+| 15 | 3rd-job paths for ninja_master / gunslinger_master (Kagerou/Oboro, Rebellion) | ✅ Include, **labelled as an anachronism** — **decided 2026-12-10 (Q2)**. Wave: v3.1 (recommended — closes the gap in the same release as the 3-1 wave; user can flip to v3.2). See §4 for the Job-cap note. |
 | 16 | 3rd-job paths for taekwon / super novice lines (Star Emperor/Soul Reaper, Hyper Novice) | ❌ Hold — later-era additions, out of Ep 13 scope (§0.5) |
 | 17 | Tier 5 stage — Splendide, Lv 71–100 (recommended, §5) | ✅ Include |
 | 18–20 | Tier 5 alternates — Manuk, El Dicastes / Scaraba Hole, Nidhoggur's Nest | ❌ Hold (follow-ups) |
@@ -199,12 +199,12 @@ ID blocks are the **verified** ones from §0.3 (launch block + Ep 14.3 extras `5
 
 | Line | Ep 13 status | Later tier (out of scope) | Phase 3 endgame |
 |---|---|---|---|
-| Ninja (`ninja_master`) | No 3rd job | **Kagerou / Oboro** (kRO 2 Nov 2011, Base 99 / Job 70, Amatsu hideout, 4 tests), then Shinkiro / Shiranui (200/70) | Stuck at Base 99 / Job 50; T4 content, Tower, Arena |
-| Gunslinger (`gunslinger_master`) | No 3rd job | **Rebellion** (Base 99 / Job 70; original kRO date **not verified** — only a much later SEA release, 21 Dec 2023, was found), then Night Watch (200/70) | Stuck at Base 99 / Job 50; T4 content, Tower, Arena |
+| Ninja (`ninja_master`) | No 3rd job | **Kagerou / Oboro** (kRO 2 Nov 2011, Base 99 / Job 70, Amatsu hideout, 4 tests), then Shinkiro / Shiranui (200/70) | **Advances to Kagerou / Oboro in v3.1** — labelled anachronism (Q2 decided 2026-12-10); see the Job-cap note below |
+| Gunslinger (`gunslinger_master`) | No 3rd job | **Rebellion** (Base 99 / Job 70; original kRO date **not verified** — only a much later SEA release, 21 Dec 2023, was found), then Night Watch (200/70) | **Advances to Rebellion in v3.1** — labelled anachronism (Q2 decided 2026-12-10); see the Job-cap note below |
 | Taekwon (`star_gladiator`, `soul_linker`) | No 3rd job; capped 99/50 | **Star Emperor / Soul Reaper** (99/50), then Sky Emperor / Soul Ascetic (200/70) | Stuck at Base 99 / Job 50 |
 | Super Novice | No 3rd job; no rebirth | **Expanded Super Novice** (99/99), then Hyper Novice (200/70) | Stuck at Base 99 / Job 99 |
 
-Including Kagerou/Oboro + Rebellion in Phase 3 would be a **deliberate anachronism (2–4 years early)**, the same category as Phase 2 Q5 — it must be a **labelled, explicit user decision**, not presented as "the RO timeline supports it". The player-facing gap is real: expanded-line characters have no progression in Phase 3 while classic lines get 3rd jobs. If the user wants to close it, the honest options are (a) ship Kagerou/Oboro + Rebellion as the expanded-line advancement in Phase 3 (anachronism, labelled), or (b) leave the gap and revisit in a later phase. See Q2.
+**Decided 2026-12-10 (Q2): include Kagerou/Oboro + Rebellion in Phase 3, labelled as a deliberate anachronism (2–4 years early — Kagerou/Oboro 2011, Rebellion 2013).** The in-game presentation must say so (wiki + NPC dialog), not present it as RO-timeline-correct. Implementation notes: (1) the official requirement is Base 99 / Job 70 as Ninja/Gunslinger — but `ninja_master` / `gunslinger_master` cap at Job 50 (no trans form), so the cap must be raised 50 → 70 for these two jobs, or the gate adapted to Job 50 (implementation decision); (2) the skill sets are small (verified against master `skill_db.yml` 2026-12-10): `KG_` 3023–3025 (3 skills), `OB_` 3026–3029 (4 skills) — most Kagerou/Oboro skills share the `NJ_` block (522–544), which needs a verification pass at implementation to separate base-Ninja from Kagerou/Oboro-only skills; `RL_` 2552–2572 (21 skills), of which **6 already exist in-game as `gunslinger_master` P3 skills** (`fire_dance` 2561, `dragon_tail` 2566, `fire_rain` 2567, `heat_barrel` 2568, `anti_material_blast` 2569, `hammer_of_god` 2571 — shipped in v2.3), leaving ~15 new Rebellion skills; (3) no rebirth — direct job change, like official RO; (4) zh-TW names: 陽炎／朧、反抗軍.
 
 ---
 
@@ -396,7 +396,7 @@ A **config/admin-style screen, not a player-facing game screen** — a new `Phas
 | 1 | 三轉系統 | 達到 Base 99 / Job 70 嘅轉生職業，可找三轉導師轉職為三轉職業。 | **開** |
 | 2 | 三轉職業 — 3-1（7 職） | 盧恩騎士、皇家禁衛隊、咒術士、遊俠、大主教、十字斬首者、機械工匠。 | **開** |
 | 3 | 三轉職業 — 3-2（6 職） | 修羅、妖術師、魅影追蹤者、基因學者、宮廷樂師、浪姬舞者。 | **關**（v3.1 決定分波；v3.2 開） |
-| 4 | 三轉職業 — 忍者／神槍手 | 陽炎／朧、反抗軍（2011/2013，後於三轉，正史 — Q2）。 | **關** |
+| 4 | 三轉職業 — 忍者／神槍手 | 陽炎／朧、反抗軍（2011/2013，後於三轉，正史 — Q2）。 | **開**（破例提早出，標明 anachronism — Q2 決定 2026-12-10） |
 | 5 | 三轉職業 — 跆拳／初心者系 | 星帝／靈魂收割者、超級初心者（後期追加，正史 — §0.5）。 | **關** |
 | 6 | 第 5 階關卡 — 斯普倫迪德 | Lv 71–100 新巔峰關卡（拉菲尼族）。 | **開** |
 | 7 | 第 5 階關卡 — 馬努克 | Lv 71–100 備選關卡（沙法族）。 | **關** |
@@ -445,7 +445,7 @@ Why 16/17 default OFF: roadmap §6.2 places Tower-beyond-F100 and Arena rotation
 | # | Question | Options / recommendation |
 |---|---|---|
 | Q1 | **Waves:** v3.1 ships all 13 third classes at once, or the 3-1 wave (7 jobs) in v3.1 and the 3-2 wave (6 jobs) in v3.2? | **Decided 2026-12-10: waves — v3.1 ships 3-1 (7 jobs: Rune Knight, Royal Guard, Warlock, Ranger, Arch Bishop, Guillotine Cross, Mechanic), v3.2 ships 3-2 (6 jobs: Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro, Wanderer).** |
-| Q2 | **Kagerou/Oboro + Rebellion in Phase 3?** They are 2011/2013, post-3rd-job — including them is a deliberate anachronism. Expanded lines otherwise have no progression in Phase 3. | **Recommended: hold** (same as Phase 2 Q5) — or ship them labelled as an anachronistic expanded-line advancement to close the gap. |
+| Q2 | **Kagerou/Oboro + Rebellion in Phase 3?** They are 2011/2013, post-3rd-job — including them is a deliberate anachronism. Expanded lines otherwise have no progression in Phase 3. | **Decided 2026-12-10: include, labelled as a deliberate anachronism (2–4 years early).** Wave: v3.1 (recommended — closes the gap in the same release as the 3-1 wave; user can flip to v3.2). Gate: Base 99 / Job 70 per official RO (needs the Job-cap note in §4: ninja_master/gunslinger_master cap at Job 50 today). |
 | Q3 | **Gate:** transcendent + Base 99 / Job 70 (hard gate, recommended) or Base 99 / Job 50 with a warning that Job 51–70 skill points are forfeited? | **Recommended: 99/70 hard gate** — a warning dialog is weaker than a gate, and the forfeiture cannot be undone. |
 | Q4 | **Talents on advancement:** kept (superset, recommended) or wiped and re-granted? | **Recommended: kept** — the 3rd-job tree is the trans tree + new skills; wiping would force players to rebuild a tree they already earned. |
 | Q5 | **Skill slots:** trans has 6; 3rd jobs keep 6 or +1 = 7? | **Recommended: keep 6** — 3rd jobs already gain a full new skill set; the slot count is a balance call, and 7 slots changes the skillbar layout (Training Room parity). Open to the user's call. |
