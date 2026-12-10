@@ -2,6 +2,7 @@
 from pathlib import Path
 from contextlib import suppress
 import hashlib
+import json
 import re
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -439,6 +440,16 @@ for old,new in [('_n(t.value*e*100,1)','coffeeRollText(t.value*e*100,1)'),
 manifest_fetch='fetch(`${Ys}manifest.json${a}`)'
 assert shared.count(manifest_fetch)==1
 shared=shared.replace(manifest_fetch,'fetch(`${Ys}manifest.json${a}`,{cache:"no-cache"})')
+# Sprite catalog: one fetch at boot instead of 255 per-sprite JSON fetches.
+# (Sprite PNGs are already lazy: only ui_/npc_/chest_ sheets load their image
+# at boot; the rest load on first use via sheet(). The JSONs were the remaining
+# per-sprite boot cost.)
+catalog_fetch='this.manifest=await(await fetch(`${Ys}manifest.json${a}`,{cache:"no-cache"})).json();const o=this.manifest;'
+assert shared.count(catalog_fetch)==1
+shared=shared.replace(catalog_fetch,'this.manifest=await(await fetch(`${Ys}manifest.json${a}`,{cache:"no-cache"})).json();const coffeeSpriteCatalog=await(await fetch(`${Ys}sprite-catalog.json`,{cache:"no-cache"})).json();const o=this.manifest;')
+sprite_block='i.map(async u=>{const m=Ys+o.sprites[u],h=await(await fetch(m)).json(),p=m.slice(0,m.lastIndexOf("/")+1);nD.test(u)?this.sheets.set(u,new fx(u,await Qs.load(p+h.image),h)):this.sheets.set(u,new fx(u,p+h.image,h)),c()})'
+assert shared.count(sprite_block)==1
+shared=shared.replace(sprite_block,'i.map(async u=>{const m=Ys+o.sprites[u],h=coffeeSpriteCatalog.sprites[u],p=m.slice(0,m.lastIndexOf("/")+1);if(!h)throw new Error(`Sprite no extraído: ${u}`);nD.test(u)?this.sheets.set(u,new fx(u,await Qs.load(p+h.image),h)):this.sheets.set(u,new fx(u,p+h.image,h)),c()})')
 revive='()=>"Revives una vez por partida con toda la vida"'
 assert shared.count(revive)==1
 shared=shared.replace(revive,'n=>Math.round(n)===1?"Revives una vez por partida con toda la vida":"每局可滿血復活 "+Math.round(n)+" 次"')
@@ -477,6 +488,12 @@ shared=shared.replace('Coffee 1.0','myRagnarok')
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
     shared_path.write_bytes(shared.encode('utf8'))
+# Sprite catalog: boot loads all sprite defs in one fetch instead of 255.
+_manifest=json.loads((client/'assets/manifest.json').read_text('utf8'))
+_catalog={'sprites':{}}
+for _sprite_id,_rel in _manifest['sprites'].items():
+    _catalog['sprites'][_sprite_id]=json.loads((client/'assets'/_rel).read_text('utf8'))
+write_if_changed(client/'assets/sprite-catalog.json',json.dumps(_catalog,separators=(',',':')))
 patch_once('if(e&&u.run&&(u.runStage??a)===a)return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null};', 'if(e&&u.run&&(u.runStage??a)===a){coffeeRunSpawn={stage:a,ids:u.coffeeExtra??[],rewards:u.coffeeRewards};return{ok:!0,sl:!!u.sl&&!!u.runKey,cap:u.cap??null,seed:u.seed??null}}')
 patch_once('run:p.run,runStage:a,cap:b??void 0','run:p.run,runStage:a,coffeeExtra:p.extraMonsters??[],coffeeRewards:p.rewardRules,cap:b??void 0')
 patch_once('function ZV(a){return eW(pt[a])}', 'function ZV(a){return eW(coffeeSpawnScript(a))}')

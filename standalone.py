@@ -803,6 +803,12 @@ async def index(request):return web.FileResponse(ROOT/'client/index.html',header
 async def revalidate_client(request,response):
     if request.path in ('/','/index.html','/sw.js','/build/main-B5fPZH1M.js','/build/soul_linker-JI7_ZzFw.js','/build/coffee-talents.mjs','/build/coffee-skill-library.mjs','/build/coffee-rewards.mjs','/training.css'):
         response.headers['Cache-Control']='no-cache'
+    elif request.path.startswith(('/assets/','/build/')):
+        # Static game assets: safe to cache for an hour. Filenames are not
+        # content-hashed and the ?v= query uses the upstream build id, which
+        # does not change on our deploys, so a long max-age would serve stale
+        # art after a deploy. Entry bundles stay no-cache above.
+        response.headers['Cache-Control']='public, max-age=3600'
 
 def main():
     with connect() as con:
