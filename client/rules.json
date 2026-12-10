@@ -7907,6 +7907,8 @@
       "runLength": 540,
       "jobCap": 50,
       "jobExp": 3,
+  "mobLv": 50,
+  "mobExp": 8,
       "mood": "cave",
       "bosses": [
         {
@@ -8009,6 +8011,8 @@
       "runLength": 600,
       "jobCap": 50,
       "jobExp": 3.5,
+  "mobLv": 60,
+  "mobExp": 17,
       "mood": "gloom",
       "bosses": [
         {
@@ -8442,6 +8446,8 @@
       "runLength": 660,
       "jobCap": 70,
       "jobExp": 4,
+  "mobLv": 70,
+  "mobExp": 50,
       "mood": "gloom",
       "bosses": [
         {
