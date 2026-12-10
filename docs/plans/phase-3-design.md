@@ -65,7 +65,7 @@ Give transcendent characters the RO-canonical next tier (Renewal 3rd jobs, 2009)
 |---|---|---|
 | 1 | 3rd-job advancement system (requirements, job change, caps) | ✅ Include |
 | 2–8 | 3-1 jobs (7): Rune Knight, Royal Guard, Warlock, Ranger, Arch Bishop, Guillotine Cross, Mechanic | ✅ Include (v3.1) |
-| 9–14 | 3-2 jobs (6): Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro, Wanderer | ⚠️ **Wave decision (Q1):** include in v3.1 (all 13 at once) **or** hold for v3.2 |
+| 9–14 | 3-2 jobs (6): Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro, Wanderer | ❌ Hold for v3.2 — **decided 2026-12-10 (Q1: waves)** |
 | 15 | 3rd-job paths for ninja_master / gunslinger_master (Kagerou/Oboro, Rebellion) | ❌ Hold — 2011/2013, post-3rd-job, no rebirth (Q2, same as Phase 2 Q5) |
 | 16 | 3rd-job paths for taekwon / super novice lines (Star Emperor/Soul Reaper, Hyper Novice) | ❌ Hold — later-era additions, out of Ep 13 scope (§0.5) |
 | 17 | Tier 5 stage — Splendide, Lv 71–100 (recommended, §5) | ✅ Include |
@@ -87,7 +87,7 @@ Give transcendent characters the RO-canonical next tier (Renewal 3rd jobs, 2009)
 
 ### 1.4 Why waves? (Q1 context)
 
-Official RO itself shipped 3rd jobs in two waves four months apart (3-1 in June 2009, 3-2 in October 2009). Each 3rd job needs: skill entries (5–10 new skills + effects), a talent-tree overlay, balance numbers, and a job icon. Thirteen jobs at once is roughly double Phase 2's job workload (13 trans jobs, 62 skills) — 3rd jobs carry ~150+ new skills in the verified blocks (§3.2). Shipping the 3-1 wave (7 jobs) as v3.1 and the 3-2 wave (6 jobs) as v3.2 halves the per-release risk and matches the official release order. The cost: players on the six 3-2 lines wait one release. **Recommendation: waves (3-1 in v3.1, 3-2 in v3.2).** Decided by the user in §12.
+Official RO itself shipped 3rd jobs in two waves four months apart (3-1 in June 2009, 3-2 in October 2009). Each 3rd job needs: skill entries (5–10 new skills + effects), a talent-tree overlay, balance numbers, and a job icon. Thirteen jobs at once is roughly double Phase 2's job workload (13 trans jobs, 62 skills) — 3rd jobs carry ~150+ new skills in the verified blocks (§3.2). Shipping the 3-1 wave (7 jobs) as v3.1 and the 3-2 wave (6 jobs) as v3.2 halves the per-release risk and matches the official release order. The cost: players on the six 3-2 lines wait one release. **Decided 2026-12-10: waves (3-1 in v3.1, 3-2 in v3.2).**
 
 ---
 
@@ -395,7 +395,7 @@ A **config/admin-style screen, not a player-facing game screen** — a new `Phas
 |---|---|---|---|
 | 1 | 三轉系統 | 達到 Base 99 / Job 70 嘅轉生職業，可找三轉導師轉職為三轉職業。 | **開** |
 | 2 | 三轉職業 — 3-1（7 職） | 盧恩騎士、皇家禁衛隊、咒術士、遊俠、大主教、十字斬首者、機械工匠。 | **開** |
-| 3 | 三轉職業 — 3-2（6 職） | 修羅、妖術師、魅影追蹤者、基因學者、宮廷樂師、浪姬舞者。 | **開**（如 Q1 決定分波，v3.1 關，v3.2 開） |
+| 3 | 三轉職業 — 3-2（6 職） | 修羅、妖術師、魅影追蹤者、基因學者、宮廷樂師、浪姬舞者。 | **關**（v3.1 決定分波；v3.2 開） |
 | 4 | 三轉職業 — 忍者／神槍手 | 陽炎／朧、反抗軍（2011/2013，後於三轉，正史 — Q2）。 | **關** |
 | 5 | 三轉職業 — 跆拳／初心者系 | 星帝／靈魂收割者、超級初心者（後期追加，正史 — §0.5）。 | **關** |
 | 6 | 第 5 階關卡 — 斯普倫迪德 | Lv 71–100 新巔峰關卡（拉菲尼族）。 | **開** |
@@ -444,7 +444,7 @@ Why 16/17 default OFF: roadmap §6.2 places Tower-beyond-F100 and Arena rotation
 
 | # | Question | Options / recommendation |
 |---|---|---|
-| Q1 | **Waves:** v3.1 ships all 13 third classes at once, or the 3-1 wave (7 jobs) in v3.1 and the 3-2 wave (6 jobs) in v3.2? | **Recommended: waves** — official RO shipped them 4 months apart; 13 jobs ≈ 270 skills is roughly double Phase 2's job workload. Cost: 3-2 lines wait one release. |
+| Q1 | **Waves:** v3.1 ships all 13 third classes at once, or the 3-1 wave (7 jobs) in v3.1 and the 3-2 wave (6 jobs) in v3.2? | **Decided 2026-12-10: waves — v3.1 ships 3-1 (7 jobs: Rune Knight, Royal Guard, Warlock, Ranger, Arch Bishop, Guillotine Cross, Mechanic), v3.2 ships 3-2 (6 jobs: Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro, Wanderer).** |
 | Q2 | **Kagerou/Oboro + Rebellion in Phase 3?** They are 2011/2013, post-3rd-job — including them is a deliberate anachronism. Expanded lines otherwise have no progression in Phase 3. | **Recommended: hold** (same as Phase 2 Q5) — or ship them labelled as an anachronistic expanded-line advancement to close the gap. |
 | Q3 | **Gate:** transcendent + Base 99 / Job 70 (hard gate, recommended) or Base 99 / Job 50 with a warning that Job 51–70 skill points are forfeited? | **Recommended: 99/70 hard gate** — a warning dialog is weaker than a gate, and the forfeiture cannot be undone. |
 | Q4 | **Talents on advancement:** kept (superset, recommended) or wiped and re-granted? | **Recommended: kept** — the 3rd-job tree is the trans tree + new skills; wiping would force players to rebuild a tree they already earned. |
@@ -456,7 +456,7 @@ Why 16/17 default OFF: roadmap §6.2 places Tower-beyond-F100 and Arena rotation
 | Q10 | **New NPC:** placement Prontera Plaza next to the Valkyrie (recommended) and name **三轉導師** (recommended, §6) — or the Valkyrie grants 3rd jobs too (no new NPC), or per-job quest NPCs (most RO-authentic, 13× the work)? | **Recommended: Plaza next to the Valkyrie, named 三轉導師.** |
 | Q11 | **Base-cap spike fallback:** if `Zr` cannot extend cleanly to 150, ship 3rd jobs with Base cap 99 + a flat +50 skill-point grant and T5 gated on 3rd job + GS only — or hold Phase 3 until the spike lands? | **Recommended: hold until the spike lands** — a Base-99 3rd job contradicts the tier's whole point (the 99→150 curve). |
 | Q12 | **Language cleanup order:** last (so new 3rd-job strings are written 2-way from the start) or first (so the diff is isolated from the job work)? | **Recommended: first** — an isolated diff is easier to verify (grep audit + full suite), and then all Phase 3 strings are written 2-way from the start. |
-| Q13 | **Version:** Phase 3 ships as v3.1 (user-decided 2026-12-10). If Q1 decides waves, does the 3-2 wave ship as v3.2? | **v3.1 for the 3-1 wave; v3.2 for the 3-2 wave** (if waves). Footer becomes v3.1 on the Phase 3 release. |
+| Q13 | **Version:** Phase 3 ships as v3.1 (user-decided 2026-12-10). If Q1 decides waves, does the 3-2 wave ship as v3.2? | **Decided 2026-12-10 (Q1: waves): v3.1 = 3-1 wave, v3.2 = 3-2 wave.** Footer becomes v3.1 on the Phase 3 release. |
 | Q14 | **T5 MVP for Splendide:** Nidhoggur's Shadow promoted to the Splendide stage boss (adaptation, labelled) or a Laphine field boss (unverified — stats must not be invented)? | **Recommended: Nidhoggur's Shadow** — the strongest verified boss name in the era; promoting it to the stage boss is an adaptation, labelled as such. |
 | Q15 | **T5 gear ceiling:** full T5 gear raises max GS to ~800 (recommended target, tuning at implementation) or a different number? | **Recommended: ~800** — enough headroom for later T5 stages without trivialising the 640 gate. |
 
