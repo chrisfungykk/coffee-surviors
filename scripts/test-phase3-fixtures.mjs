@@ -157,6 +157,16 @@ for (const spec of [0, 1, 2, undefined]) {
 }
 
 if (!baseline) {
+  assert.equal(q.Ch('splendide'),100,'T5 item level must not follow the player-facing entry level');
+  assert.equal(q.We.find(s=>s.id==='splendide').entryLevels,'99+');
+  q.Uu(fixtures.gs639Cleared.doc);
+  const near=q.js()[0],before=q.hl(near),tip=q.coffeeRefineTip(near,640-before);
+  assert.equal(before,639);
+  assert.ok(tip&&tip.gain>=1);
+  assert.equal(q.hl(near),639,'preview cannot mutate inventory');
+  tip.inst.refine=tip.next;
+  assert.equal(q.hl(near),before+tip.gain);
+  assert.equal(q.coffeeRefineTip(near,640-q.hl(near)),null);
   for (const job of predecessors) {
     const first = phase3Fixture(job, {tier:3, gearScore:600});
     const priorGear = JSON.parse(first.doc['account.v1']).inventory;

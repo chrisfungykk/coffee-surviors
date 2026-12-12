@@ -12,8 +12,13 @@ const single=process.argv.includes('--single');
 const pair=process.argv.includes('--pair');
 const fresh=process.argv.includes('--fresh');
 const survey=process.argv.includes('--roster');
-const tuned=process.argv.includes('--tuned');
-if(tuned)jobs.splice(0,jobs.length,'rebellion','maestro','wanderer');
+const duet=process.argv.includes('--duet');
+const solo=process.argv.includes('--solo-song');
+const encore=process.argv.includes('--encore');
+const tuned=process.argv.includes('--tuned')||duet||solo||encore;
+if(solo)jobs.splice(0,jobs.length,'maestro');
+else if(duet||encore)jobs.splice(0,jobs.length,'maestro','wanderer');
+else if(tuned)jobs.splice(0,jobs.length,'rebellion','maestro','wanderer');
 if(survey)jobs.splice(0,jobs.length,...Object.keys(book.jobs));
 const dir=new URL('../var/phase3-battles/',import.meta.url);
 mkdirSync(dir,{recursive:true});
@@ -24,7 +29,7 @@ function probe(job,stage,seed,level,seventh){
     {str:1,agi:50,vit:70,int:75,dex:60,luk:20}:
     {str:75,agi:50,vit:70,int:1,dex:60,luk:20};
   assert.ok(shared.cr(level,stats)>=0);
-  const ids=book.jobs[job];
+  const ids=solo?['mi_rush_windmill']:book.jobs[job].filter(id=>!duet||book.skills[id].kind==='song');
   const skills=fresh?{[job==='rune_knight'?'rk_dragonbreath':'nc_armscannon']:1}:
     Object.fromEntries(ids.map(id=>[id,book.skills[id].max]));
   const c=thirdCharacter(job,{level,stats,skills,jobLevel:fresh?1:50});
@@ -51,7 +56,7 @@ function probe(job,stage,seed,level,seventh){
     received+=Math.max(0,hp-g.hp);
     return result;
   };
-  const priorities=tuned?['wm_lerads_dew','wm_severe_rainstorm','wm_great_echo','rl_s_storm','rl_mass_spiral','rl_h_mine',...ids]:
+  const priorities=solo?[...ids,'arrow_shower','double_strafe','vulcan_arrow']:tuned?['wm_lerads_dew','wm_severe_rainstorm','wm_great_echo','rl_s_storm','rl_mass_spiral','rl_h_mine',...ids]:
     survey?ids:job==='rune_knight'?
     ['rk_dragonbreath','rk_ignitionbreak','rk_sonicwave','rk_hundredspear','rk_millenniumshield']:
     ['nc_armscannon','nc_axetornado','nc_repair','nc_coldslower','nc_neutralbarrier'];
@@ -109,9 +114,9 @@ function probe(job,stage,seed,level,seventh){
 }
 for(const job of jobs){
   const rows=[];
-  const out=new URL(job+(pair?'-pairs':fresh?'-job1':survey?'-roster':tuned?'-tuned':single?'-smoke':'')+'.json',dir);
+  const out=new URL(job+(pair?'-pairs':fresh?'-job1':survey?'-roster':solo?'-solo-song':duet?'-duet':encore?'-encore':tuned?'-tuned':single?'-smoke':'')+'.json',dir);
   for(const level of pair?[107]:single||fresh||survey||tuned?[99]:[99,107,125]){
-    for(const seed of single||fresh||survey||tuned?[20261212]:[20261212,20261213,20261214]){
+    for(const seed of !encore&&(single||fresh||survey||tuned)?[20261212]:[20261212,20261213,20261214]){
       for(const stage of single||fresh||survey||pair||tuned?['splendide']:['splendide','niflheim']){
         const result=probe(job,stage,seed,level,null);
         rows.push(result);

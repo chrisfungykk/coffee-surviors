@@ -1,10 +1,10 @@
 # myRagnarok — Development Roadmap (Post-2nd-Job)
 
 - **Current version:** myRagnarok v3.0 (branch `rename-myragnarok`, live on Render at `9bfab4b`)
-- **Current stage** · Transcendent is live. Phase 3 development targets phones on the isolated `phase-3-mobile` branch.
+- **Current stage** · Transcendent remains live. The mobile Phase 3 candidates are local on `phase-3-thirdjob` (v3.1) and `phase-3-wave-two` (v3.2).
 - **Phase 1 status:** ✅ DONE — live 2026-12-09 (merge `c455866`)
 - **Phase 2 status:** ✅ DONE — live as v3.0 on 2026-12-10 (merge `3cde466`); T3/T4 EXP rebalance (`e4adf65`) and load-perf Cache-Control + sprite catalog (`9bfab4b`) deployed the same day
-- **Phase 3 progress** · Packages 0 and 1 have a local implementation at `6d8c1b5`. [Verification](phase-3-baseline.md) · [EXP and combat study](phase-3-exp-study.md)
+- **Phase 3 progress** · [Baseline](phase-3-baseline.md) · [EXP study](phase-3-exp-study.md) · [Mobile journeys and upgrade rehearsal](../reviews/phase-3-implementation.md) · [16 playable paths and 32 builds](../reviews/phase-3-roster.md)
 - **Basis:** Official RO progression timeline (2nd job → Transcendent → 3rd job), Midgard Survivors (nearQ) as a survivors-like reference, and the original GRF / rAthena / roBrowser provenance research
 - **Status:** Planning document. Each phase needs explicit approval before implementation, and separate approval before push/deploy.
 
@@ -94,16 +94,16 @@ Known gaps: placeholder art (Lord of Death / Shadow Mirror sprites, Niflheim map
 
 ## 5. Phase 3 — 3rd jobs and more maps
 
-The [15 design decisions](phase-3-design.md) guide the [implementation plan](phase-3-implementation-plan.md). The first milestone covers the existing roster, expanded Job 70 progression, the rank 4 Base curve, simulated T5 rewards and mobile-only game entry. Player-facing third jobs, the seventh skill slot and the new map follow in later packages. Deployment requires separate approval.
+The [implementation plan](phase-3-implementation-plan.md) now has two local candidates. v3.1 at `fa2b534` introduces ten third-job paths, the seventh automatic skill, the mentor, and Splendide. v3.2 adds six paths and keeps existing opt-outs. The two builds have passed isolated database upgrade tests. Try the journey on a phone before release. Physical-device performance, first-time player feedback and production deployment remain separate checks. The deployment branch is unchanged.
 
 Decisions (2026-12-10):
 
 - **Q1 waves:** v3.1 ships the 3-1 wave (Rune Knight, Royal Guard, Warlock, Ranger, Arch Bishop, Guillotine Cross, Mechanic); v3.2 ships the 3-2 wave (Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro, Wanderer).
-- **Q2 expanded lines included:** Kagerou/Oboro 陽炎／朧 and Rebellion 反抗軍 join Phase 3, explicitly labelled in-game as a deliberate anachronism (2011/2013, post-3rd-job). Design recommends shipping them in v3.1; `ninja_master`/`gunslinger_master` Job cap must rise 50 → 70 or the gate adapted to Job 50.
+- **Q2 expanded lines** · Kagerou/Oboro 陽炎／朧 and Rebellion 反抗軍 join v3.1 as deliberate early arrivals. Ninja Master and Gunslinger Master can reach Job 70 in Glast Heim.
 - **Q3 advancement gate:** transcendent job + Base 99 / Job 70 hard gate (the +20 skill points from trans Job 70 are permanent; a warning dialog is weaker than a gate).
 - **Q4 talents kept:** 3rd-job tree = trans tree + new skills (superset), not wiped like rebirth.
 - **Q5 skill slots:** 7 for 3rd jobs (6 → 7); Training Room 2.0 offers 7 too.
-- **Q6 mount mechanics included:** dragon/gryphon/warg movement speed; Madogear suit rules (no healing inside, catalysts). All four mounted body sprites verified present in local `data.grf` (male/female `.spr`/`.act`); a sprite converter and body-swap logic still need building.
+- **Q6 mount mechanics** · Dragon, gryphon and warg affect speed. Madogear blocks incoming priest healing. Repairs and consumables still work. The mobile control swaps the body in place, with a short cooldown.
 - **Q7 skill points:** +50, tune later. (Original RO: 180 points at rebirth, 230 by 3rd-job Job 50, and maxing all new skills costs 100–116, so trade-offs are forced; myRagnarok's compressed trans pool is tighter.)
 - **Q8 deferred mechanics:** Reproduce as a curated copyable-skill list (monsters never cast player skills, so the original copy trigger can never fire — curated is the only functional form); Banding as a self-buff in v3.1; Homunculus S deferred; Elementals/Warg as visuals + buff aura.
 - **Q9 Tier 5 GS gate:** 640 for the first T5 stage (reachable with full T4 gear), plus 3rd job and Niflheim cleared.
@@ -114,7 +114,7 @@ Decisions (2026-12-10):
 - **Q14 T5 stage/MVP:** Splendide (Lv 71–100 design band) with Nidhoggur's Shadow promoted to stage MVP, labelled as an adaptation (Splendide has no canonical MVP; field monsters are Lv 80–113, so mobLv sync or a band rethink is needed). Manuk, El Dicastes/Scaraba Hole, Nidhoggur's Nest and Abyss Lake held as alternates/follow-ups.
 - **Q15 T5 gear ceiling:** ~800 GS, tune later.
 
-Also proposed in the design: HP +25% again, ATK/MATK ×1.2 before per-job `dmg_more`, rank 4 with a 三轉 talent tab, `/config` Phase 3 function-selection tab. rAthena skill-ID blocks were re-verified against master `skill_db.yml` (corrected starts: GC 2021, RA 2233, SO 2443, GN 2474, WA 2350, WM 2412, LG 2307); max skill levels to be pulled from `skill_db.yml` at implementation.
+Rank 4 uses a 1.25 HP factor and 1.2 attack factor. The 三轉 talent tab and 17 Phase 3 settings are available. [Skill definitions](../../admin/third-skills.json) list each job's five active skills, Aegis IDs, maximum ranks and combat parameters.
 
 ---
 
@@ -158,4 +158,4 @@ Goal: social systems and repeatable endgame, reusing existing pillars (Party, To
 
 ## 9. Tracking
 
-Implementation status for each item is tracked in the myRagnarok Roadmap space (roadmap + implementation tracking). This document is the plan; the space is the live tracker. Tracker state at last sync (2026-12-12): Phase 1 4/4 done, Phase 2 3/3 done, Phase 3 0/2 (design complete, implementation not approved), Phase 4 0/2 — 7/11 done.
+The external myRagnarok Roadmap was last synchronized before Phase 3 implementation. The local [release record](../reviews/phase-3-implementation.md) describes the current candidates and outstanding player checks. No external tracker changes were made.

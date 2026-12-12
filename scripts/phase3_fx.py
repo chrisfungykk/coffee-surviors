@@ -18,7 +18,8 @@ def patch_shared(source):
         :key==='cannon'?coffeeSkillAnimation(g,'armscannon_cast',p.x,p.y,.62,p):null;
       const strike=index=>{
         let flames=0;''')
-    source = _once(source, 'g.damageEnemy(m,each,hit);', '''g.damageEnemy(m,each,hit);
+    hit = "else if(geometry!=='chain' && distance>area)continue;\n          g.damageEnemy(m,each,hit);"
+    source = _once(source, hit, hit + '''
           if(key==='breath' && g.thirdEffects!==false && flames<3){
             if(!flames)he.play('dragon_breath',.42);
             coffeeSkillAnimation(g,'dragon_breath',m.x,m.y,.68,m.dead||m.removed?null:m);

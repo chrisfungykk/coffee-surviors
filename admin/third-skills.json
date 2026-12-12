@@ -87,7 +87,7 @@
     "gn_spore_explosion": {"id": 2481, "aegis": "GN_SPORE_EXPLOSION", "en": "Spore Explosion", "max": 10, "zh": "爆炸孢子", "kind": "blast", "element": "earth", "cd": 5.0, "value": 100, "effect": "mine"},
     "gn_wallofthorn": {"id": 2482, "aegis": "GN_WALLOFTHORN", "en": "Wall of Thorns", "max": 5, "zh": "荊棘之牆", "kind": "zone", "element": "earth", "cd": 6.0, "value": 113, "effect": "snare"},
     "mi_rush_windmill": {"id": 2381, "aegis": "MI_RUSH_WINDMILL", "en": "Windmill Rush Attack", "max": 5, "zh": "朝風車突擊之力", "kind": "song", "element": "neutral", "cd": 13.0, "value": 25, "effect": "power"},
-    "wm_great_echo": {"id": 2426, "aegis": "WM_GREAT_ECHO", "en": "Great Echo", "max": 5, "zh": "巨大共鳴", "kind": "blast", "element": "wind", "cd": 5.0, "value": 118},
+    "wm_great_echo": {"id": 2426, "aegis": "WM_GREAT_ECHO", "en": "Great Echo", "max": 5, "zh": "巨大共鳴", "kind": "blast", "element": "wind", "cd": 5.0, "value": 118, "effect": "echo"},
     "wm_metalicsound": {"id": 2413, "aegis": "WM_METALICSOUND", "en": "Metallic Sound", "max": 10, "zh": "金屬狂怒", "kind": "single", "element": "neutral", "cd": 3.5, "value": 156},
     "wm_lerads_dew": {"id": 2431, "aegis": "WM_LERADS_DEW", "en": "Lerad's Dew", "max": 5, "zh": "芮雷露之露", "kind": "song", "element": "holy", "cd": 14.0, "value": 19, "effect": "guard"},
     "wm_severe_rainstorm": {"id": 2418, "aegis": "WM_SEVERE_RAINSTORM", "en": "Severe Rainstorm", "max": 5, "zh": "大暴雨", "kind": "zone", "element": "neutral", "cd": 6.0, "value": 132},

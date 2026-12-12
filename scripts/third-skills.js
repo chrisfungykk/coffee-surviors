@@ -71,6 +71,22 @@ export function coffeeThirdTick(g) {
   if(!s)return;
   const id=g.classDef.id;
   if(id==='sorcerer')coffeeSpiritView(g,s);
+  if(s.melody||s.harmony){
+    for(const group of ['melody','harmony']){
+      const song=s[group];
+      if(!song)continue;
+      const buff=g.buffs.get(song.field);
+      if(g.player.dead||buff?.skill!==song.id||buff.until<=g.time){
+        delete s[group];
+        continue;
+      }
+      if(song.beats<4 && g.time>=buff.until-buff.total*(4-song.beats)/4){
+        const w=g.weapons.find(w=>w.id===song.id);
+        if(w)coffeeSkills3.pulse(g,w);
+        song.beats++;
+      }
+    }
+  }
   if(id==='mechanic' && g.time>=s.refuelAt){
     s.fuel=Math.min(6,s.fuel+1);
     s.refuelAt=g.time+(s.mounted?8:3);
@@ -115,9 +131,10 @@ const coffeeSkills3 = (() => {
     aqua:['召喚水精靈，降低所受傷害','Summon Aqua for a protective aura'],
     tiger:['消耗所有氣球，每顆增加 20% 傷害','Spend all spirit spheres for 20% more damage each'],
     focus:['攻擊並獲得一顆氣球','Strike to gain a spirit sphere'],
-    power:['演奏戰歌，提升傷害','Play a battle song for damage'],
-    guard:['演奏守護曲，降低所受傷害','Play a protective song for defense'],
-    speed:['演奏舞曲，提升移速','Play a dance for move speed'],
+    power:['戰歌提升隊伍傷害，節拍會震傷並緩速近敵','Battle song boosts party damage. Beats damage and slow nearby foes'],
+    guard:['守護曲減少隊伍受傷，節拍會震傷並緩速近敵','Harmony protects the party. Beats damage and slow nearby foes'],
+    echo:['轟擊目標。演奏時在自身周圍再震擊一次，暈眩近敵','Blast the target. During a song, echo around you and stun nearby enemies'],
+    speed:['舞曲提升隊伍移速，節拍會震傷並緩速近敵','Dance boosts party speed. Beats damage and slow nearby foes'],
     party:['為自己和附近隊友減傷','Shield yourself and nearby allies'],
     cart:['裝備手推車時增加 25% 傷害','Deal 25% more damage with a cart'],
     venom:['使敵人中毒，疊加持續傷害','Poison enemies for damage over time'],
@@ -141,6 +158,42 @@ const coffeeSkills3 = (() => {
   function draw(g,def,x,y,r) {
     if(g.thirdEffects===false || g.fxRoom?.(true)===false)return;
     tt(g,{x,y},r,colors[def.element],340);
+  }
+  // Only a real, equipped skill can restore an aura. Recompute its strength
+  // from the loadout and weapon rather than accepting values from a save.
+  function strength(g,w,d){
+    const rank=Math.min(d.max,Math.max(1,g.loadout.thirdRanks?.[w.id]??1));
+    return value(d,w.level,rank);
+  }
+  function auraDef(id){
+    return book.skills[rt[id]?.coffeeBase??id];
+  }
+  function pulse(g,w){
+    const d=auraDef(w.id),p=g.player,r=185;
+    if(d?.kind!=='song')return;
+    const hit=Wo(g,w,{slow:1.3}),damage=Do(g,w,strength(g,w,d)*1.65);
+    for(const m of g.enemiesInRadius(p.x,p.y,r)){
+      if(!m.dead&&!m.removed)g.damageEnemy(m,damage,hit);
+    }
+    draw(g,d,p.x,p.y,r);
+  }
+  function restoreAuras(g,saved){
+    for(const group of ['melody','harmony','spirit']){
+      const a=saved?.[group];
+      if(!a||!Number.isFinite(a.until)||a.until<=g.time)continue;
+      const d=auraDef(a.id);
+      if(!['song','spirit'].includes(d?.kind))continue;
+      const key=d.effect;
+      if(group!==(d.kind==='spirit'?'spirit':key==='guard'?'harmony':'melody'))continue;
+      const w=g.weapons.find(w=>w.id===a.id);
+      if(!w)continue;
+      const field={power:'morale',speed:'speed',guard:'reduction',aqua:'reduction',agni:'morale'}[key];
+      const total=7*w.dur(g),left=Math.min(total,a.until-g.time);
+      const beats=Math.max(Math.ceil(4*(1-left/total)),Number.isInteger(a.beats)?Math.min(4,a.beats):4);
+      g.addBuff(field,strength(g,w,d)/100,left,w.id);
+      g.buffs.get(field).total=total;
+      g.third[group]={id:w.id,field,key,until:g.time+left,beats};
+    }
   }
   function castSupport(g,w,d,state,magnitude){
     const key=d.effect??d.kind;
@@ -170,7 +223,12 @@ const coffeeSkills3 = (() => {
         const prev=state[group];
         const field={power:'morale',speed:'speed',guard:'reduction'}[key];
         if(prev && prev.field!==field && g.buffs.get(prev.field)?.skill===prev.id)g.buffs.delete(prev.field);
-        state[group]={id:w.id,field};
+        if(group==='melody'){
+          const other=field==='speed'?'morale':'speed';
+          if(auraDef(g.buffs.get(other)?.skill)?.kind==='song')g.buffs.delete(other);
+        }
+        state[group]={id:w.id,field,until:g.time+duration,beats:0};
+        g.shareParty({src:w.id,buffs:[[field,Math.min(.6,amount),Math.min(30,duration)]]});
       }
       if(d.kind==='spirit'){
         const prev=state.spirit;
@@ -185,8 +243,7 @@ const coffeeSkills3 = (() => {
     const state=coffeeThirdState(g);
     if(!state)return false;
     const p=g.player, key=d.effect;
-    const rank=Math.min(d.max,Math.max(1,g.loadout.thirdRanks?.[w.id]??1));
-    let magnitude=value(d,level,rank);
+    let magnitude=strength(g,w,d);
     if(support.has(d.kind)){
       if(!castSupport(g,w,d,state,magnitude))return false;
     }else{
@@ -250,6 +307,17 @@ const coffeeSkills3 = (() => {
           for(const fraction of [.25,.55,.85])draw(g,fx,x+ux*range*fraction,y+uy*range*fraction,geometry==='cone'?36+fraction*66:38);
         }else draw(g,fx,x,y,geometry==='single'?44:area);
       };
+      if(key==='echo'&&[state.melody,state.harmony].some(song=>{
+        const buff=song&&g.buffs.get(song.field);
+        return buff?.until>g.time&&buff.skill===song.id;
+      })){
+        const radius=area*1.5;
+        const hit=Wo(g,w,{stun:1});
+        for(const m of g.enemiesInRadius(p.x,p.y,radius)){
+          if(!m.dead&&!m.removed)g.damageEnemy(m,each,hit);
+        }
+        draw(g,d,p.x,p.y,radius);
+      }
       for(let i=0;i<hits;i++){
         const delay=key==='mine'?.5:i*(key==='vortex'?.12:.55);
         if(delay)g.schedule(delay,()=>strike(i));else strike(i);
@@ -262,7 +330,7 @@ const coffeeSkills3 = (() => {
   for(const [id,d] of Object.entries(book.skills)){
     const buff=support.has(d.kind);
     const type=buff?'buff':d.kind==='single'?'single':'aoe';
-    const magic=/^(ab|wl|so|ob|wm)_/.test(id);
+    const magic=/^(ab|wl|so|ob|wm)_/.test(id)&&id!=='wm_severe_rainstorm';
     const tags=[...new Set([magic?'magic':'physical',buff?'aura':d.kind==='nova'?'melee':'ranged_strike',
       type==='aoe'?'area':type,d.element])];
     Ae(id,d.en,id,{cd:d.cd,type,tags},lv=>describe(d,lv),
@@ -272,5 +340,8 @@ const coffeeSkills3 = (() => {
     rt[id].coffeeRankStep=.06;
   }
   for(const [job,ids] of Object.entries(book.jobs))XT[job]=Dp[job]=ids;
-  return book;
+  return {pulse,restoreAuras};
 })();
+export function coffeeRestoreAuras(g,saved){
+  if(g.classDef.rank===4&&saved)coffeeSkills3.restoreAuras(g,saved);
+}

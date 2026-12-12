@@ -528,6 +528,7 @@ for anchor,translations in [
         'Glast Heim Sanctum':'古城聖域', 'Glast Heim':'古城', 'Niflheim':'尼芙菲姆',
         'Splendide':'斯普倫迪德','Laphine Meadows':'拉菲尼草原',"Nidhoggur's Shadow":'尼德霍格的影子',
         'Pinguicula':'捕蟲堇妖','Luciola Vespa':'魯修拉黃蜂','Naga':'那迦','Cornus':'獨角飛馬','Tendrilrion':'坦尼獅',
+        'Lord of Death':'死靈騎士',
         'Tierra de los muertos':'亡者之國', 'Kafra de almacén':'倉庫卡普拉',
         'Hablar con la Kafra':'與倉庫卡普拉交談', 'Valkyrie':'女武神',
         'Hablar con la Valkyrie':'與女武神交談'}),

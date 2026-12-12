@@ -1,6 +1,51 @@
 # Phase 3 手機實作紀錄
 
-2026-12-12 · 本機候選版 · [計劃](../plans/phase-3-implementation-plan.md) · [逐場數據](phase-3-runs.csv) · [技能素材](phase-3-effects.md)
+2026-12-12 · 本機候選版 · [計劃](../plans/phase-3-implementation-plan.md) · [逐場數據](phase-3-runs.csv) · [技能素材](phase-3-effects.md) · [16 職圖鑑](phase-3-roster.md)
+
+## v3.2 第二波
+
+由 `phase-3-thirdjob` 嘅 `fa2b534` 開出 `phase-3-wave-two`。新開放修羅、妖術師、魅影追蹤者、基因學者、宮廷樂師同浪姬舞者。連同第一波，現有 16 條三轉路線。手機可直向或橫向遊玩。桌面入口唔下載遊戲主程式，仍可獨立管理設定。正式環境同發版分支保持不變。
+
+[![三轉職業圖鑑](phase-3-mobile/field-guide.png)](phase-3-roster.md)
+
+### 由導師到結算
+
+用兩個手機尺寸嘅 Chromium 觸控模擬，經過登入、角色選擇、廣場、導師預覽、取消、確認，再故意截斷成功回覆。確認重讀角色無誤後，點遠征隊長、斯普倫迪德、出發、難度確認、暫停同結算。關卡、難度同暫停都用真實按鈕。測試角色喺隔離資料庫建立，素材由同一份程式碼載入。
+
+| 繁中直向 · 盧恩騎士 | 英文橫向 · 修羅 |
+| --- | --- |
+| [入場條件](phase-3-mobile/rune-stage.png) · [存檔點預覽](phase-3-mobile/rune-checkpoint.png) · [已結算](phase-3-mobile/rune-settled.png) | [導師](phase-3-mobile/sura-confirm.png) · [入場條件](phase-3-mobile/sura-stage.png) · [難度](phase-3-mobile/sura-difficulty.png) · [戰鬥](phase-3-mobile/sura-meadow.png) |
+| 先離開保存，再由測試呼叫存檔點預覽，經按鈕確認入帳。保留 70 點及 4,125 Base EXP。 | 先取消結算，再確認。保留 6 點及 2,750 Base EXP。 |
+
+![修羅結算前](phase-3-mobile/sura-preview.png)
+
+![修羅結算後](phase-3-mobile/sura-settled.png)
+
+兩個角色重載後嘅永久 EXP 都同伺服器回覆一致，冇留低已結算嘅存檔點。呢批只驗提早結算，EXP 會隨擊殺時間變動。完整通關數據來自原生模擬。卡面將角色嘅入場等級同地區等級分開顯示，三項要求排喺頭目前面。GS 639 樣本會計算目前裝備一次精煉成功後嘅實際分數。預覽唔改背包。T5 掉落維持物品等級 100。
+
+### 兩種升級設定
+
+喺獨立 PostgreSQL 18 預備兩組 v3.1 資料。每組有一個已轉盧恩騎士同一個受第二波限制嘅武術宗師。各自用 `pg_dump -Fc` 備份，再用 `pg_restore --exit-on-error` 還原到新庫。用 v3.2 比對升級前存檔同 revision。
+
+| v3.1 儲存值 | v3.2 結果 |
+| --- | --- |
+| 沿用預設 | 第二波開放。武術宗師可轉修羅。兩個角色都能經 T4 同 T5 結算，重送同一請求只收一次。 |
+| 明確停用第二波 | 保留停用。轉修羅回覆 `waveDisabled`。既有盧恩騎士照常讀寫、入場同結算。 |
+
+設定、角色技能、天賦、配裝 UID 同通關進度逐項核對。第二波嘅資料庫升級、觸控旅程、訓練室分開執行。兩套測試庫均無正式玩家資料。
+
+### 兩首歌可以一齊生效
+
+戰歌同舞曲共用旋律位置，守護曲可疊加。每段有四拍，近敵受傷兼緩速。[宮廷樂師](phase-3-mobile/maestro.png) 同 [浪姬舞者](phase-3-mobile/wanderer.png) 可以睇 HUD 嘅拍數。演奏時用巨大共鳴會喺身邊多一次震擊，暈眩近敵一秒。大暴雨採用物理遠程傷害。存檔點只保留仲生效嘅旋律、守護曲或精靈，重載按實有技能重算強度。測試涵蓋中段恢復、換歌、同一欄位較強效果優先、到期、錯誤來源及越界數值。
+
+[第二波十二場複測](phase-3-retests.csv) 保留成功同失敗。三個種子用同一套 GS 640、相同走位同選技優先次序。下表係最後一批 `--encore`。前面 `tuned`、`duet`、`solo-song` 係加入巨大共鳴連動前嘅測試。單投一招可喺開場揀到，依然有陣亡風險。
+
+| 職業 | 20261212 | 20261213 | 20261214 |
+| --- | --- | --- | --- |
+| 宮廷樂師 | 733.52 秒通關 | 416.10 秒陣亡 | 743.90 秒通關 |
+| 浪姬舞者 | 753.42 秒通關 | 480.88 秒陣亡 | 712.03 秒通關 |
+
+連同 [先前 69 場](phase-3-runs.csv)，16 職各有最少一場合法裝備通關。每職另有兩套配搭，各試單體同三目標 60 秒。見 [配搭、實測傷害及限制](phase-3-roster.md)。每職樣本數唔同，以上結果只證明配搭可行。
 
 ## 手機試玩路線
 
@@ -50,10 +95,17 @@
 
 CSV 嘅 benchmark 係上述 36 場，pairs 係 12 場，第七格以 slots 最後一項為準。roster 係 16 職單一種子，tuned 係三職改用較闊走位同 DEX 配搭。job1 只投一點。各批按開發順序執行，基準組早於技能特效同製造金幣修訂。留白表示當批無收集該欄。bags 只計原生模擬拾到嘅裝備，線上掉落另做伺服器驗證。
 
+## 驗證範圍
+
+- **桌面同手機入口。** 桌面 1440×900、縮窄至 390×844、已通過入口嘅工作階段皆無載入遊戲主程式或呼叫遊戲 API。用獨立 QR 解碼器核對只包含網站來源，唔會帶走網址內嘅 token 或片段。iPhone 同 Android 模擬通過錯誤密碼、成功進入同重載。驗過 [繁中](phase-3-mobile/zh-TW-news.png) 同 [英文](phase-3-mobile/en-news.png) 最新消息，來回切換兩個版本，再以觸控同外接鍵盤操作天賦。
+- **建置同資料庫。** 連續兩次產生嘅 11 個檔案逐位元組相同。v3.2 重跑設定、三轉、入場、轉生、倉庫、隊伍、存檔權限共 82 個測試。第一次入場回歸發現修改卡面等級會改變掉落物品等級，分離顯示值後重跑全部九個入場同結算案例通過。
+- **技能設定。** v3.1 完整交互測試涵蓋 191 組職業分支 × 347 個技能範本，65,456 組可用、821 組受裝備限制。v3.2 遊戲模擬通過 887 項檢查，技能設定交互抽查 60 組。修訂自訂歌曲後另測命中、重載同 64 個定點傷害樣本。對照攻擊輸出、入場規則同畫面嘅測試分開執行。
+- **隔離映像。** Docker 映像 `myragnarok-phase3-test:3.2` 連接 PostgreSQL 18。驗證 `/api/health` 嘅 `gameVersion`、首頁、天賦頁、兩個主程式檔、地圖及三轉樣式。原有 `build` 同 `localVersion` 分別代表上游版本同遷移鍵。發版時以 `gameVersion`、Git commit 同部署設定 revision 核對。未執行正式部署。
+
 ## 建置、更新同回退
 
 1. 喺乾淨工作樹跑 `python scripts/verify-phase3.py --baseline`。主程式同 native engine 由固定 reference 加上補丁產生，native engine 唔入 Git。要先建置先可以跑 `docker build`。
-2. `node scripts/phase3-battles.mjs` 跑兩職對照。分別加 `--pair`、`--fresh`、`--roster`、`--tuned` 跑額外批次。結果喺 `var/phase3-battles/`。觸控流程見 `scripts/test-phase3-journey.py` 同 `--checkpoint`。王戰同全職業畫面見 `scripts/test-phase3-boss-ui.py` 同 `scripts/test-phase3-roster.py`。
+2. `node scripts/phase3-battles.mjs` 跑兩職對照。分別加 `--pair`、`--fresh`、`--roster`、`--tuned`、`--duet`、`--solo-song`、`--encore` 跑額外批次。固定配搭用 `node scripts/phase3-practice.mjs`。結果喺 `var/phase3-battles/`。觸控流程見 `scripts/test-phase3-journey.py`、`--checkpoint` 同 `--second`。王戰同全職業畫面見 `scripts/test-phase3-boss-ui.py` 同 `scripts/test-phase3-roster.py`。
 3. 素材來源係用戶本機提供嘅資料。角色、騎乘、五種新地圖怪同王用 `scripts/phase3-art.py` 轉出 44 張動作圖集。宮廷樂師同浪姬舞者各用現有一款身體。地形由 `scripts/phase3-meadow.py` 根據三塊草地及道路貼圖繪製，重用項目內嘅吉芬模型同水面，連碰撞、縮圖同卡面一齊產生。音樂由 `scripts/phase3-music.py` 合成 32 小節，約 66 秒。一般建置直接使用轉換成品。
 4. 只喺隔離測試庫用 `COFFEE_ISOLATED_TEST=1` 跑 `scripts/test-phase3-upgrade.py`。3.1 先產生兩個帳戶，再用 `pg_dump -Fc` 備份同 `pg_restore --exit-on-error` 還原至新庫。3.2 對還原庫再跑一次。另一組兩邊都加 `--off`。
 5. 未寫新格式前可回復經驗證嘅舊版。有 rank 4、Base 100+ 或 T5 存檔後只關閉新轉職、第二波同 T5 入場，留低相容程式畀現有玩家讀檔同結算。逐角修復前比對目前 revision、進階前備份同其後合法收益。

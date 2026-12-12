@@ -57,7 +57,8 @@ if __name__ == '__main__':
     if args.baseline:
         baseline()
     for test in ('test-stage-exp', 'test-phase2-save-rules', 'test-story-rules',
-                 'test-phase3-fixtures', 'test-phase3-progression', 'test-talent-rules'):
+                 'test-phase3-fixtures', 'test-phase3-progression', 'test-talent-rules',
+                 'test-third-combat'):
         run('node', 'scripts/' + test + '.mjs')
     run(sys.executable, 'scripts/test-asset-mirror.py')
     run('node', 'scripts/phase3-exp-study.mjs', *(['--combat'] if args.combat else []))

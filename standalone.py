@@ -364,7 +364,10 @@ def dispatch(method,action,b,token):
         if action=='environment' and method=='GET':return environment.read(con)
         if action=='health':
             count=con.execute('SELECT count(*) AS n FROM localro.environment_patches').fetchone()['n']
-            return {'ok':True,'build':BUILD,'localVersion':LOCAL_VERSION,'database':'PostgreSQL','version':con.execute('SHOW server_version').fetchone()['server_version'],'patchesInstalled':count,'publicUrl':PUBLIC_ORIGIN}
+            # The upstream build ID and migration key stay stable across game releases.
+            return {'ok':True,'build':BUILD,'localVersion':LOCAL_VERSION,'gameVersion':phase3.RELEASE,
+                    'database':'PostgreSQL','version':con.execute('SHOW server_version').fetchone()['server_version'],
+                    'patchesInstalled':count,'publicUrl':PUBLIC_ORIGIN}
         if action=='recover/check' and method=='POST':
             name=b.get('name')
             if not isinstance(name,str) or not re.fullmatch(r'\w{3,16}',name):raise Reject('credentials',401)

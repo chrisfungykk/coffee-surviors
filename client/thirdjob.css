@@ -20,6 +20,13 @@
   white-space: nowrap;
 }
 .slot-job.p3-job { color: #855200; font-weight: 650; }
+#stg-detail .p3-conditions { padding: 7px 9px; }
+#stg-detail .p3-conditions .stg-reqs { flex-wrap: wrap; gap: 5px; }
+#stg-detail .p3-conditions .stg-req { white-space: normal; line-height: 1.4; }
+@media (orientation: landscape) and (max-height: 480px) {
+  #stg-detail:has(.p3-conditions) .stg-banner { height: 116px; }
+  #stg-detail:has(.p3-conditions) .stg-banner-mvp img { max-height: 110px; width: auto; }
+}
 #third-hud:not([hidden]) {
   position: absolute;
   display: flex;

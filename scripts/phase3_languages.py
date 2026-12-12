@@ -80,6 +80,8 @@ def patch_game(source: str) -> str:
     source = _span(source, 'const g3=`# Changelog', 'hV=`# Changelog', 'const ')
     source = _once(source, 'b3(Be.lang==="es"?g3:Be.lang==="zh-TW"?pV:hV)',
                    'b3(Be.lang==="en"?hV:pV)')
+    source = _once(source, '<button role="tab" class="${g===o?"active":""}" data-i="${g}">${Vf(f.tab)}</button>',
+                   r'''<button role="tab" aria-selected="${g===o}" class="${g===o?"active":""}" data-i="${g}">${Vf(f.tab.replace(/^myRagnarok\s+(?=\d)/i,"v"))}</button>''')
     source = _once(source, '(Be.lang!=="es"&&t?t:e??"").trim()', '(t||e||"").trim()')
     # Japanese chat is an opt-in channel independent of the UI language.
     source = _once(source, '||a.ch==="jp"&&Be.lang==="ja"', '')
@@ -110,12 +112,14 @@ def release_notes(source: str, release: str) -> str:
         zh = """## myRagnarok 3.2 — 第二波三轉
 
 - [新增] **六條職業路線** 修羅、妖術師、魅影追蹤者、基因學者、宮廷樂師與浪姬舞者。找普隆德拉廣場的三轉導師查看目前開放的職業。
+- [新增] **四拍合奏** 戰歌或舞曲可搭配守護曲。演奏期間施放巨大共鳴，能暈眩身邊的敵人。
 - [改善] **技能規劃** 可在天賦模擬器預覽新技能，在訓練室比較第七格的配搭。
 
 """ + zh
         en = """## myRagnarok 3.2 — Six more third jobs
 
 - [New] **Promotion paths** Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro and Wanderer. The mentor in Prontera Plaza lists the paths available on your server.
+- [New] **Four beats** Pair your battle song or dance with a protective harmony. Cast Great Echo while playing to stun nearby enemies.
 - [Improved] **Skill planning** Preview new abilities in the talent planner and compare seventh-slot choices in training.
 
 """ + en

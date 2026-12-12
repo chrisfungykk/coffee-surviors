@@ -37,7 +37,22 @@ def mobile(browser, user_agent, language):
         page.screenshot(path=out/(lang+'-entry.png'))
         page.locator('#news-btn').tap()
         expect(page.locator('#news-body')).to_contain_text(('Third jobs' if release=='3.1' else 'Six more third jobs') if english else '三轉')
-        page.screenshot(path=out/(lang+'-news.png'))
+        tabs=page.locator('#news-tabs [role=tab]')
+        expect(tabs.first).to_have_text('v'+release)
+        page.locator('#news-popup').evaluate("""async popup=>{
+            const effects=popup.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect.getTiming().iterations))
+            await Promise.allSettled(effects.map(a=>a.finished))
+        }""")
+        assert tabs.first.bounding_box()['height']>=44
+        if release=='3.2':
+            tabs.nth(1).tap()
+            expect(page.locator('#news-body')).to_contain_text('Third jobs' if english else '三轉與新世界')
+            tabs.first.tap()
+            expect(page.locator('#news-body')).to_contain_text('Four beats' if english else '四拍合奏')
+        expect(tabs.first).to_have_attribute('aria-selected','true')
+        page.screenshot(path=out/(lang+'-news.png'),animations='disabled')
+        page.locator('#news-close').tap()
+        expect(page.locator('#news-popup')).to_be_hidden()
         page.goto(url+'talents.html#lord_knight')
         expect(page.locator('html')).to_have_attribute('lang',lang)
         expect(page.locator('.jobhead')).to_contain_text('Lord Knight' if english else '騎士領主')

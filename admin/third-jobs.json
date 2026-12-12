@@ -1,6 +1,6 @@
 {
   "version":1,
-  "release":"3.1",
+  "release":"3.2",
   "jobs":[
     {"source":"lord_knight","id":"rune_knight","zh":"盧恩騎士","en":"Rune Knight","wave":"classic","release":"3.1","body":"rune_knight","equipmentBody":"knight","mountedBody":"rune_knight_ride","icon":"rk_dragonbreath"},
     {"source":"paladin","id":"royal_guard","zh":"皇家禁衛隊","en":"Royal Guard","wave":"classic","release":"3.1","body":"royal_guard","equipmentBody":"paladin","mountedBody":"royal_guard_ride","icon":"lg_banding"},

@@ -45,6 +45,10 @@ def patch_shared(source):
 
 def patch_game(source):
     for old, new in (
+        ('if(!R8.has(l)||!Number.isFinite(c)||!Number.isFinite(u))continue;const h=this.buffs.get(l);',
+         '''if(!Number.isFinite(c)||!Number.isFinite(u))continue;
+         if(!R8.has(l)&&!coffeeThirdPartyBuff(this,e.src,l,c,u))continue;
+         const h=this.buffs.get(l);'''),
         # A newly promoted player can try their first invested move on the
         # opening hand. Only draw it if it already passed every eligibility
         # check and has positive weight. Multi-skill builds keep normal rolls.
@@ -58,7 +62,7 @@ def patch_game(source):
          }
          const o=[...t,...e];for(;s.length<3&&o.length;)'''),
         ('case"zeny":this.zeny+=e.value,', 'case"zeny":this.zeny+=Math.round(e.value*(1+this.buffValue("coinYield"))),'),
-        ('import {coffeeThirdJobs,', 'import {coffeeThirdState,coffeeThirdSpeed,coffeeThirdTick,coffeeThirdToggle,coffeeThirdAppearance,coffeeThirdJobs,'),
+        ('import {coffeeThirdJobs,', 'import {coffeeThirdState,coffeeThirdSpeed,coffeeThirdTick,coffeeThirdToggle,coffeeThirdAppearance,coffeeRestoreAuras,coffeeThirdJobs,'),
         ('function Cn(a){const e=a.promotion??a.job;return cC(a)?',
          'function Cn(a){const e=a.promotion??a.job,ride=_e(e).third?.mountedBody;if(ride)return ride;return cC(a)?'),
         ('s=await Ta(e.peco?', 's=await Ta(_e(i).third?.mountedBody??(e.peco?'),
@@ -70,7 +74,9 @@ def patch_game(source):
         ('this.healPlayer(e.heal),', 'this.healPlayer(e.heal,"party"),'),
         ('healPlayer(e){const t=this.hp;', 'healPlayer(e,source){if((source==="party"||source==="priest")&&this.classDef.id==="mechanic"&&coffeeThirdState(this).mounted)return;const t=this.hp;'),
         ('return{v:1,savedAt:Date.now(),stage:this.stageId,',
-         'return{v:1,savedAt:Date.now(),stage:this.stageId,...this.third?{third:structuredClone(this.third)}:{},'),
+         'return{v:1,savedAt:Date.now(),stage:this.stageId,...this.third?{third:coffeeThirdSnapshot(this)}:{},'),
+        ('this.linkColdPeers(),this.hp=Math.max(1,Math.min(this.stats.maxHp,e.hp))',
+         'this.linkColdPeers(),coffeeRestoreAuras(this,e.third),this.hp=Math.max(1,Math.min(this.stats.maxHp,e.hp))'),
         ('restore(e){var o;this.setDifficulty(e.difficulty??An),this.time=e.time,',
          'restore(e){var o;this.setDifficulty(e.difficulty??An),this.time=e.time,coffeeRestoreThird(this,e.third),'),
         ('const o=Math.floor(e.exp/e.expNext*1e3);', 'coffeeThirdHud(e);const o=Math.floor(e.exp/e.expNext*1e3);'),

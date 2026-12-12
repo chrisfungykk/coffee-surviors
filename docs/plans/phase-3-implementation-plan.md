@@ -8,7 +8,9 @@
 
 **第一個可試玩版本**由一個已有配裝嘅角色開始。玩家喺普隆德拉搵導師三轉，去訓練室試第七格，入斯普倫迪德打一場，結算返城。重開遊戲要見返原有天賦、新職業同啱啱入帳嘅收益。先做盧恩騎士同機械工匠，因為同一個王招已經可以驗到兩種打法。騎士靠移速引怪再吐息，工匠就要揀留喺機甲輸出，定係落機接受治療。
 
-本計劃係實作草案。Q1–Q15 嘅產品決定沿用設計稿。下文註明「建議」嘅接口、配點規則、平衡實驗同工作排序，係為落地而提出嘅選擇。實作同正式部署按交接分開核准。[設計決定](phase-3-design.md) · [交接及發版程序](phase-3-handover.md) · [遊戲設計評審](../reviews/phase-3-game-design-review.md) · [25 項 UI／UX 發現](../../.impeccable/critique/2026-12-12T03-02-59Z__client-index-html.md)
+**第二波候選版**由 v3.1 `fa2b534` 開出 `phase-3-wave-two`。包 8 已完成本機實作同兩種設定升級演練。見 [16 職圖鑑、兩套配搭及練習成績](../reviews/phase-3-roster.md) 同 [第二波實測](../reviews/phase-3-implementation.md#v32-第二波)。下文保留原先驗收建議，實機、首次玩家試玩同正式部署仍需獨立處理。
+
+Q1–Q15 嘅產品決定沿用設計稿。實作同正式部署按交接分開核准。[設計決定](phase-3-design.md) · [交接及發版程序](phase-3-handover.md) · [遊戲設計評審](../reviews/phase-3-game-design-review.md) · [25 項 UI／UX 發現](../../.impeccable/critique/2026-12-12T03-02-59Z__client-index-html.md)
 
 ## 版本範圍
 
