@@ -35,7 +35,7 @@ export function configureDungeonRewards(settings){coffeeRules={...coffeeRules,re
 let configuredJobs = new Set();
 export function configureTalents(settings) {
   coffeeConfigure(settings);
-  if (settings.economyRules) coffeeApplyEconomyAndStages(settings);
+  if (settings.economyRules || settings.stageRules) coffeeApplyEconomyAndStages(settings);
   settings=coffeeJobSnapshot(settings,coffeeActiveJob);
   configuredJobs = new Set([...Object.keys(settings ?? {}),...Object.keys(settings?.$slots??{}),...Object.keys(settings?.$layout??{})].map(id => It[id]?.job).filter(Boolean));
 }
@@ -250,6 +250,9 @@ export function nativeTransaction(doc, b, run=null) {
       }
       const old=before.get(c.id),definition=_e(c.job);
       if(definition.id!==c.job)fail();
+      if(c.level!==undefined&&(!Number.isInteger(c.level)||c.level<1||c.level>coffeeBaseCap(c))){
+        field='character.level';fail();
+      }
       if(b.jobRules?.[c.job]===false && c.job!==old?.job && c.job!==old?.promotion)fail();
       if(c.promotion && b.jobRules?.[c.promotion]===false && c.promotion!==old?.promotion)fail();
       const configured=ao(c.job).some(job=>configuredJobs.has(job));
@@ -341,9 +344,12 @@ export function nativeTransaction(doc, b, run=null) {
     }
     case 'secondSpecReset': {
       const c=character(b.char);
-      if(_e(c.job).rank!==2||c.spec===undefined)fail('missing');
+      if(![2,3].includes(_e(c.job).rank)||c.spec===undefined)fail('missing');
       pay(Sb);
-      for(const id of Object.keys(c.talents))if(It[id]?.job===c.job)delete c.talents[id];
+      for(const id of Object.keys(c.talents)){
+        const node=It[id];
+        if(node?.job===c.job && node.branch!==3)delete c.talents[id];
+      }
       delete c.spec;io(c);break;
     }
     case 'towerInfo': {

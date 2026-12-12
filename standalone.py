@@ -801,7 +801,9 @@ async def socket(request):
 async def index(request):return web.FileResponse(ROOT/'client/index.html',headers={'Cache-Control':'no-cache'})
 
 async def revalidate_client(request,response):
-    if request.path in ('/','/index.html','/sw.js','/build/main-B5fPZH1M.js','/build/soul_linker-JI7_ZzFw.js','/build/coffee-talents.mjs','/build/coffee-skill-library.mjs','/build/coffee-rewards.mjs','/training.css'):
+    if request.path in ('/','/index.html','/sw.js','/login-gate.js','/login-gate.css','/mobile.css',
+                        '/build/main-B5fPZH1M.js','/build/soul_linker-JI7_ZzFw.js','/build/talents-C3qgea03.js',
+                        '/build/coffee-talents.mjs','/build/coffee-skill-library.mjs','/build/coffee-rewards.mjs','/training.css'):
         response.headers['Cache-Control']='no-cache'
     elif request.path.startswith(('/assets/','/build/')):
         # Static game assets: safe to cache for an hour. Filenames are not

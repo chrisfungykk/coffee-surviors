@@ -1,0 +1,1975 @@
+{
+  "baseline": "9bfab4b4d824aa0e3880d8dafee658a9cfcbe732",
+  "configRevision": 1,
+  "seed": 20261212,
+  "samples": {
+    "base98": {
+      "character": {
+        "id": "p3-lord_knight",
+        "name": "Mira",
+        "slot": 0,
+        "job": "lord_knight",
+        "level": 98,
+        "jobLevel": 70,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-lord_knight-head_top",
+          "head_mid": "p3-lord_knight-head_mid",
+          "armor": "p3-lord_knight-armor",
+          "garment": "p3-lord_knight-garment",
+          "shoes": "p3-lord_knight-shoes",
+          "acc1": "p3-lord_knight-acc1",
+          "acc2": "p3-lord_knight-acc2",
+          "shield": "p3-lord_knight-shield",
+          "head_low": "p3-lord_knight-head_low"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story",
+          "shadow_duel"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet"
+        ],
+        "talents": {
+          "lord_knight.0.s1": 1,
+          "lord_knight.0.p0": 5,
+          "lord_knight.0.s1a1": 3,
+          "lord_knight.0.p1": 5,
+          "lord_knight.0.p2": 5,
+          "lord_knight.0.s1a2": 3,
+          "lord_knight.0.s2": 1,
+          "lord_knight.0.p3": 5,
+          "lord_knight.0.s2a1": 3,
+          "lord_knight.0.p4": 5,
+          "lord_knight.0.s1a3": 2,
+          "lord_knight.0.s2a2": 3,
+          "lord_knight.0.p5": 5,
+          "lord_knight.0.s2a3": 2,
+          "lord_knight.0.p6": 5,
+          "lord_knight.0.s1af": 1,
+          "lord_knight.0.s2af": 1,
+          "lord_knight.3.aura_blade": 5,
+          "lord_knight.3.parrying": 10
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "swordsman",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        },
+        "rebirthCount": 1,
+        "localRebirth": {
+          "version": 1,
+          "base": "knight",
+          "baseJobLevel": 50,
+          "baseLevel": 99,
+          "trial": "shadow_duel",
+          "at": 1796990400000,
+          "job": "lord_knight"
+        }
+      },
+      "gearScore": 640,
+      "loadout": "lord_knight-640"
+    },
+    "job69": {
+      "character": {
+        "id": "p3-lord_knight",
+        "name": "Mira",
+        "slot": 0,
+        "job": "lord_knight",
+        "level": 99,
+        "jobLevel": 69,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-lord_knight-head_top",
+          "head_mid": "p3-lord_knight-head_mid",
+          "armor": "p3-lord_knight-armor",
+          "garment": "p3-lord_knight-garment",
+          "shoes": "p3-lord_knight-shoes",
+          "acc1": "p3-lord_knight-acc1",
+          "acc2": "p3-lord_knight-acc2",
+          "shield": "p3-lord_knight-shield",
+          "head_low": "p3-lord_knight-head_low"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story",
+          "shadow_duel"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet"
+        ],
+        "talents": {
+          "lord_knight.0.s1": 1,
+          "lord_knight.0.p0": 5,
+          "lord_knight.0.s1a1": 3,
+          "lord_knight.0.p1": 5,
+          "lord_knight.0.p2": 5,
+          "lord_knight.0.s1a2": 3,
+          "lord_knight.0.s2": 1,
+          "lord_knight.0.p3": 5,
+          "lord_knight.0.s2a1": 3,
+          "lord_knight.0.p4": 5,
+          "lord_knight.0.s1a3": 2,
+          "lord_knight.0.s2a2": 3,
+          "lord_knight.0.p5": 5,
+          "lord_knight.0.s2a3": 2,
+          "lord_knight.0.p6": 5,
+          "lord_knight.0.s1af": 1,
+          "lord_knight.0.s2af": 1,
+          "lord_knight.3.aura_blade": 5,
+          "lord_knight.3.parrying": 9
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "swordsman",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        },
+        "rebirthCount": 1,
+        "localRebirth": {
+          "version": 1,
+          "base": "knight",
+          "baseJobLevel": 50,
+          "baseLevel": 99,
+          "trial": "shadow_duel",
+          "at": 1796990400000,
+          "job": "lord_knight"
+        }
+      },
+      "gearScore": 640,
+      "loadout": "lord_knight-640"
+    },
+    "ready": {
+      "character": {
+        "id": "p3-lord_knight",
+        "name": "Mira",
+        "slot": 0,
+        "job": "lord_knight",
+        "level": 99,
+        "jobLevel": 70,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-lord_knight-head_top",
+          "head_mid": "p3-lord_knight-head_mid",
+          "armor": "p3-lord_knight-armor",
+          "garment": "p3-lord_knight-garment",
+          "shoes": "p3-lord_knight-shoes",
+          "acc1": "p3-lord_knight-acc1",
+          "acc2": "p3-lord_knight-acc2",
+          "shield": "p3-lord_knight-shield",
+          "head_low": "p3-lord_knight-head_low"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story",
+          "shadow_duel",
+          "niflheim"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet",
+          "lord_of_death"
+        ],
+        "talents": {
+          "lord_knight.0.s1": 1,
+          "lord_knight.0.p0": 5,
+          "lord_knight.0.s1a1": 3,
+          "lord_knight.0.p1": 5,
+          "lord_knight.0.p2": 5,
+          "lord_knight.0.s1a2": 3,
+          "lord_knight.0.s2": 1,
+          "lord_knight.0.p3": 5,
+          "lord_knight.0.s2a1": 3,
+          "lord_knight.0.p4": 5,
+          "lord_knight.0.s1a3": 2,
+          "lord_knight.0.s2a2": 3,
+          "lord_knight.0.p5": 5,
+          "lord_knight.0.s2a3": 2,
+          "lord_knight.0.p6": 5,
+          "lord_knight.0.s1af": 1,
+          "lord_knight.0.s2af": 1,
+          "lord_knight.3.aura_blade": 5,
+          "lord_knight.3.parrying": 10
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "swordsman",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        },
+        "rebirthCount": 1,
+        "localRebirth": {
+          "version": 1,
+          "base": "knight",
+          "baseJobLevel": 50,
+          "baseLevel": 99,
+          "trial": "shadow_duel",
+          "at": 1796990400000,
+          "job": "lord_knight"
+        }
+      },
+      "gearScore": 640,
+      "loadout": "lord_knight-640"
+    },
+    "gs639": {
+      "character": {
+        "id": "p3-lord_knight",
+        "name": "Mira",
+        "slot": 0,
+        "job": "lord_knight",
+        "level": 99,
+        "jobLevel": 70,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-lord_knight-head_top",
+          "head_mid": "p3-lord_knight-head_mid",
+          "armor": "p3-lord_knight-armor",
+          "garment": "p3-lord_knight-garment",
+          "shoes": "p3-lord_knight-shoes",
+          "acc1": "p3-lord_knight-acc1",
+          "acc2": "p3-lord_knight-acc2",
+          "shield": "p3-lord_knight-shield",
+          "head_low": "p3-lord_knight-head_low"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story",
+          "shadow_duel"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet"
+        ],
+        "talents": {
+          "lord_knight.0.s1": 1,
+          "lord_knight.0.p0": 5,
+          "lord_knight.0.s1a1": 3,
+          "lord_knight.0.p1": 5,
+          "lord_knight.0.p2": 5,
+          "lord_knight.0.s1a2": 3,
+          "lord_knight.0.s2": 1,
+          "lord_knight.0.p3": 5,
+          "lord_knight.0.s2a1": 3,
+          "lord_knight.0.p4": 5,
+          "lord_knight.0.s1a3": 2,
+          "lord_knight.0.s2a2": 3,
+          "lord_knight.0.p5": 5,
+          "lord_knight.0.s2a3": 2,
+          "lord_knight.0.p6": 5,
+          "lord_knight.0.s1af": 1,
+          "lord_knight.0.s2af": 1,
+          "lord_knight.3.aura_blade": 5,
+          "lord_knight.3.parrying": 10
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "swordsman",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        },
+        "rebirthCount": 1,
+        "localRebirth": {
+          "version": 1,
+          "base": "knight",
+          "baseJobLevel": 50,
+          "baseLevel": 99,
+          "trial": "shadow_duel",
+          "at": 1796990400000,
+          "job": "lord_knight"
+        }
+      },
+      "gearScore": 639,
+      "loadout": "lord_knight-639"
+    },
+    "gs639Cleared": {
+      "character": {
+        "id": "p3-lord_knight",
+        "name": "Mira",
+        "slot": 0,
+        "job": "lord_knight",
+        "level": 99,
+        "jobLevel": 70,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-lord_knight-head_top",
+          "head_mid": "p3-lord_knight-head_mid",
+          "armor": "p3-lord_knight-armor",
+          "garment": "p3-lord_knight-garment",
+          "shoes": "p3-lord_knight-shoes",
+          "acc1": "p3-lord_knight-acc1",
+          "acc2": "p3-lord_knight-acc2",
+          "shield": "p3-lord_knight-shield",
+          "head_low": "p3-lord_knight-head_low"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story",
+          "shadow_duel",
+          "niflheim"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet",
+          "lord_of_death"
+        ],
+        "talents": {
+          "lord_knight.0.s1": 1,
+          "lord_knight.0.p0": 5,
+          "lord_knight.0.s1a1": 3,
+          "lord_knight.0.p1": 5,
+          "lord_knight.0.p2": 5,
+          "lord_knight.0.s1a2": 3,
+          "lord_knight.0.s2": 1,
+          "lord_knight.0.p3": 5,
+          "lord_knight.0.s2a1": 3,
+          "lord_knight.0.p4": 5,
+          "lord_knight.0.s1a3": 2,
+          "lord_knight.0.s2a2": 3,
+          "lord_knight.0.p5": 5,
+          "lord_knight.0.s2a3": 2,
+          "lord_knight.0.p6": 5,
+          "lord_knight.0.s1af": 1,
+          "lord_knight.0.s2af": 1,
+          "lord_knight.3.aura_blade": 5,
+          "lord_knight.3.parrying": 10
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "swordsman",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        },
+        "rebirthCount": 1,
+        "localRebirth": {
+          "version": 1,
+          "base": "knight",
+          "baseJobLevel": 50,
+          "baseLevel": 99,
+          "trial": "shadow_duel",
+          "at": 1796990400000,
+          "job": "lord_knight"
+        }
+      },
+      "gearScore": 639,
+      "loadout": "lord_knight-639"
+    },
+    "gs640": {
+      "character": {
+        "id": "p3-lord_knight",
+        "name": "Mira",
+        "slot": 0,
+        "job": "lord_knight",
+        "level": 99,
+        "jobLevel": 70,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-lord_knight-head_top",
+          "head_mid": "p3-lord_knight-head_mid",
+          "armor": "p3-lord_knight-armor",
+          "garment": "p3-lord_knight-garment",
+          "shoes": "p3-lord_knight-shoes",
+          "acc1": "p3-lord_knight-acc1",
+          "acc2": "p3-lord_knight-acc2",
+          "shield": "p3-lord_knight-shield",
+          "head_low": "p3-lord_knight-head_low"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story",
+          "shadow_duel"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet"
+        ],
+        "talents": {
+          "lord_knight.0.s1": 1,
+          "lord_knight.0.p0": 5,
+          "lord_knight.0.s1a1": 3,
+          "lord_knight.0.p1": 5,
+          "lord_knight.0.p2": 5,
+          "lord_knight.0.s1a2": 3,
+          "lord_knight.0.s2": 1,
+          "lord_knight.0.p3": 5,
+          "lord_knight.0.s2a1": 3,
+          "lord_knight.0.p4": 5,
+          "lord_knight.0.s1a3": 2,
+          "lord_knight.0.s2a2": 3,
+          "lord_knight.0.p5": 5,
+          "lord_knight.0.s2a3": 2,
+          "lord_knight.0.p6": 5,
+          "lord_knight.0.s1af": 1,
+          "lord_knight.0.s2af": 1,
+          "lord_knight.3.aura_blade": 5,
+          "lord_knight.3.parrying": 10
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "swordsman",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        },
+        "rebirthCount": 1,
+        "localRebirth": {
+          "version": 1,
+          "base": "knight",
+          "baseJobLevel": 50,
+          "baseLevel": 99,
+          "trial": "shadow_duel",
+          "at": 1796990400000,
+          "job": "lord_knight"
+        }
+      },
+      "gearScore": 640,
+      "loadout": "lord_knight-640"
+    },
+    "ninja": {
+      "character": {
+        "id": "p3-ninja_master",
+        "name": "Mira",
+        "slot": 0,
+        "job": "ninja_master",
+        "level": 99,
+        "jobLevel": 50,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-ninja_master-head_top",
+          "head_mid": "p3-ninja_master-head_mid",
+          "armor": "p3-ninja_master-armor",
+          "garment": "p3-ninja_master-garment",
+          "shoes": "p3-ninja_master-shoes",
+          "acc1": "p3-ninja_master-acc1",
+          "acc2": "p3-ninja_master-acc2",
+          "weapon": "p3-ninja_master-weapon"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet"
+        ],
+        "talents": {
+          "ninja_master.0.s1": 1,
+          "ninja_master.0.p0": 5
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "ninja",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        }
+      },
+      "gearScore": 500,
+      "loadout": "ninja_master-500"
+    },
+    "gunslinger": {
+      "character": {
+        "id": "p3-gunslinger_master",
+        "name": "Mira",
+        "slot": 0,
+        "job": "gunslinger_master",
+        "level": 99,
+        "jobLevel": 50,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 20,
+          "agi": 15,
+          "vit": 21,
+          "int": 17,
+          "dex": 26,
+          "luk": 9
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {
+          "head_top": "p3-gunslinger_master-head_top",
+          "head_mid": "p3-gunslinger_master-head_mid",
+          "armor": "p3-gunslinger_master-armor",
+          "garment": "p3-gunslinger_master-garment",
+          "shoes": "p3-gunslinger_master-shoes",
+          "acc1": "p3-gunslinger_master-acc1",
+          "acc2": "p3-gunslinger_master-acc2",
+          "weapon": "p3-gunslinger_master-weapon"
+        },
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet"
+        ],
+        "talents": {
+          "gunslinger_master.0.blitz": 1,
+          "gunslinger_master.0.hawk_eye": 5
+        },
+        "spec": 0,
+        "localSecondJob": {
+          "version": 1,
+          "base": "gunslinger",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        }
+      },
+      "gearScore": 500,
+      "loadout": "gunslinger_master-500"
+    },
+    "novice": {
+      "character": {
+        "id": "p3-high_novice",
+        "name": "Mira",
+        "slot": 0,
+        "job": "high_novice",
+        "level": 1,
+        "jobLevel": 1,
+        "exp": 0,
+        "jobExp": 0,
+        "stats": {
+          "str": 1,
+          "agi": 1,
+          "vit": 1,
+          "int": 1,
+          "dex": 1,
+          "luk": 1
+        },
+        "look": {
+          "gender": "m",
+          "hair": 1,
+          "hairColor": 0,
+          "cloth": 0
+        },
+        "levelRules": 5,
+        "starterGiven": true,
+        "storyWeapon": true,
+        "equipped": {},
+        "stagesCleared": [
+          "prontera",
+          "sewer",
+          "sunken",
+          "byalan",
+          "payon",
+          "payon_cave",
+          "prt_castle",
+          "geffen",
+          "goblin_camp",
+          "goblin_throne",
+          "pyramid",
+          "glast_heim",
+          "sunken_story",
+          "shadow_duel"
+        ],
+        "mvpsDefeated": [
+          "mastering",
+          "golden_thief_bug",
+          "drake",
+          "kraken",
+          "eddga",
+          "moonlight",
+          "high_orc",
+          "kobold_leader",
+          "goblin_king",
+          "goblin_king_t",
+          "osiris",
+          "baphomet"
+        ],
+        "talents": {},
+        "localSecondJob": {
+          "version": 1,
+          "base": "swordsman",
+          "baseJobLevel": 50,
+          "baseJobExp": 0
+        },
+        "record": {
+          "runs": 50,
+          "wins": 35,
+          "totalKills": 25000,
+          "bestTime": 660,
+          "bestKills": 2580,
+          "bestLevel": 35,
+          "totalTime": 27000
+        },
+        "rebirthCount": 1,
+        "localRebirth": {
+          "version": 1,
+          "base": "knight",
+          "baseJobLevel": 50,
+          "baseLevel": 99,
+          "trial": "shadow_duel",
+          "at": 1796990400000
+        }
+      },
+      "gearScore": 0,
+      "loadout": "high_novice-0"
+    }
+  },
+  "accounts": {
+    "lord_knight-640": {
+      "inventory": [
+        {
+          "uid": "p3-lord_knight-head_top",
+          "itemId": 2264,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "int",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            }
+          ],
+          "cards": [
+            null
+          ],
+          "refine": 1
+        },
+        {
+          "uid": "p3-lord_knight-head_mid",
+          "itemId": 2212,
+          "src": "zombie",
+          "quality": 2,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-armor",
+          "itemId": 2305,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "agi",
+              "value": 4
+            },
+            {
+              "stat": "area",
+              "value": 0.04
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-garment",
+          "itemId": 2504,
+          "src": "sohee",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 4
+            },
+            {
+              "stat": "agi",
+              "value": 4
+            },
+            {
+              "stat": "crit",
+              "value": 0.04
+            },
+            {
+              "stat": "spd",
+              "value": 0.04
+            },
+            {
+              "stat": "skill",
+              "value": 0.2,
+              "skill": "brandish_spear"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-shoes",
+          "itemId": 2404,
+          "src": "munak",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 4
+            },
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "discovery",
+              "value": 0.12
+            },
+            {
+              "stat": "basic",
+              "value": 0.2
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-acc1",
+          "itemId": 2608,
+          "src": "zombie",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "int",
+              "value": 4
+            },
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "armor",
+              "value": 1.6
+            },
+            {
+              "stat": "skill",
+              "value": 0.17,
+              "skill": "vital_strike"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-acc2",
+          "itemId": 2609,
+          "src": "skeleton",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "luk",
+              "value": 4
+            },
+            {
+              "stat": "int",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "discovery",
+              "value": 0.12
+            },
+            {
+              "stat": "skill",
+              "value": 0.12,
+              "skill": "traumatic_blow"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-shield",
+          "itemId": 2107,
+          "src": "horong",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "dex",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "discovery",
+              "value": 0.12
+            },
+            {
+              "stat": "skill",
+              "value": 0.14,
+              "skill": "pierce"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-head_low",
+          "itemId": 2297,
+          "src": "goblin_1",
+          "quality": 4,
+          "ilvl": 37,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "agi",
+              "value": 3
+            },
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            },
+            {
+              "stat": "discovery",
+              "value": 0.09
+            },
+            {
+              "stat": "basic",
+              "value": 0.15
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        }
+      ],
+      "cards": {
+        "4001": 2
+      },
+      "kafra": 123456,
+      "materials": {},
+      "unlocks": []
+    },
+    "lord_knight-639": {
+      "inventory": [
+        {
+          "uid": "p3-lord_knight-head_top",
+          "itemId": 2264,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "int",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-head_mid",
+          "itemId": 2212,
+          "src": "zombie",
+          "quality": 2,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-armor",
+          "itemId": 2305,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "agi",
+              "value": 4
+            },
+            {
+              "stat": "area",
+              "value": 0.04
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-garment",
+          "itemId": 2504,
+          "src": "sohee",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 4
+            },
+            {
+              "stat": "agi",
+              "value": 4
+            },
+            {
+              "stat": "crit",
+              "value": 0.04
+            },
+            {
+              "stat": "spd",
+              "value": 0.04
+            },
+            {
+              "stat": "skill",
+              "value": 0.2,
+              "skill": "brandish_spear"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-shoes",
+          "itemId": 2404,
+          "src": "munak",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 4
+            },
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "discovery",
+              "value": 0.12
+            },
+            {
+              "stat": "basic",
+              "value": 0.2
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-acc1",
+          "itemId": 2608,
+          "src": "zombie",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "int",
+              "value": 4
+            },
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "armor",
+              "value": 1.6
+            },
+            {
+              "stat": "skill",
+              "value": 0.17,
+              "skill": "vital_strike"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-acc2",
+          "itemId": 2609,
+          "src": "skeleton",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "luk",
+              "value": 4
+            },
+            {
+              "stat": "int",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "discovery",
+              "value": 0.12
+            },
+            {
+              "stat": "skill",
+              "value": 0.12,
+              "skill": "traumatic_blow"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-shield",
+          "itemId": 2107,
+          "src": "horong",
+          "quality": 4,
+          "ilvl": 70,
+          "tier": 4,
+          "affixes": [
+            {
+              "stat": "str",
+              "value": 4
+            },
+            {
+              "stat": "dex",
+              "value": 4
+            },
+            {
+              "stat": "cd",
+              "value": 0.04
+            },
+            {
+              "stat": "discovery",
+              "value": 0.12
+            },
+            {
+              "stat": "skill",
+              "value": 0.14,
+              "skill": "pierce"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-lord_knight-head_low",
+          "itemId": 2297,
+          "src": "goblin_1",
+          "quality": 4,
+          "ilvl": 37,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "agi",
+              "value": 3
+            },
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            },
+            {
+              "stat": "discovery",
+              "value": 0.09
+            },
+            {
+              "stat": "basic",
+              "value": 0.15
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        }
+      ],
+      "cards": {
+        "4001": 2
+      },
+      "kafra": 123456,
+      "materials": {},
+      "unlocks": []
+    },
+    "ninja_master-500": {
+      "inventory": [
+        {
+          "uid": "p3-ninja_master-head_top",
+          "itemId": 2264,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "str",
+              "value": 3
+            },
+            {
+              "stat": "cd",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-ninja_master-head_mid",
+          "itemId": 2212,
+          "src": "zombie",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "int",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-ninja_master-armor",
+          "itemId": 2305,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 3
+            },
+            {
+              "stat": "pierce",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-ninja_master-garment",
+          "itemId": 2504,
+          "src": "sohee",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "area",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-ninja_master-shoes",
+          "itemId": 2404,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "luk",
+              "value": 3
+            },
+            {
+              "stat": "cd",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-ninja_master-acc1",
+          "itemId": 2608,
+          "src": "zombie",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "str",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-ninja_master-acc2",
+          "itemId": 2609,
+          "src": "skeleton",
+          "quality": 3,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "agi",
+              "value": 3
+            },
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            },
+            {
+              "stat": "discovery",
+              "value": 0.09
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-ninja_master-weapon",
+          "itemId": 13301,
+          "src": "skel_archer",
+          "quality": 4,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "str",
+              "value": 3
+            },
+            {
+              "stat": "agi",
+              "value": 3
+            },
+            {
+              "stat": "cd",
+              "value": 0.03
+            },
+            {
+              "stat": "armor",
+              "value": 1.2
+            },
+            {
+              "stat": "basic",
+              "value": 0.15
+            }
+          ],
+          "cards": [
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "cards": {
+        "4001": 2
+      },
+      "kafra": 123456,
+      "materials": {},
+      "unlocks": []
+    },
+    "gunslinger_master-500": {
+      "inventory": [
+        {
+          "uid": "p3-gunslinger_master-head_top",
+          "itemId": 2264,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "area",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-gunslinger_master-head_mid",
+          "itemId": 2212,
+          "src": "zombie",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 3
+            },
+            {
+              "stat": "area",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-gunslinger_master-armor",
+          "itemId": 2305,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "luk",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-gunslinger_master-garment",
+          "itemId": 2504,
+          "src": "sohee",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "cd",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-gunslinger_master-shoes",
+          "itemId": 2404,
+          "src": "munak",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 3
+            },
+            {
+              "stat": "cd",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-gunslinger_master-acc1",
+          "itemId": 2608,
+          "src": "zombie",
+          "quality": 2,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "agi",
+              "value": 3
+            },
+            {
+              "stat": "cd",
+              "value": 0.03
+            }
+          ],
+          "cards": [
+            null
+          ]
+        },
+        {
+          "uid": "p3-gunslinger_master-acc2",
+          "itemId": 2609,
+          "src": "skeleton",
+          "quality": 4,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "vit",
+              "value": 3
+            },
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            },
+            {
+              "stat": "discovery",
+              "value": 0.09
+            },
+            {
+              "stat": "skill",
+              "value": 0.14,
+              "skill": "tracking"
+            }
+          ],
+          "cards": [
+            null,
+            null
+          ]
+        },
+        {
+          "uid": "p3-gunslinger_master-weapon",
+          "itemId": 13151,
+          "src": "horong",
+          "quality": 4,
+          "ilvl": 50,
+          "tier": 3,
+          "affixes": [
+            {
+              "stat": "dex",
+              "value": 3
+            },
+            {
+              "stat": "vit",
+              "value": 3
+            },
+            {
+              "stat": "crit",
+              "value": 0.03
+            },
+            {
+              "stat": "flee",
+              "value": 0.03
+            },
+            {
+              "stat": "skill",
+              "value": 0.19,
+              "skill": "triple_action"
+            }
+          ],
+          "cards": [
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "cards": {
+        "4001": 2
+      },
+      "kafra": 123456,
+      "materials": {},
+      "unlocks": []
+    },
+    "high_novice-0": {
+      "inventory": [],
+      "cards": {
+        "4001": 2
+      },
+      "kafra": 123456,
+      "materials": {},
+      "unlocks": []
+    }
+  }
+}

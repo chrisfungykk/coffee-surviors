@@ -4,14 +4,16 @@ from contextlib import suppress
 import hashlib
 import json
 import re
+from phase3_progression import patch_shared, patch_game
 
 ROOT=Path(__file__).resolve().parents[1]
 client=ROOT/'client'
 def write_if_changed(path,content):
     try:
-        if path.is_file() and path.read_text('utf8')==content:return
+        data=content.encode('utf8')
+        if path.is_file() and path.read_bytes()==data:return
         path.parent.mkdir(parents=True,exist_ok=True)
-        path.write_text(content,'utf8')
+        path.write_bytes(data)  # client/** is byte-preserved in Git, including on Windows.
     except PermissionError:
         raise SystemExit(f'project_file_permission: Cannot update {path.relative_to(ROOT)}. Use a writable copy of the complete project.') from None
 
@@ -218,6 +220,13 @@ source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/storage.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/rebirth.js').read_text('utf8')
 # Phase 2: Valkyrie NPC in Prontera Plaza, next to the expedition captain (Q6).
+# Keep the captain closest to the spawn point even after the event NPC
+# finishes loading. A tap between the captain and Valkyrie should select
+# the nearest sprite, independent of registration order.
+patch_once('[this.player.x,this.player.y]=this.spot(0,330)',
+           '[this.player.x,this.player.y]=this.spot(48,330)')
+patch_once('this.talkTo=this.npcs.find(n=>Math.hypot(n.x-e,n.y-t)<60)??null',
+           'this.talkTo=this.npcs.reduce((near,n)=>Math.hypot(n.x-e,n.y-t)<(near?Math.hypot(near.x-e,near.y-t):60)?n:near,null)')
 patch_once('ce.addNpc("captain","npc_knight",d("Capitán de expediciones"),d("Hablar con el capitán"),141,378,0,()=>OV(a))',
            'ce.addNpc("captain","npc_knight",d("Capitán de expediciones"),d("Hablar con el capitán"),141,378,0,()=>OV(a)),coffeeRebirth.enabled()&&ce.addNpc("valkyrie","npc_bishop",d("Valkyrie"),d("Hablar con la Valkyrie"),190,378,0,()=>coffeeRebirth.open(a,()=>void tc(a)))')
 patch_once('function D0(){return[a3,P9,q9,I9,R9,B9,N9,O9,Q9,F9,z9,H9,tK,nK,oK,G9,U9,K9,V9,W9,X9]}',
@@ -485,6 +494,45 @@ shadow_duel_script='shadow_duel:{map:"prt_throne",bgm:"prontera",waves:[{from:0,
 assert shared.count('prt_castle:{map:"prt_throne"')==1
 shared=shared.replace('prt_castle:{map:"prt_throne"',pyramid_script+glast_heim_script+niflheim_script+shadow_duel_script+'prt_castle:{map:"prt_throne"')
 shared=shared.replace('Coffee 1.0','myRagnarok')
+# PP expands base equipment restrictions to second jobs, then applies weapon
+# exceptions. Transcendent jobs inherit the resulting eligibility, including
+# the Assassin bow exclusion. The input item catalog stays unchanged.
+weapon_exceptions='for(const a of VO[t.wtype??""]??[])e.delete(a);'
+assert shared.count(weapon_exceptions)==1
+shared=shared.replace(weapon_exceptions,weapon_exceptions+
+                      'for(const a of sc)if(a.rank===3&&e.has(a.base))e.add(a.id);')
+shared=patch_shared(shared)
+# Localized terms resolved by the existing live language bindings on the map
+# picker and plaza. Leave the legacy string keys in the upstream sources.
+for anchor,translations in [
+    ('"Pirámides de Morroc":"夢羅克金字塔"', {
+        'Glast Heim Sanctum':'古城聖域', 'Glast Heim':'古城', 'Niflheim':'尼芙菲姆',
+        'Tierra de los muertos':'亡者之國', 'Kafra de almacén':'倉庫卡普拉',
+        'Hablar con la Kafra':'與倉庫卡普拉交談', 'Valkyrie':'女武神',
+        'Hablar con la Valkyrie':'與女武神交談'}),
+    ('"Pirámides de Morroc":"Morroc Pyramids"', {
+        'Tierra de los muertos':'Land of the Dead', 'Kafra de almacén':'Kafra Storage',
+        'Hablar con la Kafra':'Talk to Kafra', 'Hablar con la Valkyrie':'Talk to the Valkyrie'}),
+]:
+    assert shared.count(anchor)==1
+    shared=shared.replace(anchor,anchor+','+json.dumps(translations,ensure_ascii=False)[1:-1])
+# Body, palette and equipment lookups must resolve the same job. The shipped
+# manifest lacks the two expanded awakenings and part of the rebirth roster.
+old_body='function kP(t){return t.endsWith("_peco")&&!Ma.manifest.characters.bodies[t]?t.slice(0,-5):t}'
+assert shared.count(old_body)==1
+shared=shared.replace(old_body, """function kP(t) {
+  const bodies=Ma.manifest.characters.bodies;
+  if(bodies[t])return t;
+  const mounted=t.endsWith("_peco");
+  let job=mounted?t.slice(0,-5):t;
+  while(job){
+    if(mounted&&bodies[job+"_peco"])return job+"_peco";
+    if(bodies[job])return job;
+    if(job==="high_novice")return "swordsman";
+    job=sc.find(entry=>entry.id===job)?.base;
+  }
+  return t;
+}""")
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
     shared_path.write_bytes(shared.encode('utf8'))
@@ -711,6 +759,63 @@ patch_once('...this.dropSeed!==null?{seed:this.dropSeed,idx:[...this.dropsIdx]}:
 patch_once('e.drops.seed&&(this.dropSeed=e.drops.seed,this.dropsIdx=new Map(e.drops.idx??[]))',
            'e.drops.seed&&(this.dropSeed=e.drops.seed,this.dropsIdx=new Map(e.drops.idx??[]),this.coffeeDropEco=e.drops.eco??null,this.coffeeDropOv=e.drops.ov??null)')
 source=source.replace('Coffee 1.0','myRagnarok')
+# Common transcendent skills occupy branch 3, outside the exclusive 0..2
+# specializations. Neither infer a specialization from them nor prune them
+# while loading the roster, even when a legacy build has mixed branches.
+patch_once('const e=zI(a);if(a.spec===void 0&&e.size===1',
+           'const e=zI(a);e.delete(3);if(a.spec===void 0&&e.size===1')
+patch_once('It[s].branch!==a.spec&&delete a.talents[s]',
+           'It[s].branch!==3&&It[s].branch!==a.spec&&delete a.talents[s]')
+source=patch_game(source)
+# Glast Heim has no standalone stage JPG. Reuse the bundled castle panorama.
+patch_once('x=new URL(`assets/stages/${p.id}.jpg`,document.baseURI).href',
+           'x=new URL(p.id==="glast_heim"?"splash/geffen.jpg":`assets/stages/${p.id}.jpg`,document.baseURI).href')
+# Ignore non-catalog entries in both loot previews (e.g. Orc Hero 1363).
+patch_once('e.flatMap(n=>(qi[n]??[]).slice().sort((o,i)=>i.rate-o.rate)',
+           'e.flatMap(n=>(qi[n]??[]).filter(item=>Ae[item.id]).sort((o,i)=>i.rate-o.rate)')
+patch_once('n=(qi[a]??[]).slice().sort((h,m)=>m.rate-h.rate)',
+           'n=(qi[a]??[]).filter(item=>Ae[item.id]).sort((h,m)=>m.rate-h.rate)')
+patch_once('u(),gt("stages")}','u(),gt("stages"),g()?.scrollIntoView({block:"nearest",inline:"center"})}')
+# Several expeditions share a terrain file. Label the actual destination.
+patch_once('textContent=ux(e.map.name),this.img.src',
+           'textContent=coffeeMapTitle(e),this.img.src')
+patch_once('m=u?d(u.name):ux(s.name);m!==this.lastArea',
+           'm=u?d(u.name):coffeeMapTitle(t);m!==this.lastArea')
+patch_once('Up to ${Oa[1]}. Each level grants one talent point. It rises more than twice as fast as Base Lv.',
+           'Each level grants one talent point. Transcendent jobs, Ninja Master and Gunslinger Master can reach Job 70. Other jobs stop at 50.')
+patch_once('最高 ${Oa[1]}。每一級給一點天賦點數。升級速度是基本 Lv 的兩倍以上。',
+           '每級獲得一點天賦點數。轉生職業、忍者大師及神槍手大師可升至 Job 70，其他職業上限為 50。')
+patch_once('t.name,`Job Lv ${pt[t.id].jobCap}`',
+           't.name,`Job Lv ${pt[t.id].jobCap}`+coffeeJobThresholdNote(pt[t.id])')
+patch_once('<div class="stg-sec"><div class="box-title">${d("Jefes")}</div>',
+           '${coffeeProgressionHint(a,pt[p.id])}<div class="stg-sec"><div class="box-title">${d("Jefes")}</div>')
+source+="""
+function coffeeMapTitle(game) {
+  if (game.stageId === "glast_heim") return d("Glast Heim");
+  if (game.stageId === "niflheim") return d("Niflheim");
+  return ux(game.map.name);
+}
+function coffeeJobThresholdNote(stage) {
+  const cap = stage.jobCaps?.ninja_master;
+  if (!cap) return "";
+  return Be.lang === "en" ? ` · ${cap} for Ninja Master and Gunslinger Master`
+                          : ` · 忍者大師與神槍手大師 ${cap}`;
+}
+function coffeeProgressionHint(character, stage) {
+  if (!stage) return "";
+  const en = Be.lang === "en", notes = [];
+  if (character.level < 99 && coffeeCatchup(character,stage)) {
+    const first = stage.mobLv + 1;
+    notes.push(en ? `Base Lv ${first}–98 · Extra Base EXP from regular monsters until Lv 99.`
+                  : `Base Lv ${first}–98 · 擊倒普通魔物可獲額外 Base EXP，升至 99 級為止。`);
+  }
+  const cap = stage.jobCaps?.[character.job];
+  if (cap && character.jobLevel < cap) {
+    notes.push(en ? `Full Job EXP up to Job Lv ${cap}.` : `升至 Job Lv ${cap} 前可獲完整 Job EXP。`);
+  }
+  return notes.length ? `<div class="stg-sec stg-progress">${notes.join("<br>")}</div>` : "";
+}
+"""
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')
 end=source.index(';export{',start)
@@ -722,6 +827,8 @@ native=native.replace('this.player=new fc(t,s)','this.player=new NativeAvatar(t,
 native+='\n'+(ROOT/'scripts/native-simulation-api.js').read_text('utf8')
 write_if_changed(ROOT/'native-engine.mjs',native)
 html=(ROOT/'reference/index.html').read_text('utf8')
+html=html.replace('              autofocus\n','')
+html=html.replace('</head>','<link rel="stylesheet" href="./mobile.css"></head>')
 html=re.sub(r'<link[^>]*href="https://fonts\.[^"]*"[^>]*>','',html)
 html=html.replace('<title>','<meta name="local-build" content="7e733d390"><title>')
 html=html.replace('</head>','<style>#coffee-bulletin{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));height:26px;display:flex;align-items:center;overflow:hidden;pointer-events:none;background:rgba(23,38,54,.72);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:white;font:15px/26px system-ui;z-index:2147483000;padding-right:env(safe-area-inset-right,0px)}#coffee-bulletin[hidden]{display:none!important}#coffee-bulletin .cb-track{flex:1 1 auto;min-width:0;overflow:hidden;pointer-events:none}#coffee-bulletin .cb-track span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}#coffee-bulletin-close{flex:0 0 auto;pointer-events:auto;width:32px;height:26px;border:none;border-left:1px solid rgba(255,255,255,.18);background:rgba(15,23,42,.6);color:#e2e8f0;font:700 13px/1 system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}#coffee-bulletin-close:hover,#coffee-bulletin-close:focus-visible{background:#334155;color:#fff;outline:none}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin .cb-track span{animation:none;padding-left:1em}}.loot-labels{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}.loot-lbl{position:absolute;left:0;top:0;padding:1px 6px;border-radius:3px;background:rgba(12,16,24,.76);border:1px solid rgba(255,255,255,.3);font:600 11px/1.35 system-ui,-apple-system,sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 1px 4px rgba(0,0,0,.45);will-change:transform}</style></head>')

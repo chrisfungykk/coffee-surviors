@@ -55,9 +55,15 @@ class Environment(unittest.TestCase):
             self.assertEqual(rejection.exception.body.get('field'),'loot.monster')
         finally:self.configure(stageMonsters={'prontera':None})
 
-    def test_retired_settings(self):
+    def test_engine_override_settings(self):
+        # These keys were reinstated as editable engine overrides. Empty
+        # patches must leave existing values and the revision unchanged.
+        with app.connect() as con:before=env.read(con)
         for key in ('talents','skillSlots','treeLayout','jobs','gradeAffixCounts','skillLibrary','rewardRules','drops','cardRates','equipmentRates','jobSkills'):
-            with self.assertRaises(env.Invalid):self.configure(**{key:{}})
+            with self.subTest(key=key):
+                self.assertEqual(self.configure(**{key:{}}),before)
+                with self.assertRaises(env.Invalid):self.configure(**{key:[]})
+        with self.assertRaises(env.Invalid):self.configure(unknownSetting={})
     def test_dark_snake_lord_mail(self):
         name='snake'+secrets.token_hex(4);password=secrets.token_hex(12)
         target=app.dispatch('POST','register',{'name':name,'password':password,'doc':{}},'')
@@ -74,12 +80,14 @@ class Environment(unittest.TestCase):
         self.assertFalse(any(x['id']==mid for x in self.call('mail',{},'GET')['mail']))
         with self.assertRaises(app.Reject):self.call('op',{'op':'mail','id':mid,'wid':uuid.uuid4().hex})
         letter=next(x for x in app.dispatch('GET','mail',{},target['token'])['mail'] if x['id']==mid)
-        self.assertEqual(letter['attach']['pets'],[{'item':9148,'id':'dark_snake_lord'}])
+        self.assertEqual(letter['attach']['pets'],[{'item':9148,'id':'dark_snake_lord','quantity':1}])
         pet=claim(mid)
         self.assertEqual(pet['intimacy'],250)
-        self.assertEqual(claim(send({**body,'requestId':str(uuid.uuid4())})),pet)
+        self.assertEqual(pet['copies'],1)
+        second=claim(send({**body,'requestId':str(uuid.uuid4())}))
+        self.assertEqual(second,{**pet,'copies':2})
         saved=app.dispatch('POST','login',{'name':name,'password':password},'')['doc']
-        self.assertEqual(json.loads(saved['pets.v1'])['pets']['dark_snake_lord'],pet)
+        self.assertEqual(json.loads(saved['pets.v1'])['pets']['dark_snake_lord'],second)
         with self.assertRaises(env.Invalid):send({**body,'pet':'unknown'})
 
     def test_gift_presence_and_claim(self):

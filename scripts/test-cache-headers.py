@@ -39,12 +39,13 @@ class TestCacheHeaders(unittest.TestCase):
     def test_entry_points_stay_no_cache(self):
         for path in ("/", "/index.html", "/sw.js", "/build/main-B5fPZH1M.js",
                      "/build/soul_linker-JI7_ZzFw.js", "/build/coffee-talents.mjs",
-                     "/training.css"):
+                     "/training.css", "/login-gate.js", "/login-gate.css", "/mobile.css",
+                     "/build/talents-C3qgea03.js"):
             self.assertEqual(header_for(path), "no-cache", path)
 
     def test_api_and_root_files_untouched(self):
         self.assertIsNone(header_for("/api/health"))
-        self.assertIsNone(header_for("/login-gate.js"))
+        self.assertIsNone(header_for("/config-panel.js"))
         self.assertIsNone(header_for("/robots.txt"))
 
 

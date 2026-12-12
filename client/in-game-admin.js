@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  if (document.documentElement.classList.contains('mobile-required')) return;
 
   const TABS = [
     { id: 'debug', label: '角色除錯', keys: [], isDebug: true },

@@ -21,8 +21,11 @@ html:not(.login-gate-locked) #login-gate {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: radial-gradient(circle at 50% 35%, #2b3f73 0%, #141d36 65%, #0b1020 100%);
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background: linear-gradient(180deg, #101b3d24, #0b132b96), url("./splash/geffen.jpg") 64% center / cover #141d36;
+  font: 600 16px/1.45 system-ui, sans-serif;
   box-sizing: border-box;
 }
 
@@ -31,6 +34,8 @@ html:not(.login-gate-locked) #login-gate {
 }
 
 .login-gate-card {
+  flex-shrink: 0;
+  margin: auto;
   width: 100%;
   max-width: 360px;
   background: linear-gradient(180deg, #fdfdff, #f5f7fc 60%, #eef2fa);
@@ -45,7 +50,7 @@ html:not(.login-gate-locked) #login-gate {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(180deg, #5d7ec4, #3d5ca3);
+  background: linear-gradient(180deg, #4769ac, #324e92);
   color: #fff;
   font-weight: 800;
   font-size: 16px;
@@ -116,9 +121,10 @@ html:not(.login-gate-locked) #login-gate {
 
 .login-gate-input {
   width: 100%;
+  min-height: 46px;
   padding: 10px 12px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: #1c2845;
   background: #fff;
   border: 1px solid #a3b2db;
@@ -147,12 +153,13 @@ html:not(.login-gate-locked) #login-gate {
 
 .login-gate-submit {
   width: 100%;
+  min-height: 48px;
   padding: 10px 16px;
   font: inherit;
   font-size: 15px;
   font-weight: 800;
   color: #fff;
-  background: linear-gradient(180deg, #5d7ec4, #3d5ca3);
+  background: linear-gradient(180deg, #4063ae, #314f94);
   border: 1px solid #2f4a8a;
   border-radius: 10px;
   cursor: pointer;
@@ -167,4 +174,30 @@ html:not(.login-gate-locked) #login-gate {
 
 .login-gate-submit:active {
   transform: translateY(1px);
+}
+
+.login-gate-submit:focus-visible {
+  outline: 3px solid #24418e;
+  outline-offset: 3px;
+}
+
+.mobile-required #login-gate-form {
+  display: none;
+}
+
+.phone-link {
+  align-items: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.phone-link img {
+  max-width: 100%;
+  image-rendering: pixelated;
+}
+
+.phone-link bdi {
+  max-width: 100%;
+  user-select: all;
+  font-size: 14px;
 }

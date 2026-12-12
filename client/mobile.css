@@ -1,0 +1,101 @@
+/* Touch targets and safe areas for the player entry flow. */
+#splash .ro-title,
+#stages .ro-title,
+#stages .ro-btn.primary,
+#account-popup .ro-title,
+#account-popup .ro-btn.primary,
+#npc-dialog.over-splash .ro-title,
+#splash .ro-btn.primary,
+#npc-dialog.over-splash .ro-btn.primary {
+  background: linear-gradient(#4769ac, #324e92);
+}
+
+#npc-dialog.over-splash #npc-options .ro-btn,
+#stages .ro-btn,
+#account-popup :is(.ro-btn, select),
+#splash :is(.ro-btn, .sp-tabs button, .sp-link, .sp-field input, .ro-select),
+.sp-on .sp-top :is(button, a) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+#splash :is(.sp-field input, .ro-select) {
+  font-size: 16px;
+}
+
+#splash .sp-meta {
+  padding-block: 0;
+  background: #f6f8fdeb;
+  font-size: 12px;
+}
+
+#splash .sp-meta a,
+#splash .sp-status,
+#splash .sp-tabs button:not(.active) {
+  color: #435980;
+}
+
+#splash .sp-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (orientation: portrait) {
+  .sp-on .sp-top {
+    inset: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) auto auto;
+    max-width: calc(100vw - 16px);
+    gap: 4px;
+  }
+
+  #splash {
+    padding-top: calc(62px + env(safe-area-inset-top));
+    padding-bottom: calc(62px + env(safe-area-inset-bottom));
+  }
+
+  #splash .sp-logo .brand-emblem {
+    width: 48px;
+  }
+
+  #splash .sp-card {
+    max-height: calc(100dvh - 280px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+@media (orientation: portrait) and (max-height: 680px) {
+  #splash .sp-logo :is(.brand-emblem, .sp-tags) {
+    display: none !important;
+  }
+  #splash .sp-card {
+    max-height: calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+#stg-detail .stg-progress {
+  padding: 10px 12px;
+  color: #1b4660;
+  background: #e5f6fa;
+  border-left: 3px solid #157888;
+  font: 650 14px/1.5 system-ui, sans-serif;
+}
+
+#minimap .ro-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  line-height: 1.2;
+  padding-inline: 4px;
+  background: linear-gradient(#4769ac, #324e92);
+}
+
+#minimap #minimap-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#minimap #minimap-coords {
+  flex: none;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}

@@ -7956,6 +7956,14 @@
       }
     },
     "glast_heim": {
+      "baseCatchup": {
+        "jobs": ["ninja_master", "gunslinger_master"],
+        "exponent": 1.04
+      },
+      "jobCaps": {
+        "ninja_master": 70,
+        "gunslinger_master": 70
+      },
       "map": "geffen_field",
       "bgm": "geffen",
       "waves": [
@@ -8391,6 +8399,10 @@
       }
     },
     "niflheim": {
+      "baseCatchup": {
+        "rank": 3,
+        "exponent": 0.96
+      },
       "map": "geffen_field",
       "bgm": "geffen",
       "waves": [

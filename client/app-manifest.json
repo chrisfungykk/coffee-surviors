@@ -1,8 +1,8 @@
 {
   "name": "myRagnarok",
   "short_name": "myRagnarok",
-  "description": "Sobrevive a las hordas de Rune-Midgard.",
-  "lang": "es",
+  "description": "在盧恩米德加爾特迎戰魔物，完成遠征。",
+  "lang": "zh-TW",
   "id": "./",
   "start_url": "./",
   "scope": "./",

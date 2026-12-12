@@ -1,4 +1,7 @@
 globalThis.__roHeadless=true;
+// Headless sessions have no sibling tabs. The browser roster's idle channel
+// otherwise retains a MessagePort indefinitely in one-shot Node processes.
+globalThis.BroadcastChannel=undefined;
 globalThis.window=globalThis;
 globalThis.addEventListener=()=>{};globalThis.removeEventListener=()=>{};globalThis.dispatchEvent=()=>true;
 globalThis.setInterval=()=>0;globalThis.requestAnimationFrame=()=>0;globalThis.cancelAnimationFrame=()=>{};

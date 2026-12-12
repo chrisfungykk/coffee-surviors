@@ -3,7 +3,17 @@ import { writeFileSync,readFileSync } from 'node:fs';
 import * as game from '../client/build/soul_linker-JI7_ZzFw.js';
 import {requiredTalentRank,talentFields} from '../client/build/coffee-talents.mjs';
 game.s({lang:'zh-TW'});
-const jobs=[...game.J,...game.c].map(j=>({id:j.id,skills:[...new Set([j.start,...game.f2(j.id).map(s=>s.id)])],base:j.base??null,name:j.name,rank:j.rank??1,icon:j.base?'job_'+j.id:game.g[j.start].icon}));
+const manifest=JSON.parse(readFileSync(new URL('../client/assets/manifest.json',import.meta.url)));
+const jobs=[...game.J,...game.c].map(j=>{
+  const icons=['job_'+j.id,'job_'+j.base,game.g[game.L[j.id]?.[0]]?.icon,game.g[j.start]?.icon];
+  const icon=icons.find(key=>manifest.icons[key]);
+  if(!icon)throw new Error('Missing job icon for '+j.id);
+  return {
+    id:j.id,skills:[...new Set([j.start,...game.f2(j.id).map(s=>s.id)])],
+    base:j.base??null,name:j.name,rank:j.rank??1,icon,
+    baseLevelCap:game.coffeeBaseCap({job:j.id}),jobLevelCap:game.coffeeJobCap(j.id),
+  };
+});
 const nodes=Object.fromEntries(Object.values(game.d).map(n=>[n.id,{
   skills:[...new Set([n.learn,n.start?.skill,n.mod?.skill,...(n.mod?.also??[])].filter(Boolean))],job:n.job,name:n.name,icon:n.icon,branch:n.branch,row:n.row,col:n.col,maxRank:n.maxRank,
   points:n.coffeePoints??n.row*game.P,requires:game.r(n).map(id=>({id,rank:requiredTalentRank(n,game.d[id])})),
@@ -90,7 +100,6 @@ for(const node of Object.values(nodes)){
   if(node.learn&&!skills[node.learn].mods?.includes('reach')&&node.values['per.reach']===0)
     delete node.values['per.reach'];
 }
-const manifest=JSON.parse(readFileSync(new URL('../client/assets/manifest.json',import.meta.url)));
 const animations={...Object.fromEntries(Object.entries(manifest.sprites).filter(([key])=>key.startsWith('fx_'))),...manifest.str};
 writeFileSync(new URL('../admin/skill-library.json',import.meta.url),JSON.stringify({skills,mods:Object.keys(game.b_()).filter(k=>k!=='hit'),hit:[...new Set(Object.values(game.d).flatMap(n=>Object.keys(n.mod?.hit?.(1)??{})))].sort(),textures:manifest.fxTextures,animations}));
 writeFileSync(new URL('../admin/talents.json',import.meta.url),JSON.stringify({jobs,nodes}));

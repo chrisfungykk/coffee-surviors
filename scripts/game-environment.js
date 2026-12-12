@@ -192,7 +192,7 @@ function coffeeApplyEconomyAndStages(settings){
   if(!coffeeBaseStages){
     coffeeBaseStages={};
     for(const [sid,st] of Object.entries(pt)){
-      coffeeBaseStages[sid]={jobCap:st.jobCap,jobExp:st.jobExp,mobHp:st.mobHp,mobDmg:st.mobDmg};
+      coffeeBaseStages[sid]={jobCap:st.jobCap,jobCaps:st.jobCaps,jobExp:st.jobExp,charExp:st.charExp,mobHp:st.mobHp,mobDmg:st.mobDmg};
     }
     for(const entry of We){
       coffeeBaseStages[entry.id]={...(coffeeBaseStages[entry.id]||{}),gsMin:entry.gsMin,jobLvMin:entry.jobLvMin};
@@ -217,7 +217,11 @@ function coffeeApplyEconomyAndStages(settings){
     const ov=sRules[sid]||{};
     if(pt[sid]){
       if(base.jobCap!==undefined||ov.jobCap!=null)pt[sid].jobCap=ov.jobCap??base.jobCap;
+      // An explicit threshold applies to everyone, even when it is 50.
+      // Restoring defaults re-enables the expanded jobs' per-stage limits.
+      if(base.jobCaps)pt[sid].jobCaps=ov.jobCap==null?base.jobCaps:undefined;
       if(base.jobExp!==undefined||ov.jobExp!=null)pt[sid].jobExp=ov.jobExp??base.jobExp;
+      if(base.charExp!==undefined||ov.charExp!=null||pt[sid].charExp!=null)pt[sid].charExp=ov.charExp??base.charExp;
       if(base.mobHp!==undefined||ov.mobHp!=null)pt[sid].mobHp=ov.mobHp??base.mobHp;
       if(base.mobDmg!==undefined||ov.mobDmg!=null)pt[sid].mobDmg=ov.mobDmg??base.mobDmg;
     }
