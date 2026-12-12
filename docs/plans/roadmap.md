@@ -1,10 +1,12 @@
 # myRagnarok — Development Roadmap (Post-2nd-Job)
 
-- **Current version:** myRagnarok v2.3 (branch `rename-myragnarok`, live on Render)
-- **Current stage:** 2nd jobs (14 rank-2 jobs + `ninja_master` / `gunslinger_master`), Tier 3 up to Glast Heim Lv 51–60, Endless Tower F100, MVP Arena, Trading v2, Training Room 2.0, accurate drops, loot beams, GRF original skill effects
-- **Phase 1 status:** ✅ DONE — live 2026-12-09 (merge `c455866`). Next up is Phase 2 (Transcendent), not yet started.
+- **Current version:** myRagnarok v3.0 (branch `rename-myragnarok`, live on Render at `9bfab4b`)
+- **Current stage:** Transcendent live (13 trans jobs, Niflheim Tier 4), Phase 3 (3rd jobs) design complete, implementation not yet approved
+- **Phase 1 status:** ✅ DONE — live 2026-12-09 (merge `c455866`)
+- **Phase 2 status:** ✅ DONE — live as v3.0 on 2026-12-10 (merge `3cde466`); T3/T4 EXP rebalance (`e4adf65`) and load-perf Cache-Control + sprite catalog (`9bfab4b`) deployed the same day
+- **Phase 3 status:** 📐 DESIGN COMPLETE — all 15 design questions decided 2026-12-10 (`docs/plans/phase-3-design.md`, branch `phase-3-design`, HEAD `e74f426`). Implementation NOT approved, not started.
 - **Basis:** Official RO progression timeline (2nd job → Transcendent → 3rd job), Midgard Survivors (nearQ) as a survivors-like reference, and the original GRF / rAthena / roBrowser provenance research
-- **Status:** Planning document only. No code, branch, or deploy is implied by this document. Each phase needs explicit approval before implementation.
+- **Status:** Planning document. Each phase needs explicit approval before implementation, and separate approval before push/deploy.
 
 ---
 
@@ -12,31 +14,30 @@
 
 | Area | Live now |
 |---|---|
-| Jobs | 9 rank-1 (incl. taekwon / ninja / gunslinger) + 14 rank-2 + ninja_master / gunslinger_master |
-| Stages | T1 prontera / sewer / sunken; T2 byalan / payon / payon_cave / prt_castle / louyang / deviling; T3 geffen / goblin_camp / goblin_throne / pyramid / glast_heim |
-| Endgame | Endless Tower (F100 Royal Gold dye), MVP Arena (39 bosses, weekly bounty), boss pets (Osiris / Baphomet), secret pets |
-| Systems | Trading v2 (ores), Training Room 2.0, accurate drops (server seed), loot beams, solo x1/x2/x3 (no drop penalty), Kafra Storage warehouse (capacity 200, account-wide) |
-| Effects | GRF original STR/WAV for P0/P1/P2/P3 + continuation (31 black-box textures fixed, Lord of Vermilion 4000ms) |
-| Hosting | Render free tier, public interim with casual 1234 gate; private-only access still the end goal |
+| Jobs | 9 rank-1 (incl. taekwon / ninja / gunslinger) + 14 rank-2 + ninja_master / gunslinger_master + High Novice + 13 rank-3 Transcendent (39 jobs in the talent catalog) |
+| Stages | T1 prontera / sewer / sunken; T2 byalan / payon / payon_cave / prt_castle / louyang / deviling; T3 geffen / goblin_camp / goblin_throne / pyramid / glast_heim; T4 niflheim (GS 600, trans-only) + shadow_duel trial |
+| Endgame | Endless Tower (F100 Royal Gold dye), MVP Arena (39 bosses, weekly bounty), boss pets (Osiris / Baphomet / Lord of Death), secret pets |
+| Systems | Rebirth (轉生) with Shadow Duel trial + Valkyrie NPC, Trading v2 (ores), Training Room 2.0, accurate drops (server seed), loot beams, solo x1/x2/x3 (no drop penalty), Kafra Storage warehouse (capacity 200, account-wide), stage-band monster EXP sync (mobLv/mobExp), load perf (Cache-Control 1h + sprite catalog) |
+| Effects | GRF original STR/WAV for P0/P1/P2/P3 + continuation (31 black-box textures fixed, Lord of Vermilion 4000ms) + 62 Transcendent skills with GRF STR/WAV/fxtex |
+| Hosting | Render free tier, public interim with casual 1234 gate; private-only access still the end goal. Free Postgres `coffee-db` expires 2027-01-05 — saves must move off before then |
 
-Phase 1 is complete — live 2026-12-09 (see §3). The 3.0 leftovers are done, and the warehouse is live:
+Phase 1 is complete — live 2026-12-09 (see §3). Phase 2 is complete — live as v3.0 on 2026-12-10 (see §4). Phase 3 design is complete (see §5); implementation awaits approval.
 
-- "En desarrollo" dev tag removed from 2nd jobs in the talent calculator and in-game wiki.
-- Talent calculator passes `settings.treeLayout` and applies per-job `jobSkills`, so the wiki matches in-game trees.
-- Login gate localised to zh-TW ("請輸入通行碼…").
-- **Warehouse / Kafra Storage — LIVE.** Storage API (`POST /api/storage/{list,deposit,withdraw}`, `localro.storage` table) and a Kafra Storage NPC in Prontera Plaza next to the presets Kafra. CORRECTION (verified 2026-12-09): gear/cards are **already account-wide** (`account.v1.inventory` / `account.v1.cards`, shared by every character; `characters.v1` stores no inventory), so the warehouse is **not** a cross-character transfer mechanism. It is a separate long-term vault (RO's Kafra Storage): a place to park gear/cards you are keeping but not carrying in the active inventory, so the active inventory stays clean and has headroom. Design: `docs/plans/phase-1-design.md`. Still awaiting the user's in-game verification (deposit/withdraw gear + cards, capacity count).
+Still awaiting the user's in-game verification: warehouse deposit/withdraw + capacity count, 轉生 button + Valkyrie NPC, Shadow Duel and Niflheim end-to-end, trans skill effects.
 
 ---
 
-## 2. RO timeline — why Transcendent is next
+## 2. RO timeline — where the tiers come from
 
-Official Ragnarok Online, after 2nd jobs:
+Official Ragnarok Online, after 2nd jobs (dates corrected against sources during Phase 2/3 research):
 
-- **2nd jobs (2003–04)** — where myRagnarok is now.
-- **Transcendent / Rebirth (2005, Episode 11)** — at Base Lv 99 / Job Lv 50 a character rebirths as High Novice, then advances again to a Transcendent 2nd job (High Wizard, Lord Knight, High Priest, Whitesmith, Sniper, etc.). Higher base HP, more skill points, a 5th skill slot, and access to harder content. This is the canonical next tier, not a new invention.
-- **3rd jobs (2007–08, Episode 13)** — Rune Knight, Warlock, Ranger, Arch Bishop, Guillotine Cross, etc. New sprites, new skill trees, a bigger step than Transcendent.
+- **2nd jobs (2003–04)** — shipped in myRagnarok as v2.x.
+- **Transcendent / Rebirth (Episode 9, kRO 19 April 2004)** — at Base Lv 99 / Job Lv 50 a character rebirths as High Novice, then advances again to a Transcendent 2nd job (High Wizard, Lord Knight, High Priest, Whitesmith, Sniper, etc.). Higher base HP, more skill points (trans Job cap 70). Note: a "5th skill slot" is not an official RO concept; myRagnarok's slot increases (5→6 trans, 6→7 planned for 3rd jobs) are our own adaptation. Shipped in myRagnarok as v3.0.
+- **Episode 13 maps (2008)** — Midgard Expedition Camp / Dimensional Gorge (13.1), Splendide / Manuk / Nidhoggur's Nest (13.2, 17 Dec 2008), El Dicastes / Scaraba Hole (13.3, 23 Dec 2009). Mora/Bifrost are Episode 14.1, not 13.
+- **3rd jobs (Renewal, 2009)** — 13 third classes counting Maestro and Wanderer separately. 3-1 wave 17 June 2009: Rune Knight 盧恩騎士, Royal Guard 皇家禁衛隊, Warlock 咒術士, Ranger 遊俠, Arch Bishop 大主教, Guillotine Cross 十字斬首者, Mechanic 機械工匠. 3-2 wave 14 Oct 2009: Sura 修羅, Sorcerer 妖術師, Shadow Chaser 魅影追蹤者, Geneticist 基因學者, Maestro 宮廷樂師, Wanderer 浪姬舞者 (Taiwan names verified from the 2010 TW announcement). Advancement keeps Base Lv 99, resets Job to 1, keeps stats and all earlier skills (superset rule); caps were Base 150 / Job 50 at Renewal launch.
+- **Expanded lines have no 3rd job** in the Episode 13 era: Ninja → Kagerou/Oboro 陽炎／朧 (kRO 2 Nov 2011) and Gunslinger → Rebellion 反抗軍 are later additions; Taekwon/Super Novice lines cap at 99/50 in this era.
 
-Midgard Survivors (nearQ, Godot 4.7.2, Vulkan reference build) follows the same line: 9 classes, 15 2nd jobs + trans jobs, 19 maps, one MVP per map, Endless Tower. It confirms the Transcendent tier works in a survivors-like.
+Midgard Survivors (nearQ, Godot 4.7.2) was verified on 2026-12-10 to have **no 3rd jobs** — its ceiling is the transcendent job via Rebirth, with post-trans progression as a prestige climb (Rebirth 2–10, Danger/Hell, Endless Tower, MVP Rush, World Boss, Oath). Phase 3 therefore has no Midgard parallel and is built from RO canon plus myRagnarok's own systems. Midgard remains a visual/structural reference only; no assets are taken from it.
 
 ---
 
@@ -69,50 +70,57 @@ Goal: fill the missing core system and the small 3.0 gaps first. Small, self-con
 
 ---
 
-## 4. Phase 2 — Transcendent (Rebirth)
+## 4. Phase 2 — Transcendent (Rebirth) — ✅ DONE, live as v3.0 on 2026-12-10
 
-Goal: give maxed 2nd-job characters the RO-canonical next tier, and somewhere to use it.
+**Status:** design `docs/plans/phase-2-design.md` (branch `phase-2-design`, `ad675ec`); implemented by Muse directly on branch `phase-2-implementation`, fast-forward merged into `rename-myragnarok` (`3cde466`) and deployed live 2026-12-10 ~01:24 HKT. Live-verified: `/api/health` 200, footer `myRagnarok v3.0`, `/api/environment` carries `phase2`, `/config` 轉生 tab shows 12/17 functions ON. The in-game 轉生 button and Valkyrie NPC were not directly seen (needs login) and still await the user's in-game check.
 
-### 4.1 Transcendent jobs
+What shipped:
 
-- **Rebirth:** a 2nd-job character at Base Lv 99 / Job Lv 50 can rebirth to High Novice, keeping account-level progress (Kafra Points, storage, dyes, pets), then advance to the matching Transcendent 2nd job.
-- **Jobs:** Transcendent versions of the 14 rank-2 jobs (High Wizard, Lord Knight, Paladin, High Priest, Champion, Sniper, Clown/Gypsy, Creator, Stalker, etc.), plus transcendent paths for `ninja_master` / `gunslinger_master` (Kagerou / Oboro, Rebellion) if the RO timeline supports them.
-- **Mechanics:** higher base HP, +1 skill slot, extended growth phase, Endless Tower access (rank 2 already grants it; transcendent keeps it).
-- **Data source:** rAthena `skill_db.yml` / `job_db` for transcendent skill lists; roBrowser `SkillEffect.js` for skill → effect bindings.
+- **Rebirth （轉生）:** Base 99 / Job 50 + Shadow Duel （影子對決） trial → High Novice Lv1/Job1, immediate trans-job pick, no rebirth cost. Account progress, inventory, cards, Kafra storage, stage clears and MVP records are kept. Valkyrie NPC in Prontera Plaza; dark blue-black/gold rebirth flow with the original Lord of Vermilion STR cinematic.
+- **13 Transcendent jobs** (rank 3): lord_knight 騎士領主， paladin 聖殿十字軍， high_wizard 超魔導師， professor 智者， sniper 神射手， clown 搞笑藝人， gypsy 冷豔舞姬， whitesmith 神工匠， creator 創造者， high_priest 神官， champion 武術宗師， assassin_cross 十字刺客， stalker 神行太保. No trans form for ninja/gunslinger, matching official RO.
+- **Bonuses:** HP +25%, Job cap 70 (+20 skill points), skill slots 5→6, per-job damage multiplier `1.2 × dmg_more` (tuning values pending user review). SP +25% and +1 passive slot were **not** implemented (no SP resource; passives share slots) and the claims were removed from news/UI.
+- **Tier 4 stage:** Niflheim 尼芙菲姆 (Lv 61–70, GS 600, trans-only, unlocked after Glast Heim), MVP Lord of Death 亡靈君主； T4 gear tier, boss card 亡靈君主卡片， new pet eggs, emerald eligibility extended. Abyss Lake (GS 620) and Glast Heim Depths (GS 640) were designed but left OFF.
+- **62 Transcendent skills** generated from rAthena data, with GRF original STR/WAV/fxtex where they exist; later-wave skill IDs 475–491 shipped labelled as such.
+- **Function selection:** `/config` Phase 2 tab, 12/17 ON by user decision (rebirth, 6 trans lines, Niflheim, trans effects, T4 gear, boss card, pet eggs). OFF: ninja/gunslinger trans line, Abyss Lake, Glast Heim Depths, Tower beyond F100, Arena extensions. Off-state enforcement is incomplete for `transSkills` / `t4Gear` / `bossCards` / `petEggs` (stored but not fully enforced).
 
-### 4.2 Tier 4 stage (Lv 61–70)
+Follow-up fixes deployed 2026-12-10:
 
-- **New pinnacle stage** for Transcendent characters, following the T3 curve (T3 ends Glast Heim GS 460; T4 targets GS ~600+).
-- **Map candidates (from RO):** Niflheim (undead/shadow) or Abyss Lake (dragon), or a deeper Glast Heim layer. Reuse shipped map assets where possible; new maps only if a shipped one fits.
-- **Bosses:** use GRF-unusued MVPs/mini-bosses where they fit (e.g. `goblin_steamrider`, `gef_dragon_fly` are still unused), or the stage's RO-canonical MVP.
-- **Rewards:** T4 gear tier, new boss cards, new pet eggs, T4 emerald/jewel eligibility (extend `boss.emerald.stages`).
+- **T3/T4 EXP rebalance** (`e4adf65`): stage-band monster sync (`mobLv`/`mobExp` — pyramid 50/8, glast_heim 60/17, niflheim 70/50), bosses/minis exempt from the level-gap factor. Kill EXP = `exp × charExp × eb(playerLv, monsterLv)`, `eb = max(0.01, 0.5^diff)`; total Lv1→99 = 2,511,358,114.
+- **Load perf** (`9bfab4b`): `/assets/*` and `/build/*` send `Cache-Control: public, max-age=3600`; sprite catalog (~1 MB, 255 sprites) fetched once instead of 255 per-sprite JSONs. Repeat load inside the cache window measured under 1 minute vs ~2 minutes cold. Icons are not atlased (remains the big first-load lever).
 
-### 4.3 Transcendent skill effects (GRF originals)
-
-- Extend the v2.3 GRF original-effects work to Transcendent skills: map each new skill to its effect ID via roBrowser `EffectTable.js` / `SkillEffect.js`, extract the genuine `.str` / `.wav` from `data.grf` / `sdata.grf` where one exists, convert with `scripts/convert-grf-str.py` (near-black luminance-to-alpha handling), and vision-check with `scripts/render-str.py`.
-- Skills with no original `.str` stay procedural (cylinders/textures/sound-only), as with Grand Cross / Blitz Beat / Asura Strike.
+Known gaps: placeholder art (Lord of Death / Shadow Mirror sprites, Niflheim map image, Valkyrie NPC), Shadow Duel boss is a generic `shadow_mirror` not a class mirror, trans skill descriptions zh-TW only, Tower WebSocket gate unverified, several in-game verifications pending (see §1).
 
 ---
 
-## 5. Phase 3 — 3rd jobs and more maps
+## 5. Phase 3 — 3rd jobs and more maps — 📐 DESIGN COMPLETE, implementation not approved
 
-Goal: the tier after Transcendent, plus a wider map roster.
+**Status:** planning/research/design done 2026-12-10 by Muse. Design doc: `docs/plans/phase-3-design.md` (branch `phase-3-design`, HEAD `e74f426`, pushed to the fork 2026-12-12). Research: `~/workspace/research_notes/ro-3rd-jobs-episode-13-20261210-0542/report.md` (official RO 3rd jobs + Midgard post-transcendent). All 15 design questions (Q1–Q15) decided; implementation has **not** been approved and has not started. First implementation step when approved: the Base-cap spike (verify the 100+ EXP curve and T5 per-run EXP) before job work.
 
-### 5.1 3rd jobs
+Decisions (2026-12-10):
 
-- **Jobs:** Rune Knight, Warlock, Ranger, Arch Bishop, Guillotine Cross, Royal Guard, Sorcerer, Minstrel/Wanderer, Sura, Genetic, Shadow Chaser, Mechanic.
-- **Scope note:** 3rd jobs need new sprites, new skill trees, and new skill effects. Larger than Phase 2. Do after Transcendent is live and verified.
+- **Q1 waves:** v3.1 ships the 3-1 wave (Rune Knight, Royal Guard, Warlock, Ranger, Arch Bishop, Guillotine Cross, Mechanic); v3.2 ships the 3-2 wave (Sura, Sorcerer, Shadow Chaser, Geneticist, Maestro, Wanderer).
+- **Q2 expanded lines included:** Kagerou/Oboro 陽炎／朧 and Rebellion 反抗軍 join Phase 3, explicitly labelled in-game as a deliberate anachronism (2011/2013, post-3rd-job). Design recommends shipping them in v3.1; `ninja_master`/`gunslinger_master` Job cap must rise 50 → 70 or the gate adapted to Job 50.
+- **Q3 advancement gate:** transcendent job + Base 99 / Job 70 hard gate (the +20 skill points from trans Job 70 are permanent; a warning dialog is weaker than a gate).
+- **Q4 talents kept:** 3rd-job tree = trans tree + new skills (superset), not wiped like rebirth.
+- **Q5 skill slots:** 7 for 3rd jobs (6 → 7); Training Room 2.0 offers 7 too.
+- **Q6 mount mechanics included:** dragon/gryphon/warg movement speed; Madogear suit rules (no healing inside, catalysts). All four mounted body sprites verified present in local `data.grf` (male/female `.spr`/`.act`); a sprite converter and body-swap logic still need building.
+- **Q7 skill points:** +50, tune later. (Original RO: 180 points at rebirth, 230 by 3rd-job Job 50, and maxing all new skills costs 100–116, so trade-offs are forced; myRagnarok's compressed trans pool is tighter.)
+- **Q8 deferred mechanics:** Reproduce as a curated copyable-skill list (monsters never cast player skills, so the original copy trigger can never fire — curated is the only functional form); Banding as a self-buff in v3.1; Homunculus S deferred; Elementals/Warg as visuals + buff aura.
+- **Q9 Tier 5 GS gate:** 640 for the first T5 stage (reachable with full T4 gear), plus 3rd job and Niflheim cleared.
+- **Q10 NPC:** 三轉導師 in Prontera Plaza next to the Valkyrie (a myRagnarok adaptation — official RO has per-job quest NPCs, no single 3rd-job NPC).
+- **Q11 Base cap / EXP curve:** cap rises to 150; above 99 the curve is retuned linear — level t→t+1 costs `25,000,000 + 1,000,000×(t−99)` EXP (99→100 = 25M, 99→150 total 2.55B ≈ 1.02× the 1→99 total). The old formula `NQ(t)=round(30·t²·1.07^t)` would have cost 198.7B for 99→150. T5 per-run EXP target ~5–7× Niflheim, to be verified by the spike. (Niflheim ~2.3M/run is a nominal spawn-model estimate, not measured in-game.)
+- **Q12 language cleanup last:** new 3rd-job strings written 2-way (zh-TW, en) from the start; complete removal of hidden es/pt/ja support at the end (`d()` 5-arg → 2-arg, HTML shell Spanish → zh-TW, default Chinese everywhere, Taiwan-original naming). The pre-built talents bundle must be hand-patched.
+- **Q13 versioning:** resolved by Q1 — v3.1 = 3-1 wave, v3.2 = 3-2 wave.
+- **Q14 T5 stage/MVP:** Splendide (Lv 71–100 design band) with Nidhoggur's Shadow promoted to stage MVP, labelled as an adaptation (Splendide has no canonical MVP; field monsters are Lv 80–113, so mobLv sync or a band rethink is needed). Manuk, El Dicastes/Scaraba Hole, Nidhoggur's Nest and Abyss Lake held as alternates/follow-ups.
+- **Q15 T5 gear ceiling:** ~800 GS, tune later.
 
-### 5.2 More maps / stages
-
-- Midgard has 19 maps; myRagnarok has ~14 stages. Add RO areas in timeline order as T4/T5 content permits: Thor Volcano, New World (Splendide / Manuk), Niflheim / Abyss Lake (whichever Phase 2 did not use).
-- Each new stage follows the established pattern: waves, mini-boss, MVP, GS gate, emerald eligibility, drop wiring for the new tier's weapons.
+Also proposed in the design: HP +25% again, ATK/MATK ×1.2 before per-job `dmg_more`, rank 4 with a 三轉 talent tab, `/config` Phase 3 function-selection tab. rAthena skill-ID blocks were re-verified against master `skill_db.yml` (corrected starts: GC 2021, RA 2233, SO 2443, GN 2474, WA 2350, WM 2412, LG 2307); max skill levels to be pulled from `skill_db.yml` at implementation.
 
 ---
 
-## 6. Phase 4 — Systems and endgame depth
+## 6. Phase 4 — Systems and endgame depth — not started
 
-Goal: social systems and repeatable endgame, reusing existing pillars (Party, Tower, Arena, Trading, Training Room, Pets, Dyes).
+Goal: social systems and repeatable endgame, reusing existing pillars (Party, Tower, Arena, Trading, Training Room, Pets, Dyes). No design or implementation approval yet.
 
 ### 6.1 Guild system (lightweight)
 
@@ -128,11 +136,12 @@ Goal: social systems and repeatable endgame, reusing existing pillars (Party, To
 
 ## 7. Sources and provenance
 
-- **Official RO Online (Gravity):** the source of GRF files (`data.grf`, `sdata.grf`), `.str` effects (`data\texture\effect\`), `.wav` sounds (`data\wav\effect\`), palettes (`data\palette\`). Obtained by downloading the official iRO client; extracted with GRF Editor; not redistributable — ship code only, users extract their own copy (roBrowser model). Full report: `~/workspace/research_notes/original-grf-rathena-robrowser-provenanc-20261207-1655/report.md`.
+- **Official RO Online (Gravity):** the source of GRF files (`data.grf`, `sdata.grf`), `.str` effects (`data\texture\effect\`), `.wav` sounds (`data\wav\effect\`), palettes (`data\palette\`). Obtained by downloading the official iRO client; extracted with GRF Editor; not redistributable — ship code only, users extract their own copy (roBrowser model). Full report: `~/workspace/research_notes/original-grf-rathena-robrowser-provenanc-20261207-1655/report.md`. Local `data.grf` is kept long-term as extraction input only, never shipped.
 - **rAthena (GPL-3.0):** server emulator; monster / drop / pet / skill data lives in its own YAML/SQL databases (`db/re`, `db/pre-re`: `mob_db.yml`, `item_db.yml`, `pet_db.yml`, `skill_db.yml`), derived in part from official data and in part from the Divine-Pride API. The server does **not** read GRF files; GRF reading is client-side.
 - **roBrowser / roBrowserLegacy (GPL-3.0, MrAntares):** web client; `EffectTable.js` maps effect IDs to `.str` / `.wav` / textures, `SkillEffect.js` maps skills to effect IDs. Ships no assets. Used as the reference for which skills have a genuine original `.str`.
 - **Dyes:** Camilla/KamiShi "553/251 Old Dyes Palettes" on rAthena (file 2701, topic 75214, 2012-12-04): 553 = clothes dyes, 251 = hair dyes. Camilla is the updater, not the creator; original authors mixed/partly unknown (Amber Dragon, Skotlex, Sir Looney, Kowai).
-- **Midgard Survivors (nearQ):** Godot 4.7.2 fan game, Vulkan APK the reference build (`com.pawgress.midgardsurvivors` v0.3.2, 948,119,349 bytes). Used as a visual and structural reference only — no assets are taken from it. Report: `~/workspace/midgard-survivors-rea/report.md`. Its performance techniques (DPR cap ≤2, FPS cap, adaptive quality, warmup, `webglcontextlost` handling) were **declined by the user** and are **not** on this roadmap.
+- **Midgard Survivors (nearQ):** Godot 4.7.2 fan game, Vulkan APK the reference build (`com.pawgress.midgardsurvivors` v0.3.2, 948,119,349 bytes). Used as a visual and structural reference only — no assets are taken from it. Report: `~/workspace/midgard-survivors-rea/report.md`. Its performance techniques (DPR cap ≤2, FPS cap, adaptive quality, warmup, `webglcontextlost` handling) were **declined by the user** and are **not** on this roadmap. Verified 2026-12-10: no 3rd jobs; post-trans is a prestige climb.
+- **Phase 3 research (2026-12-10):** official RO 3rd jobs / Episode 13 + Midgard post-transcendent, report at `~/workspace/research_notes/ro-3rd-jobs-episode-13-20261210-0542/report.md`. Taiwan 3rd-job names verified from the 2010 TW announcement; rAthena skill IDs re-verified against master `skill_db.yml`.
 
 ---
 
@@ -142,10 +151,11 @@ Goal: social systems and repeatable endgame, reusing existing pillars (Party, To
 - **Private access is the end goal.** The Render public site is an interim; the roadmap does not change that.
 - **No deploy without explicit approval.** Each phase needs a design/plan first, then approval to implement, then approval to push/deploy.
 - **RO-authentic adaptation, not literal copies.** Features follow RO's design and timeline; they are adapted to a survivors-like, not pasted from the reference game.
+- **Language:** Chinese (zh-TW, Taiwan-original naming) + English only; default Chinese. Hidden es/pt/ja support to be completely removed in Phase 3 (Q12).
 - **Vision verification.** New skill effects are vision-checked with `scripts/render-str.py` (PNG contact sheets) before deploy, the same as v2.3.
 
 ---
 
 ## 9. Tracking
 
-Implementation status for each item is tracked in the myRagnarok Roadmap space (roadmap + implementation tracking). This document is the plan; the space is the live tracker.
+Implementation status for each item is tracked in the myRagnarok Roadmap space (roadmap + implementation tracking). This document is the plan; the space is the live tracker. Tracker state at last sync (2026-12-12): Phase 1 4/4 done, Phase 2 3/3 done, Phase 3 0/2 (design complete, implementation not approved), Phase 4 0/2 — 7/11 done.
