@@ -16,8 +16,13 @@ const {equipmentQA:p,preservedRules,nativeTransaction}=await import(pathToFileUR
 const jobs=[...rules.J,...rules.c],definitions=Object.values(preservedRules.items);
 const failures=[],fixtures=[];let combinations=0,equipped=0,rejected=0,persistence=0,extraSlots=0,ownershipRejections=0;
 for(const job of jobs)for(const gender of ['m','f']){
+  if(job.third?.gender && job.third.gender!==gender)continue;
   const character={...p.RI(job.id,false),id:'equipment-qa',name:'Equipment QA',job:job.id,
     look:{gender,hair:0,hairColor:0,cloth:0},slot:0,starterGiven:true};
+  if(job.rank===4){
+    character.level=99;
+    character.localThirdJob={version:1,source:job.base,job:job.id,baseLevel:99,baseJobLevel:70,at:1};
+  }
   const representative=new Set();
   for(const def of definitions)for(const bound of [false,true]){
     const gear={...p.Eh(def.id,p.tg(def.id,0)),uid:'equipment-item',quality:0,affixes:[],ilvl:1,tier:1};

@@ -75,11 +75,18 @@ class _FakeCon:
 class DebugControllerTests(unittest.TestCase):
     def test_job_catalog_loaded(self):
         jobs = dc.load_job_catalog()
-        self.assertEqual(len(jobs), 25)
-        ids = {j['id'] for j in jobs}
-        self.assertIn('swordsman', ids)
-        self.assertIn('wizard', ids)
-        self.assertIn('gunslinger_master', ids)
+        self.assertEqual(len(jobs), 55)
+        for job in jobs:
+            jid = job['id']
+            with self.subTest(job=jid):
+                self.assertEqual(job['rank'], dc.phase3.JOBS[jid]['rank'])
+                base, cap = dc.phase3.level_caps(jid)
+                self.assertEqual((job['baseLevelCap'], job['jobLevelCap']), (base, cap))
+                c = dict(job=jid, level=base, jobLevel=cap)
+                self.assertEqual(dc.validate_changes(c, c), c)
+                for change in (dict(level=base + 1), dict(jobLevel=cap + 1)):
+                    with self.assertRaises(dc.DebugInvalid):
+                        dc.validate_changes(change, c)
 
     def test_validate_changes_accepts_valid_payload(self):
         out = dc.validate_changes({
@@ -104,9 +111,11 @@ class DebugControllerTests(unittest.TestCase):
             {'spec': 3},
             {'spec': True},
             {'level': 0},
-            {'level': 100},
+            {'level': 151},
+            {'job': 'wizard', 'level': 100},
             {'level': True},
-            {'jobLevel': 51},
+            {'jobLevel': 71},
+            {'job': 'knight', 'jobLevel': 51},
             {'exp': -1},
             {'stats': {'str': 100}},
             {'stats': {'pow': 10}},
@@ -163,6 +172,48 @@ class DebugControllerTests(unittest.TestCase):
         })
         with self.assertRaises(dc.DebugConflict):
             dc.update_character(con, 7, 4, 'c1', {'level': 20}, '127.0.0.1')
+
+    def test_existing_jobs_and_legacy_promotions(self):
+        cases = [
+            (dict(job='lord_knight'), dict(jobLevel=70)),
+            (dict(job='ninja_master'), dict(jobLevel=70)),
+            (dict(job='gunslinger', promotion='gunslinger_master'), dict(job='gunslinger_master', jobLevel=70)),
+            (dict(job='rune_knight', localThirdJob={'source':'lord_knight'}), dict(level=150, jobLevel=50)),
+            (dict(job='mechanic', level=123, localThirdJob={'source':'whitesmith'}), dict(exp=15)),
+        ]
+        for fields, changes in cases:
+            c = {'id':'c1','level':99,'jobLevel':1,'talents':{'old':3}, **fields}
+            con = _FakeCon({'id':7, 'rev':4, 'doc':{'characters.v1':json.dumps([c])}})
+            with self.subTest(job=c['job']):
+                res = dc.update_character(con, 7, 4, 'c1', changes, '127.0.0.1')
+                expected = c | {k:v for k,v in changes.items() if k != 'job'}
+                self.assertEqual(json.loads(con.account['doc']['characters.v1']), [expected])
+                self.assertEqual(res['character']['job'], c.get('promotion', c['job']))
+                self.assertEqual(len(con.audits), 1)
+
+    def test_rejected_changes_leave_document_revision_and_audit_untouched(self):
+        cases = [
+            ('knight', 50, dict(jobLevel=51)),
+            ('lord_knight', 70, dict(level=100)),
+            ('ninja_master', 70, dict(job='knight')),
+            ('gunslinger_master', 70, dict(jobLevel=71)),
+            ('lord_knight', 70, dict(job='rune_knight', jobLevel=1)),
+            ('rune_knight', 1, dict(job='knight')),
+            ('rune_knight', 1, dict(job='mechanic')),
+            ('rune_knight', 1, dict(level=98)),
+            ('rune_knight', 1, dict(level=151)),
+            ('rune_knight', 1, dict(jobLevel=51)),
+        ]
+        for jid, level, changes in cases:
+            c = dict(id='c1', job=jid, level=99, jobLevel=level)
+            raw = json.dumps([c])
+            con = _FakeCon({'id':7, 'rev':4, 'doc':{'characters.v1':raw}})
+            with self.subTest(job=jid, changes=changes):
+                with self.assertRaises(dc.DebugInvalid):
+                    dc.update_character(con, 7, 4, 'c1', changes, '127.0.0.1')
+                self.assertEqual(con.account['doc']['characters.v1'], raw)
+                self.assertEqual(con.account['rev'], 4)
+                self.assertEqual(con.audits, [])
 
     def test_kill_switch(self):
         prev = os.environ.get('COFFEE_DEBUG_CONTROLLER')

@@ -154,11 +154,41 @@ const coffeeWikiFeatures = {
   ].join(''),
 };
 
+const coffeeWikiThirdJob = {
+  id:'thirdjob',
+  name:()=>Be.lang==='en'?'Third jobs':'三轉指南',
+  sub:()=>Be.lang==='en'?'Mentor, inherited talents and seven skills':'三轉導師、天賦繼承與七個技能欄',
+  face:()=>vt(Tt('npc_counselor',.7)),
+  render:()=>{
+    const t=(zh,en)=>Be.lang==='en'?en:zh;
+    const rows=coffeeThirdJobs.filter(p=>coffeePhase3(p.wave)&&coffeeRules?.jobs?.[p.id]!==false)
+      .map(p=>[_e(p.source).name+(p.gender==='m'?t('（男）',' (M)'):p.gender==='f'?t('（女）',' (F)'):''),t(p.zh,p.en)]);
+    return ra(coffeeWikiThirdJob.name(),coffeeWikiThirdJob.sub(),'✦',{art:xs('prontera')})+
+      Le(t('廣場的三轉導師','The mentor in Prontera'),Oe(t(
+        'Base 99、Job 70 後，在普隆德拉廣場女武神旁找三轉導師。忍者大師與神槍手大師可以直接三轉。這些擴充職業在本作提前登場。',
+        'At Base 99 and Job 70, find the mentor by the Valkyrie. Ninja Masters and Gunslinger Masters advance directly. These expanded jobs arrive early in this adaptation.')))+
+      Le(t('繼承與升級','What carries over'),Oe(t(
+        '保留 Base、裝備、天賦、專精、素質與通關紀錄。新職業由 Job 1 開始，每級有 1 點三轉天賦，最多 50 點。Base 上限提高至 150。起始武器以外可再學七招自動技能。',
+        'Keep your Base level, gear, talents, specialization, stats and clears. Earn one third-job point per Job level from 1 to 50. Base now reaches 150. Learn seven auto skills in addition to your starting weapon.')))+
+      Le(t('第一點天賦','Your first point'),Oe(t(
+        '只投資一招三轉技能時，首次選技會提供這招。可以先在訓練室試招，再決定第七格留給清怪還是自保。',
+        'Invest in one third-job move to see it in your opening draft. Try it in training before choosing between crowd control and protection for slot seven.')))+
+      (coffeePhase3('splendide')?Le(t('斯普倫迪德 · T5','Splendide · Tier 5'),Oe(t(
+        '以同一角色通關尼芙菲姆，完成三轉並達到裝備分數 640。兩條溪流各有三處淺灘。看到紅色圓環時可退到中心，直線預警則往側面移動。尼德霍格的影子為本作改編。',
+        'Clear Niflheim with this character, advance to a third job and reach gear score 640. Each stream has three crossings. Step into the clear center of a red ring or sidestep a line. Nidhogg’s Shadow is adapted for this game.'))):'')+
+      Le(t('兩種回城方法','Two ways home'),Oe(t(
+        '單人遠征時，「儲存進度並離開」可保留場次。選「結算並回城」可帶走已賺取的經驗值和已拾取的戰利品。本場選技會重設。',
+        'On a solo expedition, Save and leave keeps your checkpoint. Settle and return banks earned EXP and collected loot, then resets your skill picks.')))+
+      (coffeePhase3('thirdJob')&&coffeePhase3('mentor')&&rows.length ? Le(t('開放職系','Available jobs'),Wa([t('原職業','Current job'),t('三轉','Third job')],rows)):'');
+  },
+};
+
 function coffeeWikiEntries() {
   return [
     a3, P9, q9, I9, R9, B9, N9, O9, Q9, F9,
     coffeeWikiPromotion,
     coffeeWikiRebirth,
+    coffeeWikiThirdJob,
     z9, H9, tK, nK,
     coffeeWikiDroptable,
     oK, G9,

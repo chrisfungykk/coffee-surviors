@@ -7,53 +7,16 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as rules from '../client/build/soul_linker-JI7_ZzFw.js';
-import { phase3Fixture, q, nativeTower, nativeTransaction } from './phase3-fixtures.mjs';
+import { phase3Fixture, q, nativeTransaction } from './phase3-fixtures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf8');
 const data = JSON.parse(read('client/rules.json'));
 mkdirSync(resolve(root, 'var'), {recursive: true});
 
-function mapFor(name) {
-  const folder = 'client/assets/maps/' + name + '/';
-  const m = JSON.parse(read(folder + 'map.json'));
-  const { w, h, file } = m.collision;
-  const walk = { w, h, mask: new Uint8Array(readFileSync(resolve(root, folder + file))) };
-  return { ...m, walk, warps:m.warps ?? [], fires:m.fires ?? [], lights:m.lights ?? [], name, ambient:null };
-}
-const opening = phase3Fixture('knight', {jobLevel:50});
-// Install the native renderer and sprite stubs, then use the stage's collision map.
+import {initCombat,load,stageRun} from './phase3-combat.mjs';
 const combat = process.argv.includes('--combat');
-if (combat) {
-  const manifest = JSON.parse(read('client/assets/manifest.json'));
-  const sheets = Object.fromEntries(Object.entries(manifest.sprites).map(([id,file]) => [id,JSON.parse(read('client/assets/' + file))]));
-  const effects = {strs:Object.fromEntries(Object.entries(manifest.str ?? {}).map(([id,file]) => [id,JSON.parse(read('client/assets/' + file))])),
-    fxTextures:Object.keys(manifest.fxTextures ?? {})};
-  nativeTower(opening.doc, opening.character.id, opening.seed, mapFor('endless'), 1, sheets, effects).destroy();
-} else nativeTower(opening.doc, opening.character.id, opening.seed, mapFor('endless')).destroy();
-q.re.maps.set('geffen_field', mapFor('geffen_field'));
-
-function load(doc, id) {
-  q.cg(1);
-  q.Uu(doc);
-  const c = q.js().find(x => x.id === id);
-  assert.ok(c);
-  return c;
-}
-
-function stageRun(stage, c, seed) {
-  q.hm(q.lq());
-  q.sw(seed);
-  const events = new Proxy({}, {get: (target, key) => target[key] ?? (() => {})});
-  const app = {renderer:events, stage:new q.be, canvas:document.createElement('canvas'),
-    ticker:{add(){},remove(){}}, screen:{width:390,height:844}};
-  const g = new q.Is(app, q.Oc(c), {}, q.yg(c), events, stage);
-  // The normal game step initializes the flow map before calling spawn().
-  g.walk.updateFlow(g.player.x, g.player.y);
-  g.setDifficulty({...q.An});
-  g.charExp = new q.Iw(c, {...g.script, count:1});
-  return g;
-}
+initCombat(combat);
 
 function spawnTrace(stage, c, seed) {
   const g = stageRun(stage, c, seed);
@@ -80,7 +43,8 @@ function spawnTrace(stage, c, seed) {
   }
 }
 
-const seeds = [opening.seed, opening.seed + 1, opening.seed + 2];
+const {seed} = phase3Fixture('knight', {jobLevel:50});
+const seeds = [seed, seed + 1, seed + 2];
 const median = values => [...values].sort((a,b) => a-b)[Math.floor(values.length/2)];
 const oldTotal = costs(q.Zr, 1, 99);
 const newTotal = costs(q.Zr, 99, 150);
@@ -286,10 +250,9 @@ function nominal(level, mode) {
 assert.equal(nominal(61).base, 2_304_250);
 assert.equal(nominal(99).base, 29_161);
 
-// T5 has no live stage or real third job in this package. Register a rank-4
-// test job in this process only and use the Niflheim trace as a stand-in.
-const third = 'phase3_exp_study';
-rules.cd.push({...rules.j('lord_knight'), id:third, base:'lord_knight', rank:4});
+// Keep this controlled Niflheim trace comparable with the package 1 model.
+const third = 'rune_knight';
+assert.equal(rules.j(third).rank, 4);
 for (const level of [99,107,125,149]) {
   const a = nominal(level, 'A'), b = nominal(level, 'B');
   assert.equal(a.normal, Math.round(b.normal*q.eb(level, 100)));
@@ -298,7 +261,8 @@ for (const level of [99,107,125,149]) {
   for (const mode of ['A','B','B60']) for (const t of traces[nifl]) {
     const trace = mode === 'B60' ? reduced(t) : t;
     const f = phase3Fixture('lord_knight', {cleared:true});
-    const candidate = {...f.character, level, jobLevel:1, talents:{}, job:third};
+    const candidate = {...f.character, level, jobLevel:1, talents:{}, job:third,
+      localThirdJob:{version:1, source:'lord_knight', job:third, baseLevel:99, baseJobLevel:70, at:1}};
     const c = load({...f.doc, 'characters.v1':JSON.stringify([candidate])}, candidate.id);
     const {xp, parts} = replay(c, trace, prototype, mode[0]);
     const paid = settle(c, trace, xp);

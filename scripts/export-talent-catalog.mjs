@@ -5,13 +5,14 @@ import {requiredTalentRank,talentFields} from '../client/build/coffee-talents.mj
 game.s({lang:'zh-TW'});
 const manifest=JSON.parse(readFileSync(new URL('../client/assets/manifest.json',import.meta.url)));
 const jobs=[...game.J,...game.c].map(j=>{
-  const icons=['job_'+j.id,'job_'+j.base,game.g[game.L[j.id]?.[0]]?.icon,game.g[j.start]?.icon];
+  const icons=[j.third?.icon,'job_'+j.id,'job_'+j.base,game.g[game.L[j.id]?.[0]]?.icon,game.g[j.start]?.icon];
   const icon=icons.find(key=>manifest.icons[key]);
   if(!icon)throw new Error('Missing job icon for '+j.id);
   return {
-    id:j.id,skills:[...new Set([j.start,...game.f2(j.id).map(s=>s.id)])],
+    id:j.id,skills:[...new Set([j.start,...game.f2(j.id).map(s=>s.id),...j.third?game.L[j.id]??[]:[]])],
     base:j.base??null,name:j.name,rank:j.rank??1,icon,
     baseLevelCap:game.coffeeBaseCap({job:j.id}),jobLevelCap:game.coffeeJobCap(j.id),
+    ...(j.third?{wave:j.third.wave,release:j.third.release,skillCapacity:game.eI(j.rank)}:{}),
   };
 });
 const nodes=Object.fromEntries(Object.values(game.d).map(n=>[n.id,{

@@ -169,7 +169,7 @@ function openResource(kind,entry,isNew=false){
     if(description)description.placeholder='自訂補充說明，留空顯示遊戲效果';
     let icon=rule.icon,upload;
     if(description){upload=pngField(host,'圖示 PNG（512 × 512 以內）',entry.img,v=>icon=v);resetButton(host,()=>{icon=undefined;upload.clear();upload.preview(kind==='gear'?artBook.items[rule.template??id]:artBook.cards[rule.template??id])},'還原圖示')}
-    const tier=gear||card?inputField(host,gear?'物品 Tier（留空沿用副本）':'卡片階級',rule.tier??meta.tier,{min:1,max:3,step:1}):null;
+    const tier=gear||card?inputField(host,gear?'物品 Tier（留空沿用副本）':'卡片階級',rule.tier??meta.tier,{min:1,max:5,step:1}):null;
     const groups={};
     if(gear){
       const base=resourceSection(host,'基礎屬性');

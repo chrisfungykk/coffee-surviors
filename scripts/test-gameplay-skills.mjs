@@ -20,7 +20,17 @@ for(const [key,file] of Object.entries(manifest.sprites))sheets[key]=JSON.parse(
 const effects={strs:{},fxTextures:Object.keys(manifest.fxTextures??{})};for(const [key,file] of Object.entries(manifest.str??{}))effects.strs[key]=JSON.parse(fs.readFileSync(resolve(asset,file),'utf8'));
 const character=job=>({...q.OI(job,false),id:'gameplay-qa',name:'Gameplay QA',job,slot:0,level:99,jobLevel:50,jobExp:0,look:{gender:'m',hair:0,hairColor:0,cloth:0},starterGiven:true,record:{runs:0,wins:0,totalKills:0,bestTime:0,bestLevel:0,bestKills:0,totalTime:0},stagesCleared:[],mvpsDefeated:[],equipped:{},talents:{}});
 const starterFixtures=JSON.parse(fs.readFileSync(resolve(root,'var/starter-projections.json'),'utf8'));
-const document=c=>{const allJobs=[...rules.J,...rules.c];let base=c.job,def=allJobs.find(j=>j.id===base);while(def?.base){base=def.base;def=allJobs.find(j=>j.id===base);}const fixture=starterFixtures.find(f=>f.job===base&&f.gender==='m'),kit=JSON.parse(fixture.after['characters.v1'])[0],bag=JSON.parse(fixture.after['account.v1']);
+const thirdSkillOwner=new Map(rules.c.filter(j=>j.third).flatMap(j=>(rules.L[j.id]??[]).map(id=>[id,j])));
+function skillTester(id,rank){
+ const job=thirdSkillOwner.get(id);
+ if(!job)return character('mage');
+ const c=character(job.id);
+ c.look.gender=job.third.gender??(job.id==='wanderer'?'f':'m');
+ c.localThirdJob={version:1,source:job.base,job:job.id,baseLevel:99,baseJobLevel:70,at:1797000000000};
+ c.talents[job.id+'.3.'+id]=rank;
+ return c;
+}
+const document=c=>{const allJobs=[...rules.J,...rules.c];let base=c.job,def=allJobs.find(j=>j.id===base);while(def?.base){base=def.base;def=allJobs.find(j=>j.id===base);}const fixture=starterFixtures.find(f=>f.job===base&&f.gender===c.look.gender),kit=JSON.parse(fixture.after['characters.v1'])[0],bag=JSON.parse(fixture.after['account.v1']);
  c.equipped={...kit.equipped};for(const item of bag.inventory)if(item.owner===kit.id)item.owner=c.id;bag.kafra=1000000;
  return {'characters.v1':JSON.stringify([c]),'account.v1':JSON.stringify(bag)};};
 // Initialize the shipped map/sheet adapter, then construct ordinary games below.
@@ -74,10 +84,15 @@ fs.writeFileSync(resolve(root,'var/gameplay-economy.json'),JSON.stringify({fragm
 fs.writeFileSync(resolve(root,'var/tower-max-upgrades.json'),JSON.stringify(Object.fromEntries(q.Rf.map(d=>[d.id,q.yv(d.id)]))));
 const failures=[],coverage=[],builds=[],skillRuns=[];
 function attempt(name,fn){try{fn();coverage.push(name)}catch(e){failures.push({name,error:String(e.message),stack:e.stack?.split('\n').slice(0,5)})}}
-for(const job of (process.env.COFFEE_SKILL_FILTER?[]:[...rules.J,...rules.c]))for(const branch of [0,1,2])attempt(`talents:${job.id}:${branch}`,()=>{
- if(!Object.values(q.It).some(t=>t.job===job.id))return; // High Novice has no talent tree.
+for(const job of (process.env.COFFEE_SKILL_FILTER?[]:[...rules.J,...rules.c]))for(const branch of new Set(Object.values(q.It).filter(t=>t.job===job.id).map(t=>t.branch)))attempt(`talents:${job.id}:${branch}`,()=>{
  const c=character(job.id);if(job.rank===2){const initial=character(job.base);initial.promotion=job.id;initial.stagesCleared=['prt_castle'];const migrated=engine.nativeTransaction(document(initial),{op:'secondJobsMigrate'});Object.assign(c,JSON.parse(migrated.doc['characters.v1'])[0],{level:99,jobLevel:50});}
- if(job.rank>=2)c.spec=branch;
+ c.jobLevel=q.Wi(c.job);
+ if(job.rank>=2&&job.rank<4&&branch!==3)c.spec=branch;
+ if(job.id==='gypsy'||job.id==='wanderer')c.look.gender='f';
+ if(job.third){
+   c.look.gender=job.third.gender??c.look.gender;
+   c.localThirdJob={version:1,source:job.base,job:job.id,baseLevel:99,baseJobLevel:70,at:1797000000000};
+ }
  const old=structuredClone(c);delete old.spec;old.talents={};
  const nodes=Object.values(q.It).filter(t=>t.job===job.id&&t.branch===branch).sort((a,b)=>a.row-b.row);
  for(let pass=0;pass<100;pass++){let added=false;for(const t of nodes){const rank=c.talents[t.id]??0;if(rank>=t.maxRank)continue;const talents={...c.talents,[t.id]:rank+1};if(!q.IL(c.job,c.jobLevel,talents)&&q.RL(talents)){c.talents=talents;added=true}}if(!added)break;}
@@ -88,12 +103,14 @@ for(const job of (process.env.COFFEE_SKILL_FILTER?[]:[...rules.J,...rules.c]))fo
  builds.push({job:job.id,branch,before:document(old),after:document(c),learned,pool:pool.map(s=>s.id),fixed:[...new Set(g.loadout.starts.map(s=>s.skill))].filter(id=>q.we[id]?.create),max:q.GE(job.rank),stats:g.stats});g.destroy();
 });
 for(const skill of Object.values(q.we).filter(s=>!process.env.COFFEE_SKILL_FILTER||process.env.COFFEE_SKILL_FILTER.split(',').includes(s.id)))for(const rank of [...new Set([1,skill.maxLevel??1])])attempt(`skill:${skill.id}:${rank}`,()=>{
- const g=game(character('mage'));g.weapons.forEach(w=>w.destroy?.());g.weapons=[];g.slots=[];
+ const g=game(skillTester(skill.id,rank));g.weapons.forEach(w=>w.destroy?.());g.weapons=[];g.slots=[];
+ if(thirdSkillOwner.has(skill.id))assert.equal(g.loadout.thirdRanks[skill.id],rank,skill.id);
  if(skill.create)g.addWeapon(skill.id);else g.grantSkills([skill.id]);
  for(let level=g.skillLevel(skill.id);level<rank;level++){
   const card=g.upgradeChoices().find(c=>c.id===skill.id);assert.ok(card,'Original upgrade builder must offer this owned skill');g.pendingLevelUps=1;g.state='levelup';g.choose(card);
  }
  assert.equal(g.skillLevel(skill.id),rank,'The actual active/passive rank must reach the selected test rank');
+ if(['ab_highnessheal','nc_repair'].includes(skill.id))g.hp=g.stats.maxHp*.3;
  for(const [key,value]of Object.entries(g.stats))if(typeof value==='number')assert.ok(Number.isFinite(value),skill.id+' '+key+' must remain finite');
  for(let frame=0;frame<1800;frame++){if(frame%120===0){const mob=g.spawnEnemy('poring',1,false,{x:g.player.x+40+(frame%3)*40,y:g.player.y});if(mob)mob.hp=mob.maxHp=1e9;}g.tick(1/60);assert.ok(Number.isFinite(g.hp)&&g.weapons.every(w=>Number.isFinite(w.timer)));}
  assert.ok(g.time>=29.9,'Simulation must advance the full 30 seconds: '+g.time);if(skill.create){assert.ok(g.weapons[0].rank>=1);const w=g.weapons[0];

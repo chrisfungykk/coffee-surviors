@@ -44,7 +44,10 @@ def roll(con, account, run, body, native, cap, trip=None):
     snap_row = con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
                            (account['id'], 'run-drop-snapshot:' + run['id'])).fetchone()
     snap = snap_row['value'] if snap_row and isinstance(snap_row['value'], dict) else None
+    snapshot = con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
+                           (account['id'], 'run-stage-snapshot:' + run['id'])).fetchone()
     rules = {
+        'stageSnapshot': snapshot['value'] if snapshot else {'phase3':settings.get('phase3', {})},
         'cap': cap(run['stage'], run['request']) | run_jewels(run),
         'dropRates': snap['drops'] if snap else settings['drops'],
         'equipmentRates': snap['equipmentRates'] if snap else settings['equipmentRates'],

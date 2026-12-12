@@ -123,9 +123,9 @@ SKILLS = [
     ("shattering_strike", "Shattering Strike", "碎擊", "ws_meltdown", "single", 8, 10, 36, "neutral", "black_overthrust",
      ("str", "str_melt"), "以熔爐之力重擊最近的敵人，有機率破壞其防具。", "+20% 傷害。", "knock:80"),
     ("create_coins", "Create Coins", "製造金幣", "ws_createcoin", "buff", 12, 1, 0, "neutral", "rog_steal_coin",
-     None, "鍛造金幣：10 秒內拾取金幣量提升。", "拾取金幣量提升。", "pickup:o.eff(\"pickup\")"),
+     None, "10 秒內拾取金幣獲得的 Zeny 增加 10%。", "拾取金幣量提升。", "pickup:o.eff(\"pickup\")"),
     ("create_nuggets", "Create Nuggets", "製造金塊", "ws_createnugget", "buff", 12, 1, 0, "neutral", "rog_steal_coin",
-     None, "鍛造金塊：10 秒內拾取量提升。", "拾取量提升。", "pickup:o.eff(\"pickup\")"),
+     None, "10 秒內拾取範圍增加 10%。", "拾取範圍增加 10%。", "pickup:o.eff(\"pickup\")"),
     ("cart_boost", "Cart Boost", "手推車加速", "ws_cartboost", "buff", 16, 1, 0, "neutral", "black_overthrust",
      None, "加速手推車：10 秒內移動速度大幅提升。", "移動速度大幅提升。", "speed:o.eff(\"speed\")"),
     ("upgrade_weapon", "Upgrade Weapon", "武器精煉", "ws_weaponrefine", "buff", 20, 10, 0, "neutral", "black_maximize_power_sword_bic",
@@ -280,11 +280,15 @@ def gen_skill(s):
         for b in buffs:
             key = b.split(":")[0]
             label, base, step, mxv, fmt = BUFF_EFFECTS[key]
+            if sid in ('create_coins','create_nuggets'):
+                label = '金幣收益' if sid == 'create_coins' else '拾取範圍'
             effects.append(
                 '{key:%s,label:%s,base:%s,step:%s,max:%s,fmt:%s}' % (
                     js_str(key), js_str(label), base, step, mxv, js_str(fmt)))
         eff_str = ",".join(effects)
         buff_calls = ",".join(f'e.addBuff("{b.split(":")[0]}",{b.split(":")[1]},n,o.id)' for b in buffs)
+        if sid == 'create_coins':
+            buff_calls = buff_calls.replace('addBuff("pickup"', 'addBuff("coinYield"')
         fx_pre = ""
         if fx and fx[0] == "str":
             fx_pre = f'e.addFx(Mt(Ea("{fx[1]}",s.x,s.y,.9,0),s)),'

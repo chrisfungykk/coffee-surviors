@@ -6,6 +6,7 @@ from pathlib import Path
 
 from aiohttp import web
 from psycopg.types.json import Jsonb
+from scripts import phase3
 
 ROOT = Path(__file__).resolve().parents[1]
 TALENTS_PATH = ROOT / 'admin' / 'talents.json'
@@ -13,8 +14,6 @@ TALENTS_PATH = ROOT / 'admin' / 'talents.json'
 STAT_KEYS = ('str', 'agi', 'vit', 'int', 'dex', 'luk')
 ALLOWED_CHANGE_KEYS = {'job', 'spec', 'level', 'jobLevel', 'exp', 'jobExp', 'stats', 'clearTalents'}
 BOUNDS = {
-    'level': (1, 99),
-    'jobLevel': (1, 50),
     'exp': (0, 1_000_000_000),
     'jobExp': (0, 1_000_000_000),
     'stat': (1, 99),
@@ -50,16 +49,26 @@ def load_job_catalog():
         jid = j.get('id')
         if not isinstance(jid, str):
             continue
+        base_cap, job_cap = phase3.level_caps(jid)
         jobs.append({
             'id': jid,
             'name': j.get('name', jid),
+            'rank': j['rank'],
+            'baseLevelCap': base_cap,
+            'jobLevelCap': job_cap,
             'specs': sorted(specs_by_job.get(jid, {0, 1, 2})),
         })
     return jobs
 
 
 _JOB_CATALOG = load_job_catalog()
-_VALID_JOBS = {j['id']: set(j['specs']) for j in _JOB_CATALOG}
+_VALID_JOBS = {j['id'] for j in _JOB_CATALOG}
+BOUNDS['level'] = (1, max(j['baseLevelCap'] for j in _JOB_CATALOG))
+BOUNDS['jobLevel'] = (1, max(j['jobLevelCap'] for j in _JOB_CATALOG))
+
+
+def _effective_job(character):
+    return character.get('promotion') or character.get('job')
 
 
 def _check_int(value, lo, hi, field_name):
@@ -68,7 +77,7 @@ def _check_int(value, lo, hi, field_name):
     return value
 
 
-def validate_changes(changes):
+def validate_changes(changes, character=None):
     if not isinstance(changes, dict) or not changes:
         raise DebugInvalid('changes 必須為非空物件')
     unknown = set(changes.keys()) - ALLOWED_CHANGE_KEYS
@@ -76,10 +85,20 @@ def validate_changes(changes):
         raise DebugInvalid(f'不支援的欄位：{", ".join(sorted(unknown))}')
 
     out = {}
-    if 'job' in changes:
-        job = changes['job']
+    current = _effective_job(character) if character is not None else None
+    job = changes.get('job', current)
+    bounds = BOUNDS.copy()
+    if character is not None or 'job' in changes:
         if not isinstance(job, str) or job not in _VALID_JOBS:
             raise DebugInvalid('無效的職業 ID')
+        if character is not None and job != current and (
+            job in phase3.THIRD_JOBS or current in phase3.THIRD_JOBS or 'localThirdJob' in character
+        ):
+            raise DebugInvalid('三轉職業只能透過轉職導師變更')
+        base_cap, job_cap = phase3.level_caps(job)
+        bounds['level'] = (99 if job in phase3.THIRD_JOBS else 1, base_cap)
+        bounds['jobLevel'] = (1, job_cap)
+    if 'job' in changes:
         out['job'] = job
 
     if 'spec' in changes:
@@ -92,9 +111,12 @@ def validate_changes(changes):
             raise DebugInvalid('spec 必須為 null 或 0、1、2')
 
     for field in ('level', 'jobLevel', 'exp', 'jobExp'):
+        lo, hi = bounds[field]
         if field in changes:
-            lo, hi = BOUNDS[field]
             out[field] = _check_int(changes[field], lo, hi, field)
+        elif character is not None and field in ('level', 'jobLevel'):
+            # A job-only change must not carry over levels above its new cap.
+            _check_int(character.get(field, 1), lo, hi, field)
 
     if 'stats' in changes:
         stats = changes['stats']
@@ -118,7 +140,7 @@ def _char_snapshot(c):
     stats = c.get('stats') if isinstance(c.get('stats'), dict) else {}
     talents = c.get('talents') if isinstance(c.get('talents'), dict) else {}
     return {
-        'job': c.get('job'),
+        'job': _effective_job(c),
         'spec': c.get('spec'),
         'level': c.get('level'),
         'jobLevel': c.get('jobLevel'),
@@ -136,7 +158,7 @@ def _safe_character_view(c):
         'id': c.get('id'),
         'name': c.get('name', ''),
         'slot': c.get('slot'),
-        'job': c.get('job'),
+        'job': _effective_job(c),
         'spec': c.get('spec'),
         'level': c.get('level', 1),
         'jobLevel': c.get('jobLevel', 1),
@@ -149,11 +171,12 @@ def _safe_character_view(c):
 
 def apply_character_changes(character, validated):
     before = _char_snapshot(character)
-    old_job = character.get('job')
+    old_job = _effective_job(character)
     old_spec = character.get('spec')
 
-    if 'job' in validated:
+    if 'job' in validated and validated['job'] != old_job:
         character['job'] = validated['job']
+        character.pop('promotion', None)
     if 'spec' in validated:
         if validated['spec'] is None:
             character.pop('spec', None)
@@ -170,7 +193,7 @@ def apply_character_changes(character, validated):
         cur_stats.update(validated['stats'])
         character['stats'] = cur_stats
 
-    job_or_spec_changed = (character.get('job') != old_job) or (character.get('spec') != old_spec)
+    job_or_spec_changed = (_effective_job(character) != old_job) or (character.get('spec') != old_spec)
     should_clear = validated.get('clearTalents')
     if should_clear is True or (job_or_spec_changed and should_clear is not False):
         character['talents'] = {}
@@ -208,7 +231,7 @@ def search_accounts(con, query='', page=0):
                     summaries.append({
                         'id': c['id'],
                         'name': c.get('name', ''),
-                        'job': c.get('job'),
+                        'job': _effective_job(c),
                         'spec': c.get('spec'),
                         'level': c.get('level', 1),
                         'jobLevel': c.get('jobLevel', 1),
@@ -247,7 +270,6 @@ def update_character(con, account_id, expected_rev, character_id, changes, ip, n
         raise DebugInvalid('無效的版本號 (rev)')
     if not isinstance(character_id, str) or not character_id:
         raise DebugInvalid('無效的角色 ID')
-    validated = validate_changes(changes)
     clean_note = str(note or '')[:200]
 
     row = con.execute(
@@ -271,6 +293,7 @@ def update_character(con, account_id, expected_rev, character_id, changes, ip, n
     if target is None:
         raise DebugNotFound('找不到指定角色')
 
+    validated = validate_changes(changes, target)
     before_state, after_state = apply_character_changes(target, validated)
     doc['characters.v1'] = json.dumps(chars, ensure_ascii=False)
     updated = con.execute(

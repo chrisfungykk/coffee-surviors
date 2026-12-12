@@ -10,7 +10,7 @@ import time
 from aiohttp import web
 from psycopg.types.json import Jsonb
 
-from scripts import debug_controller, environment
+from scripts import debug_controller, environment, phase3
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT_DIR = ROOT / 'client'
@@ -148,6 +148,8 @@ def register(app, connect, rules, accepts_origin, public_origin):
             ).fetchall()
         return web.json_response({
             'revision': env['revision'],
+            'phase3Defaults': phase3.DEFAULTS,
+            'phase3Release': phase3.RELEASE,
             'talentVersions': env['talentVersions'],
             'settings': env['settings'],
             'editableKeys': sorted(environment.EDITABLE),

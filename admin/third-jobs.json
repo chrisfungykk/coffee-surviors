@@ -1,0 +1,22 @@
+{
+  "version":1,
+  "release":"3.1",
+  "jobs":[
+    {"source":"lord_knight","id":"rune_knight","zh":"盧恩騎士","en":"Rune Knight","wave":"classic","release":"3.1","body":"rune_knight","equipmentBody":"knight","mountedBody":"rune_knight_ride","icon":"rk_dragonbreath"},
+    {"source":"paladin","id":"royal_guard","zh":"皇家禁衛隊","en":"Royal Guard","wave":"classic","release":"3.1","body":"royal_guard","equipmentBody":"paladin","mountedBody":"royal_guard_ride","icon":"lg_banding"},
+    {"source":"high_wizard","id":"warlock","zh":"咒術士","en":"Warlock","wave":"classic","release":"3.1","body":"warlock","equipmentBody":"wizard","icon":"wl_tetravortex"},
+    {"source":"sniper","id":"ranger","zh":"遊俠","en":"Ranger","wave":"classic","release":"3.1","body":"ranger","equipmentBody":"sniper","mountedBody":"ranger_ride","icon":"ra_arrowstorm"},
+    {"source":"high_priest","id":"arch_bishop","zh":"大主教","en":"Arch Bishop","wave":"classic","release":"3.1","body":"arch_bishop","equipmentBody":"high_priest","icon":"ab_adoramus"},
+    {"source":"assassin_cross","id":"guillotine_cross","zh":"十字斬首者","en":"Guillotine Cross","wave":"classic","release":"3.1","body":"guillotine_cross","equipmentBody":"assassin","icon":"gc_rollingcutter"},
+    {"source":"whitesmith","id":"mechanic","zh":"機械工匠","en":"Mechanic","wave":"classic","release":"3.1","body":"mechanic","equipmentBody":"blacksmith","mountedBody":"mechanic_ride","icon":"nc_armscannon"},
+    {"source":"ninja_master","id":"kagerou","zh":"陽炎","en":"Kagerou","wave":"expanded","release":"3.1","body":"kagerou","equipmentBody":"ninja","icon":"kg_kagemusya","gender":"m"},
+    {"source":"ninja_master","id":"oboro","zh":"朧","en":"Oboro","wave":"expanded","release":"3.1","body":"oboro","equipmentBody":"ninja","icon":"ob_zangetsu","gender":"f"},
+    {"source":"gunslinger_master","id":"rebellion","zh":"反抗軍","en":"Rebellion","wave":"expanded","release":"3.1","body":"rebellion","equipmentBody":"gunslinger","icon":"rl_hammer_of_god"},
+    {"source":"champion","id":"sura","zh":"修羅","en":"Sura","wave":"second","release":"3.2","body":"sura","equipmentBody":"monk","icon":"sr_tigercannon"},
+    {"source":"professor","id":"sorcerer","zh":"妖術師","en":"Sorcerer","wave":"second","release":"3.2","body":"sorcerer","equipmentBody":"professor","icon":"so_spellfist"},
+    {"source":"stalker","id":"shadow_chaser","zh":"魅影追蹤者","en":"Shadow Chaser","wave":"second","release":"3.2","body":"shadow_chaser","equipmentBody":"rogue","icon":"sc_autoshadowspell"},
+    {"source":"creator","id":"geneticist","zh":"基因學者","en":"Geneticist","wave":"second","release":"3.2","body":"geneticist","equipmentBody":"alchemist","icon":"gn_cartcannon"},
+    {"source":"clown","id":"maestro","zh":"宮廷樂師","en":"Maestro","wave":"second","release":"3.2","body":"maestro","equipmentBody":"bard","icon":"mi_rush_windmill"},
+    {"source":"gypsy","id":"wanderer","zh":"浪姬舞者","en":"Wanderer","wave":"second","release":"3.2","body":"wanderer","equipmentBody":"bard","icon":"wa_swing_dance"}
+  ]
+}

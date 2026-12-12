@@ -1,0 +1,155 @@
+/* Shared by the game overlay and the read-only roster planner. */
+.planner {
+  --ink:#192c50;
+  --blue:#294b91;
+  --muted:#475b7d;
+  --edge:#b7c8e5;
+  --green:#147545;
+  --gold:#88580a;
+  margin:0;
+  background:#e7effc;
+  color:var(--ink);
+  font:500 15px/1.5 system-ui,sans-serif;
+}
+.planner * { box-sizing:border-box }
+.planner main { max-width:840px; margin:auto; background:#f9fbff; min-height:100dvh }
+.planner :is(button,a,summary) {
+  min-height:44px; min-width:44px; padding:0 10px; touch-action:manipulation;
+  cursor:pointer; color:var(--blue); font:650 15px/1.25 system-ui,sans-serif;
+  border:1px solid var(--edge); background:white; border-radius:8px;
+}
+.planner :is(button[aria-pressed=true],.adjust button:last-child):not(:disabled) {
+  color:white; background:var(--blue); border-color:#183c80;
+}
+.planner button:disabled { color:#657591; background:#f2f5fb; border-color:#c8d3e9 }
+.planner :is(button,a,summary):focus-visible { outline:3px solid #ed941d; outline-offset:2px; z-index:5 }
+.planner img { width:28px; height:28px; object-fit:contain; image-rendering:pixelated; vertical-align:middle }
+.planner header,.planner .tree h3 {
+  display:flex; align-items:center; gap:8px; padding:8px 12px;
+  color:white; background:linear-gradient(#4269ad,#274886);
+}
+.planner header { padding-top:max(8px,env(safe-area-inset-top)) }
+.planner :is(header,article,#tip) {
+  padding-left:max(12px,env(safe-area-inset-left)); padding-right:max(12px,env(safe-area-inset-right));
+}
+.planner h1,.planner h2,.planner h3 { font-size:18px; margin:0; line-height:1.24; text-wrap:balance }
+.planner h1 { margin-right:auto }
+.planner .lang { display:flex; gap:3px }
+.planner header :is(a,button) {
+  display:grid; place-items:center; text-decoration:none; background:transparent; color:white;
+  padding:0 7px; border-color:#ffffff8a; font-size:14px;
+}
+.planner header button[aria-pressed=true]:not(:disabled) { color:var(--blue); background:white; border-color:white }
+.planner article { padding-block:12px max(24px,env(safe-area-inset-bottom)) }
+.planner p { margin:6px 0 10px; color:var(--muted) }
+.planner #lead { margin-top:0; font-size:14px }
+.planner summary { line-height:44px }
+.planner ul { padding:0; margin:0; list-style:none }
+.planner li ul { margin-left:9px; padding-left:8px; border-left:2px solid var(--edge) }
+.planner #jobs>ul { padding-top:12px; display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)) }
+.planner .job { display:flex; align-items:center; text-align:left; gap:8px; margin-bottom:4px; max-width:100% }
+.planner #job { outline:none; scroll-margin-top:64px; padding-top:14px }
+.planner .jobhead,.planner .skills,.planner .calc { display:flex; align-items:center; gap:6px; flex-wrap:wrap }
+.planner .jobhead small { color:var(--blue); font-weight:700; margin-left:auto }
+.planner button.source { background:none; border:none; padding-inline:0; font-size:14px; text-align:left }
+.planner .skills { margin-block:8px }
+.planner .skills b { font-size:14px; flex:1 0 100% }
+.planner .skills button { padding:4px }
+.planner .calc {
+  justify-content:space-between; padding-block:6px; color:var(--blue);
+  position:sticky; top:0; z-index:6; background:#f9fbff; border-bottom:1px solid var(--edge);
+  font-variant-numeric:tabular-nums;
+}
+.planner .tree { border:1px solid var(--edge); border-radius:10px; background:white; overflow:hidden; margin-top:14px }
+.planner .tree h3 { font-size:16px }
+.planner .tree h3 small { margin-left:auto; white-space:nowrap }
+.planner .tree p { padding:8px 12px; font-size:14px; margin:0; border-bottom:1px solid var(--edge) }
+.planner .tree.off h3 { background:#52657c }
+.planner .board-scroll { overflow-x:auto; padding:6px 10px 8px 24px }
+.planner .board { position:relative }
+.planner .board svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none; stroke:#a7bbdc; stroke-width:6 }
+.planner .board path.active { stroke:var(--green) }
+.planner .tier { position:absolute; left:0; right:0; border-top:1px dashed #c4d0e3 }
+.planner .tier span { position:absolute; left:-20px; color:var(--muted); font-size:11px; top:-8px }
+.planner .talent {
+  position:absolute; transform:translate(-50%,-50%); padding:4px;
+  background:#f6f8fe; border:2px solid var(--edge); width:44px; height:44px;
+  scroll-margin:70px 8px 30dvh; font-variant-numeric:tabular-nums;
+}
+.planner .talent span {
+  position:absolute; right:-5px; bottom:-7px; padding:1px 4px; font-size:11px;
+  color:var(--muted); border:1px solid var(--edge); background:white; border-radius:5px;
+}
+.planner .talent.learn { border-color:var(--green); background:#ebfff4 }
+.planner .talent.some span { background:var(--green); color:white; border-color:var(--green) }
+.planner .talent.maxed { border-color:var(--gold); background:#fff3cf }
+.planner .talent.maxed span { color:var(--gold); border-color:var(--gold) }
+.planner .talent:is(.locked,.closed) img { filter:grayscale(1); opacity:.54 }
+.planner .talent.closed { border-style:dashed }
+.planner .talent[aria-pressed=true] { box-shadow:0 0 0 3px #f0ae32 }
+.planner footer { font-size:14px; color:var(--muted); margin-top:14px }
+.planner.inspecting { padding-bottom:40dvh }
+.planner #tip {
+  position:fixed; bottom:0; left:0; right:0; max-width:840px; max-height:40dvh; z-index:10;
+  margin:auto; padding-block:12px max(8px,env(safe-area-inset-bottom)); overflow:auto;
+  border-top:2px solid var(--blue); background:white; box-shadow:0 -4px 14px #203b6922;
+}
+.planner #tip [data-close] { float:right; margin-left:8px; font-size:22px }
+.planner .tip-head strong { color:var(--blue); font-size:14px }
+.planner #tip .req { color:#91410c }
+.planner .adjust { display:flex; gap:8px; clear:both; position:sticky; bottom:0; background:white; padding-top:8px }
+.planner .adjust button { flex:1 }
+@media (orientation:landscape) and (max-height:560px){
+  .planner.inspecting { padding:0 43vw 0 0 }
+  .planner.inspecting #tip { inset:0 0 0 auto; width:43vw; max-height:100dvh; border:0; border-left:2px solid var(--blue) }
+}
+
+/* The RPG panel is zoomed with --ui. Keep usable touch sizes under zoom. */
+#cp-trees,.tooltip.talent-pop { --tap:max(44px,calc(44px / var(--ui,1))) }
+#cp-trees :is(.tree-tab,.tree-job,.spec-btn),.tooltip.talent-pop .tp-btns button {
+  min-height:var(--tap); touch-action:manipulation;
+}
+#cp-trees .talent { min-width:var(--tap); min-height:var(--tap); touch-action:manipulation }
+#cp-trees .talent:focus-visible,.tooltip.talent-pop .tp-btns button:focus-visible {
+  outline:3px solid #aa5906; outline-offset:2px; z-index:4;
+}
+#cp-trees .tree-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-column:1 / -1 }
+#cp-trees .tree-tabs:not(:has([data-b="3"])) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#cp-trees .tree-col:not(.active) { display:none }
+#cp-trees .tree-col.active { grid-column:1 / -1 }
+#cp-trees .tree-tab.active,#cp-trees .tree-head { color:white; background:linear-gradient(#4568a8,#274887) }
+#cp-trees .tree-jobs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+#cp-trees .tree-job { padding:4px; white-space:normal; line-height:1.25 }
+#cp-trees .tree-job b { white-space:nowrap }
+.tooltip.talent-pop { max-height:calc((100dvh - 24px) / var(--ui,1)); overflow:auto }
+.tooltip.talent-pop .tp-btns { position:sticky; bottom:0; background:var(--ro-panel,#f9fbff) }
+#skillbar:has(.skill-slot:nth-child(9)) { gap:4px; padding:4px; max-width:calc(100vw / var(--ui,1) - 12px) }
+#skillbar:has(.skill-slot:nth-child(9)) .skill-slot {
+  width:min(44px,calc((100vw / var(--ui,1) - 64px)/8));
+  height:min(44px,calc((100vw / var(--ui,1) - 64px)/8));
+}
+#skillbar:has(.skill-slot:nth-child(9)) img { max-width:82%; max-height:82% }
+:is(#skillbar,#lu-sockets) .slot-sep { width:2px; background:#5776ac }
+:is(#skillbar,#lu-sockets) .skill-slot:nth-child(9) { border-color:#946115 }
+#lu-sockets .sockets { gap:3px }
+#lu-sockets .skill-slot { flex-shrink:1 }
+#lu-sockets .skill-slot img { max-width:90%; max-height:90% }
+#boss-bar.shadow-encounter {
+  top:max(82px,calc(78px + env(safe-area-inset-top))); left:max(10px,env(safe-area-inset-left));
+  transform:none; width:min(218px,calc(100vw / var(--ui,1) - 162px));
+}
+#boss-bar.shadow-encounter .boss-row { background:#1e2847ed; border-radius:9px; padding:4px 8px 7px }
+#boss-bar.shadow-encounter .boss-name { padding:0; margin-bottom:4px; font-size:12px; align-items:center; gap:5px }
+#boss-bar.shadow-encounter .bar { height:9px }
+#boss-bar.shadow-encounter [data-shadow-cast]::after {
+  content:attr(data-shadow-cast); display:block; margin-top:5px; text-align:center;
+  color:#ffe0a2; font-size:12px; font-weight:800; text-wrap:balance;
+}
+#npc-text .diff-advanced { border-block:1px solid var(--ro-line); padding:0 4px }
+#npc-text .diff-advanced summary { line-height:44px; font-weight:800; color:#274885; cursor:pointer }
+#npc-text .diff-advanced[open] { padding-bottom:10px }
+#npc-text .diff :is(.seg button,input[type=range],.diff-check) { min-height:44px; touch-action:manipulation }
+@media (orientation:landscape) and (max-height:560px){
+  #cp-trees .tree-tabs { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #cp-trees .tree-jobs { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)) }
+}

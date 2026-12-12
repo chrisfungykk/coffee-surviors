@@ -10,7 +10,7 @@ const run={stage:'prontera',character_id:char.id,request:{mult:1}};
 let rows=0,partial=0,overrides=0;
 function good(a,n){assert.equal(a.length,n);assert.equal(bn(a).length,n);for(const x of a)assert.ok(Number.isFinite(x.value))}
 for(const id of Object.keys(book.gear).map(Number)){
- for(let q=0;q<6;q++)for(let t=1;t<=4;t++){
+ for(let q=0;q<6;q++)for(let t=1;t<=5;t++){
    const n=expected[q],a=cv(q,t,id,'mage');
    assert.equal(coffeeAffixCount(id,q),n);good(a,n);
    const item={uid:'qa',itemId:id,quality:q,tier:t,refine:6,cards:[4001],jewels:['g.dmg.0'],safe:true,affixes:a};
@@ -62,7 +62,7 @@ for(const it of custom)assert.deepEqual(coffeeCompleteGear(it,it.tier),it);
 let counted=0;
 for(let n=0;n<=15;n++){
   configureTalents({$gradeCounts:Object.fromEntries(expected.map((_,i)=>[i,n]))});
-  for(const id of all.map(Number))for(let q=0;q<6;q++)for(let t=1;t<=4;t++){
+  for(const id of all.map(Number))for(let q=0;q<6;q++)for(let t=1;t<=5;t++){
     const piece=coffeeCompleteGear({uid:'count',itemId:id,quality:q},t,'mage');
     assert.equal(coffeeAffixCount(id,q),n);
     assert.equal(piece.coffeeAffixCount,n);

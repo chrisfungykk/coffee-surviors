@@ -7,3 +7,7 @@ __pycache__/
 .godot/
 native-engine.mjs
 release/
+
+# Local-only reference inputs, including proprietary client archives.
+/reference-assets/private/
+/reference/myragnarok-research-assets.zip

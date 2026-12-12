@@ -1,6 +1,6 @@
 // Each promoted skill has two mutually exclusive paths. Use the authored path and
 // row, since the hunter's named nodes do not follow the other jobs' ID scheme.
-export function completePromotionTrees(nodes, jobs, skills, trees) {
+export function completePromotionTrees(nodes, jobs, skills, trees, jobSkills={}, language=()=>'zh-TW') {
   // Each extra projectile can return, chain, double, or trigger from a basic attack.
   // Retain the unmodified skill at entry and limit the extra volley on its A path.
   for (const id of ['knight.1.s2a1','hunter.2.strafe_count','assassin.2.s2a1','blacksmith.0.s2a1']) {
@@ -68,11 +68,8 @@ export function completePromotionTrees(nodes, jobs, skills, trees) {
         else if (Array.isArray(n.req)) clone.req = n.req.map(remapId);
         nodes[newId] = clone;
       }
-      // Branch metadata (dK) lives outside the node table: without it the
-      // in-game talent panel and the talents page render nothing for the
-      // job (FA returns "" when yc[job] is missing). Share the template's
-      // branch objects so their live translated names keep working.
-      if (trees && trees[def.template] && !trees[def.id]) trees[def.id] = trees[def.template];
+      // The saved IDs and graph stay stable. expandedTrees replaces the
+      // template effects and titles after both trees have been copied.
     }
   }
   // Phase 2: transcendent jobs (rank 3) inherit their 2nd-job tree, then gain
@@ -101,6 +98,8 @@ export function completePromotionTrees(nodes, jobs, skills, trees) {
       for (const n of srcNodes) {
         const newId = remapId(n.id);
         const clone = { ...n, id: newId, job: def.id };
+        const name=Object.getOwnPropertyDescriptor(n,'name');
+        if(name?.get)Object.defineProperty(clone,'name',name);
         if (typeof n.req === 'string') clone.req = remapId(n.req);
         else if (Array.isArray(n.req)) clone.req = n.req.map(remapId);
         nodes[newId] = clone;
@@ -109,25 +108,23 @@ export function completePromotionTrees(nodes, jobs, skills, trees) {
         const skill = skills[skillId];
         if (!skill) return;
         const id = def.id + '.3.' + skillId;
-        nodes[id] = {
-          id, job: def.id, branch: 3, row: Math.floor(i / 4), col: i % 4,
-          maxRank: skill.maxLevel, name: skill.name, icon: skill.icon,
-          desc: skill.desc, learn: skillId,
-        };
+        nodes[id] = {id,job:def.id,branch:3,row:Math.floor(i/4),col:i%4};
+        learn(nodes[id],skillId,skill,skill.maxLevel);
       });
-      // Branch metadata (dK): the 3 inherited spec branches plus a 4th
-      // branch holding the branch-3 learn nodes above. Without this the
-      // in-game talent panel and the talents page render nothing for the
-      // trans job. Template branches are shared by reference so their
-      // live translated names keep working; the 4th branch is zh-TW only
-      // (default game language) like the other Phase 2 zh-only strings.
+      // Branch titles update when a player switches languages in the panel.
       if (trees && trees[def.template] && !trees[def.id]) {
         const first = skills[def.skills[0]];
-        trees[def.id] = [...trees[def.template], { name: '轉生技能', icon: first?.icon ?? 'sm_sword', desc: '轉生後習得的新主動技能。' }];
+        trees[def.id] = [...trees[def.template], {get name(){return text('轉生技能','Transcendent skills')},
+          icon:first?.icon??'sm_sword',get desc(){return text('轉生後習得的新主動技能。','Active skills unlocked by rebirth.')}}];
       }
     }
   }
-  for (const job of jobs.filter(job => job.rank === 2 || job.rank === 3)) {
+  const text=(zh,en)=>language()==='en'?en:zh;
+  if(trees){
+    expandedTrees(nodes,trees,skills,jobSkills,text);
+    thirdTrees(nodes,trees,jobs,skills,jobSkills,text);
+  }
+  for (const job of jobs.filter(job => job.rank === 2 || job.rank === 3 || job.rank === 4)) {
     const paths = new Map();
     for (const node of Object.values(nodes).filter(node => node.job === job.id && node.path)) {
       const key = node.branch + ':' + node.path;
@@ -158,6 +155,106 @@ export function completePromotionTrees(nodes, jobs, skills, trees) {
       talent.req=mount.id;
       talent.coffeeNeeds={[mount.id]:1};
     }
+  }
+}
+
+// A branch can be chosen for its active pair or the accompanying passives.
+// The values are additive to the same stats used by equipment and old trees.
+const disciplines=[
+  [['damageMult',.01,'sm_bash','傷害','Damage'],['critChance',.005,'ac_owl','暴擊率','Critical chance'],
+   ['critMult',.025,'sm_fatalblow','暴擊傷害','Critical damage'],['bossEliteMult',.015,'al_demonbane','首領及菁英傷害','Boss and elite damage']],
+  [['dex',1,'ac_concentration','靈巧','DEX'],['speedMult',.01,'al_incagi','移動速度','Move speed'],
+   ['haste',.01,'ac_double','加速','Haste'],['luk',1,'tf_steal','幸運','LUK']],
+  [['maxHp',6,'sm_endure','生命上限','Max HP'],['vit',1,'al_angelus','體質','VIT'],
+   ['flee',.005,'tf_miss','迴避','Dodge'],['agi',1,'tf_backsliding','敏捷','AGI']],
+];
+function passive(node,def,maxRank,text){
+  const [key,step,icon,zh,en]=def;
+  node.maxRank=maxRank;
+  node.icon=icon;
+  Object.defineProperty(node,'name',{configurable:true,enumerable:true,get:()=>text(zh,en)});
+  node.stat=(stats,rank)=>{stats[key]+=step*rank};
+  node.desc=rank=>node.name+' +'+(step<1?Number((step*rank*100).toFixed(1))+'%':step*rank);
+}
+function learn(node,skillId,skill,maxRank){
+  Object.defineProperty(node,'name',{configurable:true,enumerable:true,get:()=>skill.name});
+  Object.assign(node,{learn:skillId,icon:skill.icon,maxRank,desc:rank=>skill.desc(rank)});
+}
+function expandedTrees(nodes,trees,skills,jobSkills,text){
+  const titles={
+    ninja_master:[['忍刀','Shinobi'],['風魔','Wind demon'],['遁術','Ninjutsu']],
+    gunslinger_master:[['火網','Crossfire'],['破甲','Piercing'],['重砲','Artillery']],
+  };
+  const labels={dmg:['傷害','Damage'],cd:['冷卻縮減','Cooldown reduction'],duration:['持續時間','Duration'],
+    reach:['射程','Reach'],area:['範圍','Area'],speed:['彈速','Projectile speed']};
+  for(const [job,branches] of Object.entries(titles)){
+    const ids=jobSkills[job];
+    if(ids?.length!==6)throw new Error('Invalid expanded skill list for '+job);
+    trees[job]=branches.map(([zh,en],branch)=>{
+      const pair=ids.slice(branch*2,branch*2+2);
+      const paths={};
+      const group=Object.values(nodes).filter(n=>n.job===job&&n.branch===branch).sort((a,b)=>a.row-b.row);
+      const mapping=new Map(group.filter(n=>n.learn).map((n,i)=>[n.learn,pair[i]]));
+      // Each spec must still take all 70 points with one path per skill.
+      const stats=[...disciplines[branch],...disciplines[(branch+1)%3].slice(0,3)];
+      for(const node of group){
+        for(const field of ['stat','mod','gearStat','start','needsShield','weapons'])delete node[field];
+        if(node.learn){
+          const id=mapping.get(node.learn);
+          learn(node,id,skills[id],1);
+          continue;
+        }
+        if(!node.path){passive(node,stats.shift(),8,text);continue}
+        const [old,lane]=node.path.split('.');
+        const id=mapping.get(old),skill=skills[id],quick=lane==='a';
+        node.path=id+'.'+lane;
+        const type=skill.type;
+        const range=type==='buff'?'duration':type==='single'?'reach':type==='projectile'?'speed':'area';
+        const seq=quick?['cd',range,'cd','cd']:[range,type==='buff'?'cd':'dmg',range,type==='buff'?'duration':'dmg'];
+        const path=paths[node.path]??={get name(){return quick?text('連發','Rapid'):text('強化','Potency')},
+          get desc(){return skill.name+' · '+this.name},count:0};
+        const key=seq[path.count++];
+        const step=node.row===9?(key==='cd'?.09:.18):(key==='cd'?.03:.055);
+        node.icon=skill.icon;
+        node.mod={skill:id,per:{[key]:step}};
+        Object.defineProperty(node,'name',{configurable:true,enumerable:true,
+          get:()=>skill.name+' · '+path.name+' '+text(...labels[key])});
+        node.desc=rank=>text(...labels[key])+' +'+Number((step*rank*100).toFixed(1))+'%';
+      }
+      return {get name(){return text(zh,en)},icon:skills[pair[0]].icon,paths,
+        get desc(){return pair.map(id=>skills[id].name).join(' · ')}};
+    });
+  }
+}
+
+function thirdTrees(nodes,trees,jobs,skills,jobSkills,text){
+  const labels=[['強攻','Offense'],['機動','Mobility'],['守備','Defense']];
+  for(const job of jobs.filter(j=>j.rank===4)){
+    const ids=jobSkills[job.id];
+    if(!ids?.length)continue;
+    // Third-job points can be split freely without changing the old spec.
+    // Three short passive tracks also keep jobs with low skill caps playable.
+    trees[job.id]=disciplines.map((stats,branch)=>{
+      stats.forEach((def,index)=>{
+        const id=job.id+'.'+branch+'.p'+index;
+        const node=nodes[id]={id,job:job.id,branch,row:index,col:index%2?2:1};
+        passive(node,def,5,text);
+      });
+      return {get name(){return text(...labels[branch])},icon:stats[0][2],
+        get desc(){return stats.map(([, , ,zh,en])=>text(zh,en)).join(' · ')}};
+    });
+    ids.forEach((skillId,i)=>{
+      const id=job.id+'.3.'+skillId;
+      const node=nodes[id]={id,job:job.id,branch:3,row:Math.floor(i/4),col:i%4,coffeePoints:0};
+      const skill=skills[skillId];
+      learn(node,skillId,skill,skill.maxLevel);
+      if(skill.coffeeRankStep&&skill.maxLevel>1)node.desc=rank=>{
+        if(rank===1)return skill.desc(1);
+        return text('天賦效果','Talent bonus')+' +'+Math.round(100*skill.coffeeRankStep*(rank-1))+'%';
+      };
+    });
+    trees[job.id].push({get name(){return text('三轉技能','Third job')},icon:job.third.icon,
+      get desc(){return text('學習技能後，升級選卡時可選用。','Learn a skill to add it to your level-up choices.')}});
   }
 }
 

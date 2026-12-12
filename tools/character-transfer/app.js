@@ -29,7 +29,7 @@ $('archive').addEventListener('change',async()=>{
  if(file.size>8*1024*1024){note('存檔超過 8 MB，請確認選到的是角色 JSON 檔。','error');return;}
  try{const value=JSON.parse(await file.text());const data=await api('/preview',{archive:value});if(generation!==previewGeneration)return;archive=value;
   $('summary').textContent=`原帳號：${data.summary.name||'未提供'} · ${data.summary.count} 隻角色 · ${data.summary.items} 件物品`;
-  for(const c of data.summary.characters){const card=document.createElement('div');card.className='character';const name=document.createElement('strong'),level=document.createElement('span');name.textContent=c.name;level.textContent=`${jobs[c.job]||c.job} · Base Lv.${c.level} · Job Lv.${c.jobLevel}`;card.append(name,level);$('characters').append(card);}
+  for(const c of data.summary.characters){const card=document.createElement('div');card.className='character';const name=document.createElement('strong'),level=document.createElement('span');name.textContent=c.name;level.textContent=`${jobs[c.job]||c.jobName||c.job} · Base Lv.${c.level} · Job Lv.${c.jobLevel}`;card.append(name,level);$('characters').append(card);}
   if(/^[A-Za-z0-9_]{3,16}$/.test(data.summary.name))$('name').value=data.summary.name;
   $('play').href=data.gameUrl;$('preview').hidden=false;$('import-button').disabled=false;note('存檔檢查完成。確認角色清單後，設定本機帳密並匯入。');
  }catch(e){if(generation===previewGeneration)note(e instanceof SyntaxError?'不是有效的 JSON 存檔，請重新選檔。':e.message,'error');}

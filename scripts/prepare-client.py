@@ -5,6 +5,17 @@ import hashlib
 import json
 import re
 from phase3_progression import patch_shared, patch_game
+import phase3
+import phase3_jobs
+import phase3_stage
+import phase3_skills
+import phase3_gear
+import phase3_languages
+import phase3_login
+import phase3_boss
+import phase3_feedback
+import phase3_fx
+import phase3_ui
 
 ROOT=Path(__file__).resolve().parents[1]
 client=ROOT/'client'
@@ -101,6 +112,7 @@ source+='\n'+(ROOT/'scripts/story-save.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/incense-entry.js').read_text('utf8')
 patch_once('r.then(()=>ce===i&&i.goOnline(e.name,Yf(e),WA(e)))',
            'r.then(()=>ce===i&&localJoinCity(i,e))')
+source+='\nvar coffeePhase3Defaults='+json.dumps(phase3.DEFAULTS)+';\n'
 source+='\n'+(ROOT/'scripts/game-environment.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/boss-jewels.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/accurate-drops.js').read_text('utf8')
@@ -219,6 +231,13 @@ source+='\n'+(ROOT/'scripts/v2-content-patches.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/wiki-30.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/storage.js').read_text('utf8')
 source+='\n'+(ROOT/'scripts/rebirth.js').read_text('utf8')
+source+='\n'+(ROOT/'scripts/thirdjob.js').read_text('utf8')
+patch_once('function ga(a,e,t,s){qe(a,e,[{label:d("Cancelar")}', 'function ga(a,e,t,s,onCancel){qe(a,e,[{label:d("Cancelar"),run:onCancel}')
+patch_once('function Ju(a){return La(FI(a),a.look.gender)}',
+           'function Ju(a){return (FI(a).rank===4?(Be.lang==="en"?"✦ Third · ":"✦ 三轉 · "):"")+La(FI(a),a.look.gender)}')
+patch_once('<div class="slot-job">${Ju(C)}', '<div class="slot-job${FI(C).rank===4?" p3-job":""}">${Ju(C)}')
+patch_once('re.loadSheets(s?[Wo(oo(s))]:[])','re.loadSheets(["npc_counselor",...s?[Wo(oo(s))]:[]])')
+patch_once('ce.setNpcAlert("captain",$G(e))','ce.setNpcAlert("captain",$G(e)),coffeeMentor.sync(ce,e)')
 # Phase 2: Valkyrie NPC in Prontera Plaza, next to the expedition captain (Q6).
 # Keep the captain closest to the spawn point even after the event NPC
 # finishes loading. A tap between the captain and Valkyrie should select
@@ -507,6 +526,8 @@ shared=patch_shared(shared)
 for anchor,translations in [
     ('"Pirámides de Morroc":"夢羅克金字塔"', {
         'Glast Heim Sanctum':'古城聖域', 'Glast Heim':'古城', 'Niflheim':'尼芙菲姆',
+        'Splendide':'斯普倫迪德','Laphine Meadows':'拉菲尼草原',"Nidhoggur's Shadow":'尼德霍格的影子',
+        'Pinguicula':'捕蟲堇妖','Luciola Vespa':'魯修拉黃蜂','Naga':'那迦','Cornus':'獨角飛馬','Tendrilrion':'坦尼獅',
         'Tierra de los muertos':'亡者之國', 'Kafra de almacén':'倉庫卡普拉',
         'Hablar con la Kafra':'與倉庫卡普拉交談', 'Valkyrie':'女武神',
         'Hablar con la Valkyrie':'與女武神交談'}),
@@ -533,6 +554,12 @@ shared=shared.replace(old_body, """function kP(t) {
   }
   return t;
 }""")
+shared=phase3_jobs.patch_shared(shared)
+shared=phase3_stage.patch_shared(shared)
+shared=phase3_skills.patch_shared(shared)
+shared=phase3_fx.patch_shared(shared)
+shared=phase3_gear.patch_shared(shared)
+shared=phase3_languages.patch_shared(shared)
 shared_path=client/'build/soul_linker-JI7_ZzFw.js'
 if not shared_path.is_file() or shared_path.read_bytes()!=shared.encode('utf8'):
     shared_path.write_bytes(shared.encode('utf8'))
@@ -816,6 +843,16 @@ function coffeeProgressionHint(character, stage) {
   return notes.length ? `<div class="stg-sec stg-progress">${notes.join("<br>")}</div>` : "";
 }
 """
+source=phase3_jobs.patch_game(source)
+source=phase3_stage.patch_game(source)
+source=phase3_skills.patch_game(source)
+source=phase3_fx.patch_game(source)
+source=phase3_gear.patch_game(source)
+source=phase3_login.patch_game(source)
+source=phase3_boss.patch_game(source)
+source=phase3_feedback.patch_game(source)
+source=phase3_ui.patch_game(source)
+source=phase3_languages.patch_game(source)
 write_if_changed(main,source)
 start=source.rindex('LV().catch(')
 end=source.index(';export{',start)
@@ -827,13 +864,17 @@ native=native.replace('this.player=new fc(t,s)','this.player=new NativeAvatar(t,
 native+='\n'+(ROOT/'scripts/native-simulation-api.js').read_text('utf8')
 write_if_changed(ROOT/'native-engine.mjs',native)
 html=(ROOT/'reference/index.html').read_text('utf8')
+html=html.replace('<div id="skillbar">','<div id="third-hud" hidden><span></span><button class="ro-btn" type="button" hidden></button></div><div id="skillbar">')
 html=html.replace('              autofocus\n','')
 html=html.replace('</head>','<link rel="stylesheet" href="./mobile.css"></head>')
+html=html.replace('</head>','<link rel="stylesheet" href="./third-talents.css"></head>')
+html=html.replace('</head>','<link rel="stylesheet" href="./thirdjob.css"></head>')
 html=re.sub(r'<link[^>]*href="https://fonts\.[^"]*"[^>]*>','',html)
 html=html.replace('<title>','<meta name="local-build" content="7e733d390"><title>')
 html=html.replace('</head>','<style>#coffee-bulletin{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));height:26px;display:flex;align-items:center;overflow:hidden;pointer-events:none;background:rgba(23,38,54,.72);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);color:white;font:15px/26px system-ui;z-index:2147483000;padding-right:env(safe-area-inset-right,0px)}#coffee-bulletin[hidden]{display:none!important}#coffee-bulletin .cb-track{flex:1 1 auto;min-width:0;overflow:hidden;pointer-events:none}#coffee-bulletin .cb-track span{display:inline-block;white-space:nowrap;padding-left:100%;animation:coffee-scroll 22s linear infinite}#coffee-bulletin-close{flex:0 0 auto;pointer-events:auto;width:32px;height:26px;border:none;border-left:1px solid rgba(255,255,255,.18);background:rgba(15,23,42,.6);color:#e2e8f0;font:700 13px/1 system-ui;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}#coffee-bulletin-close:hover,#coffee-bulletin-close:focus-visible{background:#334155;color:#fff;outline:none}@keyframes coffee-scroll{to{transform:translateX(-100%)}}@media(prefers-reduced-motion:reduce){#coffee-bulletin .cb-track span{animation:none;padding-left:1em}}.loot-labels{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden}.loot-lbl{position:absolute;left:0;top:0;padding:1px 6px;border-radius:3px;background:rgba(12,16,24,.76);border:1px solid rgba(255,255,255,.3);font:600 11px/1.35 system-ui,-apple-system,sans-serif;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.95);box-shadow:0 1px 4px rgba(0,0,0,.45);will-change:transform}</style></head>')
 html=html.replace('</head>','<link rel="stylesheet" href="./training.css"><link rel="stylesheet" href="./in-game-admin.css"><link rel="stylesheet" href="./storage.css"><link rel="stylesheet" href="./rebirth.css"></head>')
 html=html.replace('</body>','<aside id="coffee-bulletin" aria-live="polite" hidden><div class="cb-track"><span></span></div><button type="button" id="coffee-bulletin-close" aria-label="關閉公告走馬燈" title="關閉公告">✕</button></aside><script src="./in-game-admin.js" defer></script></body>')
+html=phase3_languages.patch_html(html)
 write_if_changed(client/'index.html',html)
 write_if_changed(client/'status.json','{"state":"ok"}')
 write_if_changed(client/'sw.js',"self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));")

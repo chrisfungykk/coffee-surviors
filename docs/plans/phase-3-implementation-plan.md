@@ -4,7 +4,7 @@
 
 **執行範圍更新 · 2026-12-12**　由呢一版開始只支援手機遊玩。桌面開啟遊戲時，顯示手機連結，唔載入遊戲主程式。管理功能保持獨立。用 390×844 直向同 844×390 橫向驗收觸控，保留手機外接鍵盤嘅焦點同操作。瀏覽器模擬、實機速度同真人試玩要分開記錄。
 
-首批實作喺 `phase-3-mobile`，由 `rename-myragnarok` @ `9bfab4b4d824aa0e3880d8dafee658a9cfcbe732` 開出。見 [包 0／1 驗證紀錄](phase-3-baseline.md) 同 [EXP 比較、實際陣亡收益及 T5 建議值](phase-3-exp-study.md)。現階段可用舊角色驗 Job 70 及追趕收益。三轉同 T5 使用隔離測試資料，未開放玩家進入。
+首批實作喺 `phase-3-mobile`，由 `rename-myragnarok` @ `9bfab4b4d824aa0e3880d8dafee658a9cfcbe732` 開出。見 [包 0／1 驗證紀錄](phase-3-baseline.md) 同 [EXP 比較、實際陣亡收益及 T5 建議值](phase-3-exp-study.md)。後續整合喺 `phase-3-thirdjob`，已用獨立資料庫同手機模擬跑通三轉及 T5。見 [實作結果、手機截圖同回退演練](../reviews/phase-3-implementation.md)。正式環境未改動。
 
 **第一個可試玩版本**由一個已有配裝嘅角色開始。玩家喺普隆德拉搵導師三轉，去訓練室試第七格，入斯普倫迪德打一場，結算返城。重開遊戲要見返原有天賦、新職業同啱啱入帳嘅收益。先做盧恩騎士同機械工匠，因為同一個王招已經可以驗到兩種打法。騎士靠移速引怪再吐息，工匠就要揀留喺機甲輸出，定係落機接受治療。
 
@@ -155,4 +155,4 @@
 | 既有模式 | `scripts/test-story-rules.mjs`、`scripts/test-tower-clear-input.mjs`、`scripts/test-tower-browser-ui.cjs`，另驗競技場入場及結算 | 舊角色照常推進，塔層重連用原有快照。三轉角色喺支援模式套用一次職系效果，塔層上限同競技場輪換沿用既有設定。 |
 | 瀏覽器及玩家 | `scripts/test-mobile-entry.py`、將 `scripts/test-training-skills.cjs` 同 `scripts/test-gameplay-ui.cjs` 改用手機，再走完整玩家路線 | 桌面 1440×900 同窄視窗只驗入口阻擋。手機 390×844、844×390、外接鍵盤、中英兩版。保存導師、七格、王預警、結算前後截圖。覆蓋勝利、自然死亡、主動結算及續玩，手機實機另記效能。 |
 
-**首次實作交付只取包 0＋1。** 交一份可重現嘅曲線對照、兩條擴充線 Job EXP 記錄、現版／候選 T5 收益同建議參數。有咗呢批結果，包 2 先有可靠嘅轉職門檻可以接，亦可以估到後面內容製作嘅實際工作量。
+**驗收紀錄。** 包 0／1 嘅結果已成為正式曲線同門檻嘅基線。包 2–7 嘅對照、死亡樣本、存檔、功能開關同手機畫面見 [整合驗收](../reviews/phase-3-implementation.md)。塔層輸入工具由 `scripts/test-gameplay-api.py` 嘅 `Gameplay.test_12_tower_cleared_floor_rewards_replay` 準備測試角色同種子後呼叫。實機流暢度、首次玩家試玩同正式部署獨立驗收。

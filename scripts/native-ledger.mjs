@@ -31,7 +31,8 @@ try {
   await new Promise((resolve,reject)=>process.stdout.write(JSON.stringify(result),error=>error?reject(error):resolve()));
   process.exit(0);
 }catch(e){
-  const fields=['character.inventory','character.job','character.growth','character.specialization','character.talents'];
+  const fields=['character.inventory','character.job','character.growth','character.specialization','character.talents',
+    'character.advancement','character.equipment','character.level'];
   process.stderr.write(fields.includes(e.field)?e.field:['bad','missing','staleTalents','unsupported','loot.monster','loot.drops','loot.card'].includes(e.message)?e.message:'native');
   process.exit(1);
 }

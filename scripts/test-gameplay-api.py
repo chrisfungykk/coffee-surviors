@@ -81,6 +81,11 @@ class Gameplay(unittest.TestCase):
         doc=copy.deepcopy(self.state['doc']);c=json.loads(doc['characters.v1'])[0];c.update(level=99,jobLevel=50);doc['characters.v1']=json.dumps([c]);self.install(doc)
         for stage in RULES['stages']:
             b=dict(stage=stage,char=self.cid,key='full-stage-'+secrets.token_hex(8),mult=1,speed=1,**({'storyProtocol':1} if RULES['stages'][stage].get('story') else {}))
+            if stage in ('niflheim','splendide'):
+                status,error=call('run',b,self.token)
+                self.assertEqual(status,403)
+                self.assertIn('thirdJob' if stage=='splendide' else 'trans',error['missing'])
+                continue
             first=self.ok('run',b);self.assertEqual(self.ok('run',b)['run'],first['run'])
         for body in [dict(stage='missing',char=self.cid),dict(stage='prontera',char='foreign'),dict(stage='prontera',char=self.cid,mult=-1),dict(stage='mvp_arena',char=self.cid,mult=2)]:
             status,error=call('run',body|{'key':'full-bad-'+secrets.token_hex(8)},self.token)
@@ -104,10 +109,23 @@ class Gameplay(unittest.TestCase):
         self.assertEqual(call('arena-prize',dict(key=key,kills=kills),self.token)[0],400)
         with connect() as con:con.execute("UPDATE localro.runs SET started=now()-interval '2 hours' WHERE id=%s AND account=%s",(run['run'],self.aid))
         self.assertEqual(self.ok('arena-prize',dict(key=key,kills=kills))['got'],1);self.assertEqual(self.ok('arena-prize',dict(key=key,kills=kills))['got'],0)
-        letter=self.ok('mail')['mail'][0];self.assertEqual(call('mail/delete',dict(id=letter['id']),self.token)[0],409)
+        letters=self.ok('mail')['mail']
+        self.assertEqual(len(letters),2)
+        letter=next(row for row in letters if 'cards' in row['attach'])
+        weekly=next(row for row in letters if 'jewelDust' in row['attach'])
+        self.assertEqual(call('mail/delete',dict(id=letter['id']),self.token)[0],409)
         self.ok('mail/read',dict(id=letter['id']));b=dict(op='mail',id=letter['id'],wid='full-mail-'+secrets.token_hex(8));first=self.ok('op',b);self.assertEqual(self.ok('op',b),first);self.assertEqual(self.bag()['cards']['94147'],1)
         self.assertEqual(call('op',b|{'wid':'full-mail-again-'+secrets.token_hex(8)},self.token)[0],409)
-        self.ok('mail/delete',dict(id=letter['id']));self.assertEqual(self.ok('mail')['mail'],[])
+        self.ok('mail/delete',dict(id=letter['id']))
+        self.assertEqual(self.ok('mail')['mail'],[weekly])
+        before=self.bag()
+        weekly_claim=dict(b,id=weekly['id'],wid='full-weekly-'+secrets.token_hex(8))
+        receipt=self.ok('op',weekly_claim)
+        self.assertEqual(self.ok('op',weekly_claim),receipt)
+        self.assertEqual(self.bag()['kafra'],before.get('kafra',0)+500)
+        self.assertEqual(self.bag()['jewelDust'],before.get('jewelDust',0)+30)
+        self.ok('mail/delete',dict(id=weekly['id']))
+        self.assertEqual(self.ok('mail')['mail'],[])
     def test_09_cards_pet_and_character_stats_save(self):
         self.funded();s=self.ok('save');doc=copy.deepcopy(s['doc']);a=json.loads(doc['account.v1']);a['inventory'].append(dict(uid='full-card-gear',itemId=1110,cards=[None],quality=0,affixes=[],tier=1,ilvl=1));doc['account.v1']=json.dumps(a);doc['pets.v1']=json.dumps({'pets':{'poring':{'intimacy':1000,'at':1}}});self.install(doc)
         s=self.ok('save');doc=copy.deepcopy(s['doc']);a=json.loads(doc['account.v1']);a['cards']['4001']-=1;next(i for i in a['inventory'] if i['uid']=='full-card-gear')['cards']=[4001];doc['account.v1']=json.dumps(a)

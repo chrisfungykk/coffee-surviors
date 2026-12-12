@@ -10,6 +10,12 @@ scripts
 !scripts/arena.py
 !scripts/party.py
 !scripts/party_loot.py
+!scripts/config_panel.py
+!scripts/debug_controller.py
+!scripts/storage.py
+!scripts/rebirth.py
+!scripts/phase3.py
+!scripts/thirdjob.py
 !scripts/admin.py
 !scripts/dashboard.py
 !scripts/environment.py
@@ -19,3 +25,5 @@ scripts
 __pycache__
 .git
 release
+reference-assets/
+reference/myragnarok-research-assets.zip

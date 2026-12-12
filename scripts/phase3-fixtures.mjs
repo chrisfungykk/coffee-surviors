@@ -20,10 +20,10 @@ const source = readFileSync(resolve(engineDir, 'native-engine.mjs'), 'utf8')
 writeFileSync(qaFile, source + `
 export const fixtureQA={
   cg,Uu,js,io,Jc,It,Ao,Lo,Vo,zo,X5,Xo,hl,We,Ym,Ch,ig,Du,Sh,rr,qi,Ae,pt,_e,au,ry,Ue,jk,bP,
-  Is,Iw,Rw,Oc,yg,be,re,Wi,sw,An,hm,lq,Zr,xh,eb,NL,Xe
+  Is,Iw,Rw,Oc,yg,be,re,Wi,sw,An,hm,lq,Zr,xh,eb,NL,Xe,Fr,iy,ub,W5,dg,$n
 };
 `, {flag:'wx'});
-export const {fixtureQA:q, nativeTransaction, nativeTower} = await import(pathToFileURL(qaFile))
+export const {fixtureQA:q, nativeTransaction, nativeTower, configureTalents} = await import(pathToFileURL(qaFile))
   .finally(() => unlinkSync(qaFile));
 const dataFile = resolve(root, 'scripts/fixtures/phase3/legacy.json');
 const seed = 20261212;

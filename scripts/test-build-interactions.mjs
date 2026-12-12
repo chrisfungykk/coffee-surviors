@@ -11,15 +11,18 @@ const qa=await import('../var/interaction-engine.mjs');
 const configure=qa.configureTalents;
 const book=json('admin/skill-library.json').skills,trees=json('admin/talents.json'),items=json('admin/item-library.json');
 const builds=json('var/gameplay-builds.json');
-// High Novice has no talent tree, so it contributes no branch builds.
-const buildJobs=trees.jobs.filter(j=>Object.values(trees.nodes).some(n=>n.job===j.id));
-assert.equal(builds.length,buildJobs.length*3);
+// Transcendent and third jobs have a common skills branch. High Novice has none.
+const branchKey=({job,branch})=>job+'.'+branch;
+const expected=new Set(Object.values(trees.nodes).map(branchKey));
+assert.equal(builds.length,expected.size);
+assert.deepEqual(new Set(builds.map(branchKey)),expected);
 const dir='client/assets/maps/endless/',map=json(dir+'map.json');
 Object.assign(map,{name:'endless',walk:{...map.collision,mask:new Uint8Array(read(dir+map.collision.file))},warps:map.warps??[],fires:[],lights:[],ambient:null});
 shared.s({lang:'zh-TW'});
 const close=(a,b,message)=>assert.ok(Math.abs(a-b)<1e-7,message+' '+a+' != '+b);
 let talents=0,levels=0,fields=0,combinations=0,restricted=0,hits=0,passives=0;
 const edges=process.argv.includes('--bounds');
+const sample=process.argv.includes('--sample');
 const scenarios=edges?['min','max','interior']:['standard'];
 const choose=(caseId,min,max,example,normal)=>({min,max,interior:example,standard:normal})[caseId];
 for(const which of scenarios)for(const [id,node] of Object.entries(trees.nodes)){
@@ -81,6 +84,8 @@ const fullBuilds=process.argv.includes('--full')?json('var/full-build-party.json
 const cloneCard=90001000,cloneGear=80001000;
 const gear={itemId:cloneGear,uid:'qa-combo',quality:2,affixes:[],tier:1,ilvl:1,refine:0,cards:[cloneCard]};
 for(const {job,branch,after} of builds){
+ if(sample&&!new Set(['ninja_master.0','gunslinger_master.2','lord_knight.3','rune_knight.3',
+   'mechanic.0','kagerou.3','oboro.3','rebellion.3','sura.3','wanderer.3']).has(job+'.'+branch))continue;
  const c=JSON.parse(after['characters.v1'])[0],bag=JSON.parse(after['account.v1']);
  const nodes=Object.keys(c.talents).filter(k=>k.startsWith(job+'.'+branch+'.'));
  const node=nodes.find(k=>shared.d[k].start)??nodes[0];
@@ -97,6 +102,7 @@ for(const {job,branch,after} of builds){
  }
  const variants={};
  for(const [template,meta] of Object.entries(book)){
+   if(sample&&!['bash','sword_mastery','coldbolt','rk_dragonbreath','nc_armscannon','ab_highnessheal'].includes(template))continue;
    variants['custom_'+template]={template,name:'測試'+template,kind:'normal',
      ...(meta.active?{damage:1.75,mods:{dmg:.125}}:{passivePower:1.75})};
  }

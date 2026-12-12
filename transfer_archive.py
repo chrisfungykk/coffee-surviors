@@ -1,9 +1,9 @@
 """Read-only archive validation shared by the local transfer UI and DB importer."""
 import hashlib,hmac,json,math,re
 from pathlib import Path
+from scripts import phase3
 
 MAX_BYTES=8*1024*1024
-JOBS={'swordsman','mage','archer','acolyte','thief','merchant','taekwon','ninja','gunslinger','knight','crusader','wizard','sage','hunter','bard','priest','monk','assassin','rogue','blacksmith','alchemist','star_gladiator','soul_linker'}
 class ArchiveError(ValueError):pass
 def digest(doc):return hashlib.sha256(json.dumps(doc,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
 
@@ -23,6 +23,44 @@ def bounded(value,depth=0):
         if not math.isfinite(value) or abs(value)>1e15:raise ArchiveError('存檔數值不合法。')
     elif value is not None:raise ArchiveError('存檔資料不合法。')
 
+def character_job(c):
+    """Validate the saved route without rewriting a pending second-job migration."""
+    job, promotion = c.get('job'), c.get('promotion')
+    for jid in (job,) if promotion is None else (job, promotion):
+        if not isinstance(jid, str) or jid not in phase3.JOBS:
+            raise ArchiveError('存檔含有本機版本不支援的職業，請保留檔案並先更新本機版本。')
+    if promotion is not None:
+        target = phase3.JOBS[promotion]
+        if target['rank'] != 2 or target.get('base') != job:
+            raise ArchiveError('角色的原職業與二轉職業不符。')
+        job = promotion
+
+    route = phase3.THIRD_JOBS.get(job)
+    base_cap, job_cap = phase3.level_caps(job)
+    base_min = 99 if route else 1
+    if type(c.get('level')) is not int or not base_min <= c['level'] <= base_cap:
+        raise ArchiveError(f'{job} 的 Base 等級必須為 {base_min} 至 {base_cap} 的整數。')
+    if type(c.get('jobLevel')) is not int or not 1 <= c['jobLevel'] <= job_cap:
+        raise ArchiveError(f'{job} 的 Job 等級必須為 1 至 {job_cap} 的整數。')
+    if route:
+        # Keep in sync with validThirdJob in scripts/native-api.js. Disabled
+        # waves still have to load characters that advanced in an earlier save.
+        marker = c.get('localThirdJob')
+        if not (isinstance(marker, dict)
+                and type(marker.get('version')) is int and marker['version'] == 1
+                and marker.get('source') == route['source'] and marker.get('job') == job
+                and type(marker.get('baseLevel')) is int and marker['baseLevel'] == 99
+                and type(marker.get('baseJobLevel')) is int and marker['baseJobLevel'] == 70
+                and type(marker.get('at')) is int and marker['at'] > 0
+                and ('gender' not in route or c['look'].get('gender', 'm') == route['gender'])):
+            raise ArchiveError(f'{job} 的三轉紀錄遺失或與角色不符。')
+        if any(type(c.get(k)) not in (int, float) or c[k] < 0 for k in ('exp', 'jobExp')):
+            raise ArchiveError(f'{job} 的 Base 或 Job 經驗值不合法。')
+    elif 'localThirdJob' in c:
+        raise ArchiveError('未三轉角色含有三轉紀錄。')
+    return job
+
+
 def parse_archive(value):
     if not isinstance(value,dict):raise ArchiveError('請選擇來源遊戲匯出的 JSON 存檔。')
     if value.get('format') not in (None,'coffee-ro-save') or value.get('version',1)!=1:raise ArchiveError('不支援此存檔格式版本。')
@@ -41,18 +79,25 @@ def parse_archive(value):
     for c in chars:
         if not isinstance(c,dict) or not isinstance(c.get('id'),str) or not 1<=len(c['id'])<=160 or c['id'] in seen:raise ArchiveError('角色識別資料重複或遺失。')
         seen.add(c['id'])
-        if c.get('job') not in JOBS or c.get('promotion') is not None and c['promotion'] not in JOBS:raise ArchiveError('存檔含有本機版本不支援的職業，請保留檔案並先更新本機版本。')
         if not isinstance(c.get('look'),dict) or not isinstance(c.get('equipped'),dict) or not isinstance(c.get('talents',{}),dict):raise ArchiveError('角色外觀、技能或裝備資料不完整。')
-        if type(c.get('level')) is not int or not 1<=c['level']<=99 or type(c.get('jobLevel')) is not int or not 1<=c['jobLevel']<=70:raise ArchiveError('角色等級不合法。')
+        job=character_job(c)
         if not isinstance(c.get('name'),str) or not 1<=len(c['name'])<=80:raise ArchiveError('角色名稱不合法。')
-        summary.append({'name':c['name'],'job':c.get('promotion') or c['job'],'level':c['level'],'jobLevel':c['jobLevel']})
+        summary.append({'name':c['name'],'job':job,'jobName':phase3.JOBS[job]['name'],'level':c['level'],'jobLevel':c['jobLevel']})
     inventory=account.get('inventory');cards=account.get('cards')
     if not isinstance(inventory,list) or not isinstance(cards,dict):raise ArchiveError('共用物品欄或卡片資料不完整。')
     known=json.loads((Path(__file__).parent/'client/rules.json').read_text('utf8'))['items'];uids=set()
+    tier_five=set()
     for item in inventory:
         if not isinstance(item,dict) or not isinstance(item.get('uid'),str) or item['uid'] in uids:raise ArchiveError('物品識別資料重複或遺失。')
         uids.add(item['uid'])
         if type(item.get('itemId')) is not int or str(item['itemId']) not in known:raise ArchiveError('存檔含有本機版本不支援的物品；請保留原檔並先更新本機版本。')
+        if item.get('tier') == 5:tier_five.add(item['uid'])
+    for c in chars:
+        for uid in c['equipped'].values():
+            if uid is None:continue
+            if not isinstance(uid, str):raise ArchiveError('角色裝備識別資料格式不正確。')
+            if uid in tier_five and c['job'] not in phase3.THIRD_JOBS:
+                raise ArchiveError('只有三轉角色可以穿戴 T5 裝備。')
     if value.get('sha256'):
         raw=json.dumps(doc,ensure_ascii=False,separators=(',',':')).encode()
         if not isinstance(value['sha256'],str) or hashlib.sha256(raw).hexdigest()!=value['sha256']:raise ArchiveError('存檔校驗失敗，請重新從來源遊戲匯出，勿手動編輯檔案。')

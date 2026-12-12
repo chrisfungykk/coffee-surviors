@@ -15,7 +15,7 @@ import time
 from aiohttp import web, WSMsgType
 import psycopg
 import tower
-from scripts import arena, party, party_loot, environment, admin, gear_affixes, config_panel, storage, rebirth
+from scripts import arena, party, party_loot, environment, admin, gear_affixes, config_panel, storage, rebirth, thirdjob, phase3
 from scripts.dashboard import monitor
 from scripts.deployment import accepts_origin, public_origin
 from psycopg.rows import dict_row
@@ -48,7 +48,9 @@ def native(doc,body,run=None):
     if result.returncode:
         detail=result.stderr.strip()
         loot_field=detail if detail in ('loot.monster','loot.drops','loot.card') else None
-        character_field=detail if body.get('op')=='secondJobsValidate' and detail in ('character.inventory','character.job','character.growth','character.specialization','character.talents') else None
+        character_field=detail if body.get('op')=='secondJobsValidate' and detail in (
+            'character.inventory','character.job','character.growth','character.specialization',
+            'character.talents','character.advancement','character.equipment','character.level') else None
         if detail=='staleTalents':raise Reject(detail,409)
         code='bad' if loot_field or character_field else detail if detail in ('bad','missing','unsupported') else 'native'
         field={'storyValidate':'story.settlement','secondJobsValidate':'character.rules'}.get(body.get('op'))
@@ -63,19 +65,92 @@ def native(doc,body,run=None):
 
 def connect(): return psycopg.connect(DSN,row_factory=dict_row)
 
-def save_party_trip(trip,roster):
+EXPEDITIONS=frozenset({'niflheim','splendide'})
+
+def stage_snapshot(settings,stage):
+    return {
+        'phase2':settings['phase2'],
+        'phase3':{**phase3.DEFAULTS,**settings['phase3']},
+        'stageRules':{stage:settings['stageRules'].get(stage,{})},
+        'ceiling':settings['stages'].get(stage,settings['difficulty']),
+    }
+
+def drop_rules(settings):
+    economy=settings.get('economyRules') or {}
+    return {
+        'economy':{key:economy.get(key) for key in (
+            'qualityWeights','cardMobRate','cardBossRate','eggMobRate','eggBossRate','dropRateMult')},
+        'drops':settings['drops'],'cardRates':settings['cardRates'],
+        'equipmentRates':settings['equipmentRates'],
+    }
+
+def require_admission(doc,body,member=None):
+    result=native(doc,body)
+    if not result.get('allowed'):
+        missing=result.get('missing') or ['locked']
+        code='stageDisabled' if 'disabled' in missing else 'stage'
+        raise Reject(code,403,field='stage.'+missing[0],member=member,missing=missing,
+                     gs=result.get('gs'),requiredGs=result.get('requiredGs'))
+    return result
+
+def validate_expedition_clears(con,previous,doc,claim=None):
+    # Existing per-character clears are grandfathered. New clears require a
+    # matching, unspent run and its final boss. Defeating that MVP in another
+    # mode (or on a sibling) is not a clear.
+    for char in json.loads(doc.get('characters.v1','[]')):
+        cid=char['id']
+        before=previous.get(cid,{}).get('stagesCleared') or []
+        after=char.get('stagesCleared') or []
+        if not isinstance(after,list):raise Reject('bad',field='character.stagesCleared')
+        for stage in EXPEDITIONS:
+            if (stage in before)==(stage in after):continue
+            if stage not in after or not claim or claim['character_id']!=cid or claim['stage']!=stage:
+                raise Reject('authority',403,field='character.stagesCleared')
+            boss=RULES['stages'][stage]['bosses'][-1]
+            mvps=char.get('mvpsDefeated')
+            if not isinstance(mvps,list) or boss['id'] not in mvps:
+                raise Reject('authority',403,field='character.mvpsDefeated')
+            # Both timestamps use the DB clock. A party's world can start
+            # before a slower peer connects and persists their individual run.
+            request=claim['request']
+            started=claim['started']
+            if request.get('party'):
+                started=con.execute("""SELECT min(started) AS first FROM localro.runs
+                    WHERE stage=%s AND request ? 'party' AND request->>'party'=%s""",
+                    (stage,request['party'])).fetchone()['first']
+            elapsed=con.execute('SELECT EXTRACT(epoch FROM clock_timestamp()-%s) AS elapsed',
+                                (started,)).fetchone()['elapsed']
+            if elapsed*request.get('speed',1)+10<boss['t']:
+                raise Reject('clock',403,field='character.stagesCleared')
+
+def check_party_trip(trip,roster):
+    if trip['stage'] in EXPEDITIONS:
+        save_party_trip(trip,roster,preview=True)
+
+def save_party_trip(trip,roster,*,preview=False):
     with rule_transaction() as con:
+        # Take the same account lock order as trading. On the last ready,
+        # all members must still qualify with the equipment they actually own.
+        accounts=con.execute('SELECT id,doc FROM localro.accounts WHERE id=ANY(%s) ORDER BY id FOR SHARE',
+                             (list(roster),)).fetchall()
+        if not accounts or len(accounts)!=len(roster):raise Reject('stage',403)
+        con.execute('SELECT id FROM localro.environment WHERE id=1 FOR SHARE')
         settings=environment.read(con)['settings']
-        for uid,member in roster.items():
-            account=con.execute('SELECT doc FROM localro.accounts WHERE id=%s',(uid,)).fetchone()
-            admission=native(account['doc'],{'op':'partyAdmission','stage':trip['stage'],'diff':trip['diff'],
-                                             'settings':settings,'char':member['char']})
-            if not admission['allowed']:raise Reject('stage')
+        stage=trip['stage']
+        for account in accounts:
+            uid=account['id']
+            admission=require_admission(account['doc'],{'op':'partyAdmission','stage':stage,
+                'diff':trip['diff'],'settings':settings,'char':roster[uid]['char']},uid)
+        if preview:return
+        options={**admission['options'],'stageSnapshot':stage_snapshot(settings,stage),
+                 'rewardRules':environment.stage_rewards(settings,stage),
+                 'extraMonsters':settings['stageMonsters'].get(stage,[]),'dropRules':drop_rules(settings)}
         con.execute('INSERT INTO localro.arena_trips(id,members,stage,roster,options) VALUES(%s,%s,%s,%s,%s)',
-                    (trip['gk'],list(roster),trip['stage'],Jsonb(roster),Jsonb({**admission['options'],'rewardRules':environment.stage_rewards(settings,trip['stage']),'extraMonsters':settings['stageMonsters'].get(trip['stage'],[])})))
+                    (trip['gk'],list(roster),stage,Jsonb(roster),Jsonb(options)))
         return admission['diff']
 
-plaza=party.Plaza(save_party_trip,{s for s,v in RULES['stages'].items() if s!='endless' and not v.get('story')},connect,RULES['items'])
+plaza=party.Plaza(save_party_trip,{s for s,v in RULES['stages'].items() if s!='endless' and not v.get('story')},
+                  connect,RULES['items'],check_trip=check_party_trip)
 def password_hash(password,salt=None):
     salt=salt or secrets.token_hex(16)
     return salt+':'+hashlib.scrypt(password.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex()
@@ -151,7 +226,7 @@ def validate_projection(old_doc,new_doc,story_items=(),wipe=False):
     story_grants={item['uid']:item for item in story_items}
     for uid,item in after.items():
         if uid in before:
-            for field in ('itemId','quality','affixes','coffeeAffixCount','ilvl','tier','refine','owner','unid'):
+            for field in ('itemId','quality','affixes','coffeeAffixCount','ilvl','tier','refine','owner','unid','jewels'):
                 if item.get(field)!=before[uid].get(field):raise Reject('authority',403,field='inventory.'+field)
         else:
             if uid in story_grants:
@@ -176,11 +251,11 @@ def validate_projection(old_doc,new_doc,story_items=(),wipe=False):
         return {k:v for k,v in counts.items() if v}
     if total_cards(old,removed_uids)!=total_cards(new):raise Reject('authority',403,field='cards.total')
 
-def authenticate(con,token):
+def authenticate(con,token,*,migrate=True):
     digest=hashlib.sha256(token.encode()).hexdigest()
     row=con.execute('SELECT a.* FROM localro.accounts a JOIN localro.sessions s ON s.account=a.id WHERE s.token=%s AND s.expires>now() FOR UPDATE OF a',(digest,)).fetchone()
     if not row: raise Reject('session',401)
-    return upgrade_second_jobs(con,row)
+    return upgrade_second_jobs(con,row) if migrate else row
 
 def upgrade_second_jobs(con,a):
     chars=json.loads(a['doc'].get('characters.v1','[]'))
@@ -195,14 +270,16 @@ def normalize_loaded_account(con,account):
     # The browser's first character-list read can migrate old affixes and grant
     # missed equipment. Perform those rolls once before handing out the save.
     if 'characters.v1' not in account['doc']:return account
+    before_doc=account['doc']
     account,_=gear_affixes.repair(con,account,environment.read(con)['settings'],'系統',once=True)
     first=con.execute('INSERT INTO localro.services(account,key,value) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING RETURNING key',
                       (account['id'],'save-load-1.0-v1',Jsonb(True))).fetchone()
     if not first:return account
     result=native(account['doc'],{'op':'normalizeLoad'})
+    if result['doc']!=before_doc:
+        con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',
+                    (account['id'],'save-load-1.0-v1',Jsonb(before_doc)))
     if result['doc']==account['doc']:return account
-    con.execute('INSERT INTO localro.migrations(account,version,before_doc) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING',
-                (account['id'],'save-load-1.0-v1',Jsonb(account['doc'])))
     return con.execute('UPDATE localro.accounts SET doc=%s,rev=rev+1 WHERE id=%s RETURNING *',
                        (Jsonb(result['doc']),account['id'])).fetchone()
 
@@ -259,6 +336,9 @@ def client_drop_overrides(snap):
 def run_reply(con,account,run):
     result={'run':run['id'],'rewardRules':run.get('reward_rules',{}),'extraMonsters':run.get('extra_monsters',[]),'cap':run_cap(run['stage'],run['request']),'inc':0,'used':0,'incenseProtocolVersion':1}
     result['cap'].update(party_loot.run_jewels(run))
+    snapshot=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
+                         (account['id'],'run-stage-snapshot:'+run['id'])).fetchone()
+    if snapshot:result['stageSnapshot']=snapshot['value']
     snap_row=con.execute('SELECT value FROM localro.services WHERE account=%s AND key=%s',
                          (account['id'],'run-drop-snapshot:'+run['id'])).fetchone()
     if snap_row and isinstance(snap_row['value'],dict) and isinstance(snap_row['value'].get('seed'),int):
@@ -320,6 +400,7 @@ def dispatch(method,action,b,token):
                 con.execute('DELETE FROM localro.sessions WHERE account=%s',(a['id'],))
             elif action=='register':
                 doc=valid_doc(b.get('doc',{}))
+                validate_expedition_clears(con,{},doc)
                 try: a=con.execute('INSERT INTO localro.accounts(name,password_hash,doc) VALUES(%s,%s,%s) RETURNING *',(name,password_hash(password),Jsonb(doc))).fetchone()
                 except psycopg.errors.UniqueViolation: raise Reject('nameTaken',409)
                 if 'answers' in b:
@@ -351,6 +432,16 @@ def dispatch(method,action,b,token):
             con.execute('UPDATE localro.sessions SET last_seen=now() WHERE token=%s',(hashlib.sha256(raw.encode()).hexdigest(),))
             return save_reply(a)|{'token':raw}
         if action in ('visit','crash'): return {'ok':True}
+        if action in ('thirdjob','thirdjob/choose'):
+            if method!='POST':raise Reject('method',405)
+            # Preview must never migrate another character. Choose owns exactly
+            # one revision and holds the feature switches stable until commit.
+            account=authenticate(con,token,migrate=False)
+            choose=action=='thirdjob/choose'
+            if choose:
+                con.execute('SELECT id FROM localro.environment WHERE id=1 FOR SHARE')
+            settings=environment.read(con)['settings']
+            return thirdjob.handle(con,account,b,settings,Reject,choose=choose)
         a=authenticate(con,token); aid=a['id']
         if action=='presence' and method=='POST':
             con.execute('UPDATE localro.sessions SET last_seen=now() WHERE token=%s',(hashlib.sha256(token.encode()).hexdigest(),))
@@ -411,8 +502,14 @@ def dispatch(method,action,b,token):
                 unfinished_story=validation.get('unfinishedStory')
                 if story_items:con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,claim_key,Jsonb({'run':proof['id'],'uids':[item['uid'] for item in story_items]})))
             validate_projection(a['doc'],doc,story_items,wipe=b.get('wipe') is True)
-            native(a['doc'],{'op':'secondJobsValidate','next':doc,'jobRules':environment.read(con)['settings']['jobs'],'castle':bool(proof and proof['stage']=='prt_castle'),'growth':bool(proof),'storyItems':story_items})
+            # Checkpoints can be repeated, but only the final claim may credit
+            # growth. Retries of an accepted write return its saved reply above.
+            settlement=bool(b.get('run') and proof and proof['result'] is None)
             before_chars={c['id']:c for c in json.loads(a['doc'].get('characters.v1','[]'))}
+            validate_expedition_clears(con,before_chars,doc,proof if settlement else None)
+            native(a['doc'],{'op':'secondJobsValidate','next':doc,'jobRules':environment.read(con)['settings']['jobs'],
+                             'castle':settlement and proof['stage']=='prt_castle','growth':settlement,
+                             'growthChar':proof['character_id'] if proof else None,'storyItems':story_items})
             if b.get('wipe') is True:
                 con.execute('DELETE FROM localro.names WHERE account=%s',(aid,))
             else:
@@ -479,55 +576,54 @@ def dispatch(method,action,b,token):
             if old:
                 if old['stage']!=stage or old['character_id']!=cid or old['request']!=b:raise Reject('intent',409)
                 return run_reply(con,a,old)
+            options={}
             if 'party' in b:
                 if not isinstance(b['party'],str):raise Reject('run',403)
                 run_cap(stage,b)
                 trip=con.execute('SELECT * FROM localro.arena_trips WHERE id=%s AND stage=%s AND %s=ANY(members)',
                                  (b['party'],stage,aid)).fetchone()
                 if not trip or (trip['roster'] and trip['roster'][str(aid)]['char']!=cid):raise Reject('run',403)
-                options=trip['options']
+                options=trip['options'] or {}
                 if options and (abs(options['mult']-b.get('mult',1))>1e-7
                                 or any(b.get(k,default)!=options[k] for k,default in [('easy',False),('speed',1),('t3',0)])):
                     raise Reject('difficultyLimit',409)
                 duplicate=con.execute("SELECT 1 FROM localro.runs WHERE account=%s AND request ? 'party' AND request->>'party'=%s",(aid,b['party'])).fetchone()
                 if duplicate:raise Reject('intent',409)
+            run_cap(stage,b)
+            con.execute('SELECT id FROM localro.environment WHERE id=1 FOR SHARE')
             settings=environment.read(con)['settings']
-            _gate_err=rebirth.run_gate_error(stage, next(c for c in chars if c['id']==cid).get('job'), settings)
+            snapshot=options.get('stageSnapshot') or stage_snapshot(settings,stage)
+            character=next(c for c in chars if c['id']==cid)
+            _gate_err=rebirth.run_gate_error(stage,character.get('job'),snapshot)
             if _gate_err:raise Reject(*_gate_err)
+            if stage in EXPEDITIONS:
+                bits=b.get('t3',0)
+                if type(b.get('speed',1)) is not int or b.get('speed',1) not in (1,2,3):
+                    raise Reject('bad',field='stage.speed')
+                if type(bits) is not int or not 0<=bits<=15 or bits and b.get('easy'):
+                    raise Reject('bad',field='stage.difficulty')
+                # A member can change gear between ready and the first run.
+                # Recheck this character against the rules fixed for the party.
+                require_admission(a['doc'],{'op':'stageAdmission','char':cid,'stage':stage,'t3':bits,
+                                            'settings':snapshot})
             if stage=='prt_castle':
-                character=next(c for c in chars if c['id']==cid)
                 paths=[j for j,v in environment.JOBS.items() if v.get('base')==character['job']]
                 if not character.get('promotion') and paths and all(settings['jobs'].get(j) is False for j in paths):raise Reject('jobsLocked',409)
-            ceiling=settings['stages'].get(stage,settings['difficulty'])
-            run_cap(stage,b)
+            ceiling=snapshot['ceiling']
             if (RULES['stages'][stage].get('arena') or RULES['stages'][stage].get('story')) and ceiling is None and b.get('mult',1)!=1:
                 raise Reject('difficultyLimit',409,limit=1)
             if ceiling is not None and b.get('mult',1)>ceiling+1e-8:raise Reject('difficultyLimit',409,limit=ceiling)
             rid=secrets.token_urlsafe(24)
-            extra=(options or {}).get('extraMonsters',[]) if 'party' in b else settings['stageMonsters'].get(stage,[])
-            rewards=(options or {}).get('rewardRules',{}) if 'party' in b else environment.stage_rewards(settings,stage)
-            character=next(c for c in chars if c['id']==cid)
+            extra=options.get('extraMonsters',[]) if 'party' in b else settings['stageMonsters'].get(stage,[])
+            rewards=options.get('rewardRules',{}) if 'party' in b else environment.stage_rewards(settings,stage)
             con.execute('INSERT INTO localro.runs(id,account,key,character_id,stage,request,extra_monsters,reward_rules) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(rid,aid,key,cid,stage,Jsonb(b),Jsonb(extra),Jsonb(rewards)))
+            con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,'run-stage-snapshot:'+rid,Jsonb(snapshot)))
             stage_def=RULES['stages'][stage]
-            if b.get('sd') is True and not stage_def.get('arena') and not stage_def.get('story'):
-                eco=settings.get('economyRules') or {}
-                drop_snapshot={
-                    'seed':secrets.randbelow(2**31-1)+1,
-                    'economy':{
-                        'qualityWeights':eco.get('qualityWeights'),
-                        'cardMobRate':eco.get('cardMobRate'),
-                        'cardBossRate':eco.get('cardBossRate'),
-                        'eggMobRate':eco.get('eggMobRate'),
-                        'eggBossRate':eco.get('eggBossRate'),
-                        'dropRateMult':eco.get('dropRateMult'),
-                    },
-                    'drops':settings.get('drops') or {},
-                    'cardRates':settings.get('cardRates') or {},
-                    'equipmentRates':settings.get('equipmentRates') or {},
-                }
+            if (b.get('sd') is True or stage_def.get('thirdOnly')) and not stage_def.get('arena') and not stage_def.get('story'):
+                drop_snapshot={**(options.get('dropRules') or drop_rules(settings)),
+                               'seed':secrets.randbelow(2**31-1)+1}
                 con.execute('INSERT INTO localro.services VALUES(%s,%s,%s)',(aid,'run-drop-snapshot:'+rid,Jsonb(drop_snapshot)))
             if 'inc' in b and type(b['inc']) is not bool:raise Reject('bad')
-            run_cap(stage,b)
             if b.get('inc') is True and RULES['stages'][stage].get('season'):
                 consumed=native(a['doc'],{'op':'runIncense'})
                 receipt={key:consumed[key] for key in ('used','inc')}
@@ -565,7 +661,7 @@ def dispatch(method,action,b,token):
             return {**room,**save_reply(a)}
         if action=='op':
             op=b.get('op')
-            if op in ('storyValidate','storyOffers','normalizeLoad','runIncense','adminCatalog','adminGiftGear','partyGrant','partyAdmission'):raise Reject('unsupported',501)
+            if op in ('storyValidate','storyOffers','normalizeLoad','runIncense','adminCatalog','adminGiftGear','partyGrant','partyAdmission','stageAdmission'):raise Reject('unsupported',501)
             if op in ('gloot','gpick','gview','gclaim'):
                 return party_loot.operation(con,a,b,native,validate_run,run_cap,Reject,save_reply,RULES['stages'])
             if op=='tick':return {'ok':True}
@@ -574,8 +670,10 @@ def dispatch(method,action,b,token):
                 # the NPC must not advance the authoritative save revision.
                 return {'gacha':native(a['doc'],b)['gacha']}
             if op=='runstate':
-                r=con.execute('SELECT result FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
-                return {'s':'done' if r and r['result'] else 'open'}
+                r=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s',(aid,b.get('key'))).fetchone()
+                if not r:return {'s':'open'}
+                if r['result']:return {'s':'done'}
+                return {'s':'open',**run_reply(con,a,r)}
             if op=='loot':
                 r=con.execute('SELECT * FROM localro.runs WHERE account=%s AND key=%s FOR UPDATE',(aid,b.get('key'))).fetchone()
                 if not r:raise Reject('run',403)
@@ -727,6 +825,12 @@ def validate_run(run,body):
     # registry in nativeTransaction before any loot or account write commits.
     if any(type(n) is not int or n<0 for n in kills.values()):raise Reject('kills')
     if sum(kills.values())>max(100,seconds*100):raise Reject('kills')
+    if stage.get('thirdOnly'):
+        # Splendide has one scheduled spawn per boss. The seed validates
+        # each pickup roll, but it cannot prove that the boss had spawned.
+        for boss in stage['bosses']:
+            count=kills.get(boss['id'],0)
+            if count>1 or count and seconds+10<boss['t']:raise Reject('kills')
 
 async def api(request):
     try:

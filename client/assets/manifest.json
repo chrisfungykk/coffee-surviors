@@ -254,7 +254,13 @@
     "petite_pet": "sprites/petite_pet.json",
     "goblin_leader_pet": "sprites/goblin_leader_pet.json",
     "lord_of_death": "sprites/lord_of_death.json",
-    "shadow_mirror": "sprites/shadow_mirror.json"
+    "shadow_mirror": "sprites/shadow_mirror.json",
+    "nidhogg_shadow": "sprites/nidhogg_shadow.json",
+    "spl_pinguicula": "sprites/spl_pinguicula.json",
+    "spl_luciola": "sprites/spl_luciola.json",
+    "spl_cornus": "sprites/spl_cornus.json",
+    "spl_naga": "sprites/spl_naga.json",
+    "spl_tendrilrion": "sprites/spl_tendrilrion.json"
   },
   "icons": {
     "job_knight": "icons/job_knight.png",
@@ -2209,7 +2215,9 @@
     "black_maximize_power_sword_bic": "sounds/black_maximize_power_sword_bic.wav",
     "black_overthrust": "sounds/black_overthrust.wav",
     "assasin_venomdust": "sounds/assasin_venomdust.wav",
-    "assasin_cloaking": "sounds/assasin_cloaking.wav"
+    "assasin_cloaking": "sounds/assasin_cloaking.wav",
+    "dragon_breath": "sounds/dragon_breath.wav",
+    "wl_tetravortex": "sounds/wl_tetravortex.wav"
   },
   "bgm": {
     "field": "bgm/field.mp3",
@@ -2224,7 +2232,8 @@
     "byalan": "bgm/byalan.mp3",
     "endless": "bgm/endless.mp3",
     "louyang": "bgm/louyang.mp3",
-    "geffen": "bgm/geffen.mp3"
+    "geffen": "bgm/geffen.mp3",
+    "splendide": "bgm/splendide.mp3"
   },
   "maps": {
     "prt_fild08": "maps/prt_fild08/map.json",
@@ -2245,7 +2254,8 @@
     "goblin_camp": "maps/goblin_camp/map.json",
     "goblin_pit": "maps/goblin_pit/map.json",
     "gef_fild08": "maps/gef_fild08/map.json",
-    "gef_fild09_sur": "maps/gef_fild09_sur/map.json"
+    "gef_fild09_sur": "maps/gef_fild09_sur/map.json",
+    "splendide": "maps/splendide/map.json"
   },
   "characters": {
     "bodies": {
@@ -2536,6 +2546,206 @@
         },
         "f": {
           "json": "parts/body_sniper_f.json",
+          "palettes": 4
+        }
+      },
+      "rune_knight": {
+        "m": {
+          "json": "parts/body_rune_knight_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_rune_knight_f.json",
+          "palettes": 4
+        }
+      },
+      "rune_knight_ride": {
+        "m": {
+          "json": "parts/body_rune_knight_ride_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_rune_knight_ride_f.json",
+          "palettes": 4
+        }
+      },
+      "royal_guard": {
+        "m": {
+          "json": "parts/body_royal_guard_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_royal_guard_f.json",
+          "palettes": 4
+        }
+      },
+      "royal_guard_ride": {
+        "m": {
+          "json": "parts/body_royal_guard_ride_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_royal_guard_ride_f.json",
+          "palettes": 4
+        }
+      },
+      "warlock": {
+        "m": {
+          "json": "parts/body_warlock_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_warlock_f.json",
+          "palettes": 4
+        }
+      },
+      "ranger": {
+        "m": {
+          "json": "parts/body_ranger_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_ranger_f.json",
+          "palettes": 4
+        }
+      },
+      "ranger_ride": {
+        "m": {
+          "json": "parts/body_ranger_ride_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_ranger_ride_f.json",
+          "palettes": 4
+        }
+      },
+      "arch_bishop": {
+        "m": {
+          "json": "parts/body_arch_bishop_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_arch_bishop_f.json",
+          "palettes": 4
+        }
+      },
+      "guillotine_cross": {
+        "m": {
+          "json": "parts/body_guillotine_cross_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_guillotine_cross_f.json",
+          "palettes": 4
+        }
+      },
+      "mechanic": {
+        "m": {
+          "json": "parts/body_mechanic_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_mechanic_f.json",
+          "palettes": 4
+        }
+      },
+      "mechanic_ride": {
+        "m": {
+          "json": "parts/body_mechanic_ride_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_mechanic_ride_f.json",
+          "palettes": 4
+        }
+      },
+      "kagerou": {
+        "m": {
+          "json": "parts/body_kagerou_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_kagerou_f.json",
+          "palettes": 4
+        }
+      },
+      "oboro": {
+        "m": {
+          "json": "parts/body_oboro_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_oboro_f.json",
+          "palettes": 4
+        }
+      },
+      "rebellion": {
+        "m": {
+          "json": "parts/body_rebellion_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_rebellion_f.json",
+          "palettes": 4
+        }
+      },
+      "sura": {
+        "m": {
+          "json": "parts/body_sura_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_sura_f.json",
+          "palettes": 4
+        }
+      },
+      "sorcerer": {
+        "m": {
+          "json": "parts/body_sorcerer_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_sorcerer_f.json",
+          "palettes": 4
+        }
+      },
+      "shadow_chaser": {
+        "m": {
+          "json": "parts/body_shadow_chaser_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_shadow_chaser_f.json",
+          "palettes": 4
+        }
+      },
+      "geneticist": {
+        "m": {
+          "json": "parts/body_geneticist_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_geneticist_f.json",
+          "palettes": 4
+        }
+      },
+      "maestro": {
+        "m": {
+          "json": "parts/body_maestro_m.json",
+          "palettes": 4
+        },
+        "f": {
+          "json": "parts/body_maestro_m.json",
+          "palettes": 4
+        }
+      },
+      "wanderer": {
+        "f": {
+          "json": "parts/body_wanderer_f.json",
+          "palettes": 4
+        },
+        "m": {
+          "json": "parts/body_wanderer_f.json",
           "palettes": 4
         }
       }
@@ -14023,6 +14233,15 @@
         "Compound on: Armor",
         "Weight: 1"
       ]
+    },
+    "300299": {
+      "name": "Nidhoggur’s Shadow Card",
+      "image": "cards/300299.png",
+      "description": [
+        "Damage +14%.",
+        "Type: Card",
+        "Compound on: Garment"
+      ]
     }
   },
   "equipment": {
@@ -17242,7 +17461,16 @@
     "str_melt": "str/str_melt/str.json",
     "str_sword": "str/str_sword/str.json",
     "str_soulchange": "str/str_soulchange/str.json",
-    "str_soulburn": "str/str_soulburn/str.json"
+    "str_soulburn": "str/str_soulburn/str.json",
+    "str_dragon_breath": "str/str_dragon_breath/str.json",
+    "str_arrowstorm": "str/str_arrowstorm/str.json",
+    "str_armscannon_cast": "str/str_armscannon_cast/str.json",
+    "str_armscannon": "str/str_armscannon/str.json",
+    "str_tetra_cast": "str/str_tetra_cast/str.json",
+    "str_tetra_fire": "str/str_tetra_fire/str.json",
+    "str_tetra_water": "str/str_tetra_water/str.json",
+    "str_tetra_wind": "str/str_tetra_wind/str.json",
+    "str_tetra_earth": "str/str_tetra_earth/str.json"
   },
   "fxTextures": {
     "tex_poisonbottle": "fxtex/tex_poisonbottle.png",

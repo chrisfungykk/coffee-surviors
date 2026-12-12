@@ -1,5 +1,5 @@
 // Run after prepare-client.py. Exercise the shipped migration, per-kill,
-// settlement, and reload paths with a process-local rank 4 registry entry.
+// settlement, and reload paths with a registered third job.
 import './native-host.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, mkdirSync, unlinkSync} from 'node:fs';
@@ -18,14 +18,15 @@ const {Iw, Rw, OI, js, Uu, cg, Jc, Wi, pt, nativeTransaction} = engine;
 const {coffeeBaseCap, ck: baseCost, cn: jobCost, cE: jobFactor} = rules;
 const mirror = JSON.parse(read('client/rules.json')).stages;
 const expanded = ['ninja_master', 'gunslinger_master'];
-const third = 'phase3_qa_third';
-assert.ok(!rules.cd.some(job => job.id === third));
-rules.cd.push({...rules.j('lord_knight'), id: third, base: 'lord_knight', rank: 4});
+const third = 'rune_knight';
+assert.equal(rules.j(third).rank, 4);
 
 function character(job, level, jobLevel = 1) {
+  const path = rules.j(job).third;
   return {
     ...OI(job, false), id: 'progression', slot: 0, job, level, jobLevel, name: 'XP',
-    look: {gender:'m', hair:0, hairColor:0, cloth:0}, starterGiven: true,
+    ...(path && {localThirdJob:{version:1,source:path.source,job,baseLevel:99,baseJobLevel:70,at:1}}),
+    look: {gender:path?.gender || 'm', hair:0, hairColor:0, cloth:0}, starterGiven: true,
     record: {runs:0, wins:0, bestTime:0, bestLevel:0, bestKills:0, totalKills:0},
     stagesCleared: [], mvpsDefeated: [],
   };
@@ -37,7 +38,7 @@ function doc(c) {
   };
 }
 function validate(old, next) {
-  return nativeTransaction(doc(old), {op:'secondJobsValidate', next:doc(next), growth:true});
+  return nativeTransaction(doc(old), {op:'secondJobsValidate', next:doc(next), growth:true, growthChar:old.id});
 }
 function load(current) {
   cg(1);
@@ -264,7 +265,8 @@ assert.throws(() => nativeTransaction(resetDoc, reset), /missing/);
 // Boot the actual standalone planner in a DOM stub. This checks generated
 // markup and language changes only, not browser rendering or touch input.
 const elements = {}, handlers = {};
-document.getElementById = id => elements[id] ??= {};
+let focused;
+document.getElementById = id => elements[id] ??= {focus(){focused=id},scrollIntoView(){}};
 document.querySelector = () => null;
 document.addEventListener = (type, fn) => { handlers[type]=fn; };
 window.addEventListener = (type, fn) => { handlers[type]=fn; };
@@ -278,14 +280,31 @@ for (const lang of ['en', 'zh-TW']) {
   for (const job of [...expanded, 'knight', 'lord_knight']) {
     location.hash = '#' + job;
     handlers.hashchange();
+    assert.equal(focused,'job');
     const html = elements.job.innerHTML;
     assert.ok(html.includes('0/' + Wi(job)), job);
     assert.ok(html.includes('assets/' + manifest.icons[catalog.jobs.find(j => j.id === job).icon]));
     if (expanded.includes(job)) assert.ok(html.includes(lang === 'en' ? 'Glast Heim' : '古城'));
   }
 }
-for (const id of [common, chosen, common]) {
-  handlers.click({target:{closest:selector => selector.includes('[data-t]') ? {dataset:{t:id}} : null}});
+const click=dataset=>handlers.click({target:{closest:selector=>selector==='button'?{dataset}:null}});
+for (const [i,id] of [common, chosen, common].entries()) {
+  click({t:id});
+  assert.ok(elements.job.innerHTML.includes(i+'/70'), 'inspection is free');
+  assert.ok(elements.tip.innerHTML.includes('data-change="1"'));
+  click({change:'1'});
 }
 assert.ok(elements.job.innerHTML.includes('3/70'), 'planner honors both common and chosen branches');
-console.log('PASS Phase 3 progression', {oldTotal, newTotal, expanded, rank4: 'in-memory fixture'});
+const key=(key,repeat=false)=>handlers.keydown({target:{closest:()=>({dataset:{t:common}})},key,repeat,preventDefault(){}});
+key('-');
+assert.ok(elements.job.innerHTML.includes('2/70'));
+key('+',true);
+assert.ok(elements.job.innerHTML.includes('2/70'),'held keys do not overspend');
+key('+');
+assert.ok(elements.job.innerHTML.includes('3/70'));
+click({job:'rune_knight'});
+assert.ok(elements.job.innerHTML.includes('0/50'));
+assert.ok(elements.job.innerHTML.includes('data-job="lord_knight"'));
+click({job:'lord_knight'});
+assert.ok(elements.job.innerHTML.includes('3/70'));
+console.log('PASS Phase 3 progression', {oldTotal, newTotal, expanded, rank4: third});

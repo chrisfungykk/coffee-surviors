@@ -51,7 +51,7 @@ function coffeeDropSeeded(game,enemy,isCard,idx,cardId){
   if(isCard){
     if(!cardId)return;
     if(ov?.cardBlock?.includes(cardId))return;
-    itemId=coffeeDropCard(cardId,()=>rr(seed,mob,idx,7));
+    itemId=coffeeRollCard(cardId,()=>rr(seed,mob,idx,7));
     if(itemId===null)return;
     quality=Gn;
     game.onDrop?.(!!enemy.def.boss);
@@ -62,7 +62,7 @@ function coffeeDropSeeded(game,enemy,isCard,idx,cardId){
     const isBoss=!!enemy.def.boss;
     const pool=(qi[mob]??[]).filter(y=>!Du(y.id)).map(y=>[y.id,ry(y.id,y.rate,isBoss)]);
     itemId=bP(rr(seed,mob,idx,2),pool);
-    if(itemId===null)return;
+    if(itemId===null||!Ae[itemId])return;
     const disc=Math.round(Math.max(0,Math.min(vP,game.stats.discovery))*1e3);
     const floor=enemy.def.boss==='mvp'?Fr:enemy.def.boss==='mini'?iy:0;
     const nativeGrade=jk(rr(seed,mob,idx,3),coffeeQualityWeights(game),floor,disc/1e3,game.difficulty.easy===1,game.t3n,game.t3Loot);
@@ -82,7 +82,7 @@ function coffeeSeededExtraDrops(game,enemy,killIdx,gearMult){
   const mob=enemy.def.id,isBoss=!!enemy.def.boss,rates=coffeeDropRates(game);
   // Deterministic pet egg drops (stream 8: mob pet, stream 9: Ms008 on MVP).
   const pet=$n[mob];
-  if(pet&&!coffeePetEdits[pet.id]?.disabled&&!pet.from&&(!pet.secret||pet.id==='dark_snake_lord'||pet.id==='lord_of_death')&&!game.noEgg.has(pet.id)){
+  if(pet&&!coffeePetEdits[pet.id]?.disabled&&!pet.from&&coffeeEggUnlocked(pet)&&!game.noEgg.has(pet.id)){
     const chance=Math.min(1,(isBoss?rates.eggBoss:rates.eggMob)*gearMult);
     if(rr(seed,mob,killIdx,8)<chance){
       game.noEgg.add(pet.id);
@@ -133,7 +133,7 @@ function coffeeSeededExtraDrops(game,enemy,killIdx,gearMult){
     for(const rule of ov.killCard){
       if(dg[mob]!==rule.id&&allCards.has(rule.id))continue;
       if(rr(seed,mob,killIdx,'kc:'+rule.id)*100>=rule.rate)continue;
-      const rolled=coffeeDropCard(rule.id,()=>rr(seed,mob,killIdx,'kcv:'+rule.id));
+      const rolled=coffeeRollCard(rule.id,()=>rr(seed,mob,killIdx,'kcv:'+rule.id));
       if(rolled===null)continue;
       game.onDrop?.(isBoss);
       game.dropPickup('drop',enemy.x+(ge()-.5)*60,enemy.y+10+ge()*20,1,rolled,Gn,mob);

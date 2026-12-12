@@ -10,7 +10,8 @@ const TABS = [
   { id: 'creatures', label: '9. 怪物與寵物目錄', keys: ['monsterLibrary', 'petLibrary'] },
   { id: 'economy', label: '10. 經濟與變更紀錄', keys: ['economyRules'] },
   { id: 'phase2', label: '11. 轉生（Phase 2）', keys: ['phase2'] },
-  { id: 'debug', label: '12. 角色除錯控制器', keys: [] },
+  { id: 'phase3', label: '12. Phase 3 功能選擇', keys: ['phase3'] },
+  { id: 'debug', label: '13. 角色除錯控制器', keys: [] },
 ];
 
 const debugState = {
@@ -74,6 +75,7 @@ function renderTabContent() {
     renderPhase2Tab(root);
     return;
   }
+  if (tab.id === 'phase3') return renderPhase3Tab(root);
   const editors = {};
   for (const key of tab.keys) {
     const grp = document.createElement('div');
@@ -163,6 +165,98 @@ function renderTabContent() {
     }
     root.append(h, tbl);
   }
+}
+
+const phase3Groups = [
+  ['角色進階', [
+    ['thirdJob', '三轉系統', '符合資格的職業達 Base 99、Job 70 後可三轉。'],
+    ['classic', '經典七職', '盧恩騎士、皇家禁衛隊、咒術士、遊俠、大主教、十字斬首者、機械工匠。'],
+    ['second', '第二波六職', '修羅、妖術師、魅影追蹤者、基因學者、宮廷樂師、浪姬舞者。', 'v3.2'],
+    ['expanded', '忍者與神槍手', '提早開放陽炎、朧和反抗軍。'],
+    ['taekwon', '跆拳與初心者', '星帝、靈魂收割者和超級初心者。', '後續版本'],
+    ['mentor', '三轉導師', '在普隆德拉廣場提供三轉服務。關閉後暫停所有新三轉。'],
+  ]],
+  ['第五階遠征', [
+    ['splendide', '斯普倫迪德', '需三轉、裝分 640，並以該角色通過尼芙菲姆。'],
+    ['manuk', '馬努克', '沙法族地區，原設計等級 71–100。', '後續版本'],
+    ['dicastes', '艾爾狄卡斯', '斯卡拉巴洞窟，原設計等級 101–150。', '後續版本'],
+    ['abyssLake', '深淵湖', '龍族地區，原設計等級 61–70。', '後續版本'],
+  ]],
+  ['技能與掉落', [
+    ['skillEffects', '三轉技能特效', '控制施法與命中特效，傷害照常計算。'],
+    ['t5Gear', 'T5 裝備', '開放第五階裝備、寶石孔與翡翠。'],
+    ['bossCards', '首領卡片', '第五階首領有機會掉落專屬卡片。'],
+    ['petEggs', '寵物蛋', '第五階首領有機會掉落寵物蛋。'],
+  ]],
+  ['其他設定', [
+    ['languageCleanup', '介面語言', '保留繁體中文及英文，預設繁體中文。', '隨建置生效'],
+    ['towerBeyond100', '無盡之塔', '追加 100 層以上的里程碑和染料。', 'Phase 4'],
+    ['arenaExtensions', 'MVP 競技場', '追加首領組合和季節賞金。', 'Phase 4'],
+  ]],
+];
+
+function renderPhase3Tab(root) {
+  const {phase3Defaults: defaults, settings, revision, phase3Release} = state;
+  const draft = {...settings.phase3};
+  const make = (type, text, cls) => {
+    const el = document.createElement(type);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const summary = make('p', '', 'notice');
+  summary.setAttribute('aria-live', 'polite');
+  const refresh = () => {
+    const on = Object.values({...defaults, ...draft}).filter(Boolean).length;
+    summary.textContent = 'v' + phase3Release + ' · 已選 ' + on + ' / ' + Object.keys(defaults).length +
+      ' 項。調整只影響新操作，已持有的職業和物品會保留。後續版本的選項只會儲存偏好。';
+  };
+  root.append(summary);
+  refresh();
+  for (const [title, rows] of phase3Groups) {
+    root.append(make('h3', title));
+    for (const [key, name, detail, release] of rows) {
+      const label = make('label', '', 'phase3-row');
+      const box = make('input');
+      box.type = 'checkbox';
+      box.name = key;
+      box.checked = draft[key] ?? defaults[key];
+      box.onchange = () => {
+        // Explicit false is meaningful on upgrade. Leave untouched keys absent.
+        draft[key] = box.checked;
+        refresh();
+      };
+      const copy = make('span');
+      copy.append(make('strong', name), make('small', detail));
+      const status = make('span', (release ? release + ' · ' : '') + (defaults[key] ? '預設開' : '預設關'));
+      label.append(box, copy, status);
+      root.append(label);
+    }
+  }
+  const actions = make('div', '', 'topbar-actions phase3-actions');
+  const save = make('button', '儲存此分頁設定', 'btn primary');
+  const reset = make('button', '重設此分頁為預設', 'btn danger');
+  const feedback = make('span');
+  feedback.setAttribute('role', 'status');
+  async function submit(clear) {
+    const body = clear ? {revision, keys:['phase3']} : {revision, changes:{phase3:draft}, note:'phase3'};
+    save.disabled = reset.disabled = true;
+    try {
+      const result = await api(clear ? 'reset' : 'update', {method:'POST', body:JSON.stringify(body)});
+      if (state.revision !== revision) return;
+      Object.assign(state, result);
+      $('rev-badge').textContent = 'Revision: ' + state.revision;
+      if (activeTab === 'phase3') renderTabContent();
+      setStatus((clear ? '已重設' : '已儲存') + ' Phase 3 設定（Revision ' + state.revision + '）');
+    } catch (err) {
+      feedback.textContent = err.message;
+      save.disabled = reset.disabled = false;
+    }
+  }
+  save.onclick = () => submit(false);
+  reset.onclick = () => submit(true);
+  actions.append(save, reset, feedback);
+  root.append(actions);
 }
 
 // --- Phase 2 轉生功能選擇 (17 functions, 12 ON / 5 OFF by default) ---
@@ -520,6 +614,7 @@ function renderDebugTab(root) {
         opt.value = j.id;
         opt.textContent = `${j.name} (${j.id})`;
         if (j.id === ch.job) opt.selected = true;
+        opt.disabled = j.id !== ch.job && (j.rank === 4 || debugState.meta.jobs.find(job => job.id === ch.job)?.rank === 4);
         jobSel.append(opt);
       }
       jobWrap.append(jobLbl, jobSel);
@@ -547,11 +642,21 @@ function renderDebugTab(root) {
         inp.max = String(max);
         inp.value = String(value ?? min);
         wrap.append(lbl, inp);
-        return { wrap, inp };
+        return { wrap, inp, lbl };
       };
 
-      const lvl = makeNumField('等級 (level, 1-99)', ch.level, 1, 99);
-      const jlvl = makeNumField('職業等級 (jobLevel, 1-50)', ch.jobLevel, 1, 50);
+      const lvl = makeNumField('Base', ch.level, 1, 99);
+      const jlvl = makeNumField('Job', ch.jobLevel, 1, 50);
+      const syncCaps = () => {
+        const job = debugState.meta.jobs.find(j => j.id === jobSel.value);
+        lvl.inp.min = String(job.rank === 4 ? 99 : 1);
+        lvl.inp.max = String(job.baseLevelCap);
+        jlvl.inp.max = String(job.jobLevelCap);
+        lvl.lbl.textContent = `等級 (Base ${lvl.inp.min}–${lvl.inp.max})`;
+        jlvl.lbl.textContent = `職業等級 (Job 1–${jlvl.inp.max})`;
+        lvl.inp.required = jlvl.inp.required = true;
+      };
+      syncCaps();
       const exp = makeNumField('經驗 (exp)', ch.exp, 0, 1000000000);
       const jexp = makeNumField('職業經驗 (jobExp)', ch.jobExp, 0, 1000000000);
       grid.append(jobWrap, specWrap, lvl.wrap, jlvl.wrap, exp.wrap, jexp.wrap);
@@ -584,7 +689,7 @@ function renderDebugTab(root) {
           clearChk.checked = true;
         }
       };
-      jobSel.onchange = onJobOrSpecChange;
+      jobSel.onchange = () => { syncCaps(); onJobOrSpecChange(); };
       specSel.onchange = onJobOrSpecChange;
 
       const noteGrp = document.createElement('div');
@@ -604,6 +709,7 @@ function renderDebugTab(root) {
       applyBtn.className = 'btn primary';
       applyBtn.textContent = '套用角色變更';
       applyBtn.onclick = async () => {
+        if (!lvl.inp.reportValidity() || !jlvl.inp.reportValidity()) return;
         try {
           const stats = {};
           for (const sk of debugState.meta.statKeys) stats[sk] = parseInt(statInputs[sk].value, 10);

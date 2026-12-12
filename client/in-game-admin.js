@@ -1485,9 +1485,12 @@
 
         const jobField = el('div', 'iga-field');
         jobField.append(el('span', 'iga-field-label', '職業 (job)'));
-        const jobSel = makeSelect(debugState.meta.jobs.map(j => ({ value: j.id, label: `${j.name} (${j.id})` })), draft.job);
+        const currentRank = debugState.meta.jobs.find(j => j.id === draft.job)?.rank;
+        const editableJobs = debugState.meta.jobs.filter(j => j.id === ch.job || (currentRank !== 4 && j.rank !== 4));
+        const jobSel = makeSelect(editableJobs.map(j => ({ value: j.id, label: `${j.name} (${j.id})` })), draft.job);
         jobSel.onchange = () => {
           draft.job = jobSel.value;
+          renderLevels();
           if (draft.job !== ch.job) { draft.clearTalents = true; clearToggle.setValue(true); }
         };
         jobField.append(jobSel);
@@ -1505,23 +1508,29 @@
         }).el);
 
         const gLv = el('div', 'iga-grid-2');
-        gLv.append(makeSliderField({
-          label: '等級 (level)', value: draft.level, min: 1, max: 99, step: 1, integer: true, defaultVal: 1,
-          onChange: v => { draft.level = v; },
-        }).el);
-        gLv.append(makeSliderField({
-          label: '職業等級 (jobLevel)', value: draft.jobLevel, min: 1, max: 50, step: 1, integer: true, defaultVal: 1,
-          onChange: v => { draft.jobLevel = v; },
-        }).el);
-        gLv.append(makeSliderField({
-          label: '經驗 (exp)', value: draft.exp, min: 0, max: 10000000, step: 1000, integer: true, defaultVal: 0,
+        function renderLevels() {
+          const job = editableJobs.find(j => j.id === draft.job);
+          const min = job.rank === 4 ? 99 : 1;
+          gLv.replaceChildren(makeSliderField({
+            label: '等級 (Base)', value: draft.level, min, max: job.baseLevelCap, step: 1, integer: true, defaultVal: min,
+            onChange: v => { draft.level = v; },
+          }).el, makeSliderField({
+            label: '職業等級 (Job)', value: draft.jobLevel, min: 1, max: job.jobLevelCap, step: 1, integer: true, defaultVal: 1,
+            onChange: v => { draft.jobLevel = v; },
+          }).el);
+        }
+        renderLevels();
+        secEdit.append(gLv);
+        const gExp = el('div', 'iga-grid-2');
+        gExp.append(makeSliderField({
+          label: '經驗 (exp)', value: draft.exp, min: 0, max: 1000000000, step: 1, integer: true, defaultVal: 0,
           onChange: v => { draft.exp = v; },
         }).el);
-        gLv.append(makeSliderField({
-          label: '職業經驗 (jobExp)', value: draft.jobExp, min: 0, max: 10000000, step: 1000, integer: true, defaultVal: 0,
+        gExp.append(makeSliderField({
+          label: '職業經驗 (jobExp)', value: draft.jobExp, min: 0, max: 1000000000, step: 1, integer: true, defaultVal: 0,
           onChange: v => { draft.jobExp = v; },
         }).el);
-        secEdit.append(gLv);
+        secEdit.append(gExp);
 
         const gStats = el('div', 'iga-grid-3');
         for (const sk of debugState.meta.statKeys) {

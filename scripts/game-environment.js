@@ -1,5 +1,8 @@
 // The server publishes revisioned settings. Keep a single fetch in flight.
 var coffeeRules, coffeeStage, coffeeFlight, coffeeRevision, coffeeRunSpawn, coffeeTowerActive, coffeeTowerRewardRules;
+function coffeePhase3(key, rules = W && coffeeRunSpawn?.snapshot || coffeeRules) {
+  return (rules?.phase3?.[key] ?? coffeePhase3Defaults[key]) === true;
+}
 var coffeeMarqueeStorageKey='coffee-marquee-hidden';
 var coffeeLootBeamsStorageKey='coffee-loot-beams';
 var coffeeMarqueeAutoHidden=false;
@@ -84,12 +87,14 @@ function coffeeRefresh(){
         window.dispatchEvent(new Event("ro-save-replaced"));
       }
       coffeeRules=settings;
+      if(ce && pc && !W)coffeeMentor.sync(ce,st(pc));
       if(!se&&ce&&!W&&talentVersions)coffeeGuestReset(talentVersions,revision);
       coffeeBindMarqueeClose();
     }).finally(()=>{coffeeFlight=null});
   return coffeeFlight;
 }
 function coffeeLimit(stage){
+  if(coffeeRunSpawn?.snapshot && coffeeRunSpawn.stage===stage)return coffeeRunSpawn.snapshot.ceiling;
   return stage==='endless'?null:coffeeRules?.stages?.[stage]??coffeeRules?.difficulty;
 }
 function coffeeAxis(axis,solo){
@@ -102,7 +107,19 @@ function coffeeTowerRules(settings,rewards={}){coffeeTowerActive=true;coffeeTowe
 function coffeeLeaveTower(){
   if(coffeeTowerActive){coffeeTowerActive=false;coffeeConfigure({...coffeeRules?.talents,$jobSkills:coffeeRules?.jobSkills,$skills:coffeeRules?.skillLibrary,$slots:coffeeRules?.skillSlots,$layout:coffeeRules?.treeLayout,$gradeCounts:coffeeRules?.gradeAffixCounts,$gear:coffeeRules?.gearLibrary,$cards:coffeeRules?.cardLibrary,$monsters:coffeeRules?.monsterLibrary,$pets:coffeeRules?.petLibrary})}
 }
-function coffeeSelectStage(stage){if(stage!=='endless')coffeeLeaveTower();coffeeStage=stage}
+function coffeeStartRules(stage, reply) {
+  const snapshot=reply.stageSnapshot;
+  coffeeRunSpawn={stage,ids:reply.extraMonsters??[],rewards:reply.rewardRules,snapshot};
+  if(snapshot)coffeeApplyEconomyAndStages({...coffeeRules,stageRules:snapshot.stageRules});
+}
+function coffeeSelectStage(stage){
+  if(stage!=='endless')coffeeLeaveTower();
+  if(!W && coffeeRunSpawn) {
+    if(coffeeRunSpawn.snapshot)coffeeApplyEconomyAndStages(coffeeRules);
+    coffeeRunSpawn=null;
+  }
+  coffeeStage=stage;
+}
 function coffeeFixedDifficulty(value){
   const result={...An,bank:value.bank===1?1:0};
   if(value.pick!==undefined)result.pick=value.pick;

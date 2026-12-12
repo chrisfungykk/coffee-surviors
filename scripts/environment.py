@@ -16,6 +16,7 @@ import time
 import uuid
 
 from psycopg.types.json import Jsonb
+from scripts import phase3
 
 PATCHES = Path(__file__).resolve().parents[1] / 'patches'
 REFINE = [100,100,100,100,90,80,60,40,30,20]
@@ -23,7 +24,7 @@ TALENT_NODES = json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['n
 JOBS = {job['id']: job for job in json.loads((PATCHES.parent/'admin/talents.json').read_bytes())['jobs']}
 REWARDS = json.loads((PATCHES.parent/'admin/rewards.json').read_bytes())
 SKILL_BOOK = json.loads((PATCHES.parent/'admin/skill-library.json').read_bytes())
-DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'jobSkills': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': '', 'economyRules': {}, 'stageRules': {}, 'phase2': {}}
+DEFAULT = {'gradeAffixCounts':{},'monsterLibrary':{},'petLibrary':{},'gearLibrary':{}, 'cardLibrary':{}, 'treeLayout':{}, 'skillLibrary': {}, 'skillSlots': {}, 'jobSkills': {}, 'rewardRules': {}, 'equipmentRates': {}, 'jobs': {}, 'talents': {}, 'stageMonsters': {}, 'difficulty': None, 'stages': {}, 'drops': {}, 'cardRates': {}, 'refine': {}, 'marquee': '', 'economyRules': {}, 'stageRules': {}, 'phase2': {}, 'phase3': {}}
 
 # Phase 2 (Transcendent / Rebirth) function selection — 17 functions, 12 ON / 5 OFF
 # by default (decided 2026-12-09, Q11: /config tab first). `lines` is keyed by
@@ -46,15 +47,18 @@ def number(value, low, high):
     return value
 
 def job_environment(settings,job):
-    # Entries are materialized for exactly one job. Never inherit the base job's overrides.
+    # Third jobs retain the source build. Apply the target overrides last,
+    # including explicit removals. Other classes keep their own scopes.
     result=settings.copy()
-    for group,rows in settings.get('jobSkills',{}).get(job,{}).items():
-        result[group]={k:v for k,v in {**settings[group],**rows}.items() if v is not None}
+    route=phase3.THIRD_JOBS.get(job)
+    for scope in ([route['source'],job] if route else [job]):
+        for group,rows in settings.get('jobSkills',{}).get(scope,{}).items():
+            result[group]={k:v for k,v in {**result[group],**rows}.items() if v is not None}
     return result
 
 def talent_snapshot(settings,job=None):
     if job:settings=job_environment(settings,job)
-    return {**settings['talents'], '$jobSkills':{} if job else settings.get('jobSkills',{}), '$skills': settings.get('skillLibrary',{}), '$slots': settings.get('skillSlots',{}), '$layout': settings.get('treeLayout',{}), '$gradeCounts':settings.get('gradeAffixCounts',{}), '$gear':settings.get('gearLibrary',{}), '$cards':settings.get('cardLibrary',{}), '$monsters':settings.get('monsterLibrary',{}), '$pets':settings.get('petLibrary',{}), 'economyRules': settings.get('economyRules',{})}
+    return {**settings['talents'], '$jobSkills':{} if job else settings.get('jobSkills',{}), '$skills': settings.get('skillLibrary',{}), '$slots': settings.get('skillSlots',{}), '$layout': settings.get('treeLayout',{}), '$gradeCounts':settings.get('gradeAffixCounts',{}), '$gear':settings.get('gearLibrary',{}), '$cards':settings.get('cardLibrary',{}), '$monsters':settings.get('monsterLibrary',{}), '$pets':settings.get('petLibrary',{}), 'economyRules': settings.get('economyRules',{}), 'stageRules':settings.get('stageRules',{}), 'phase3':settings.get('phase3',{})}
 
 def builtin_skill(key):
     return key in SKILL_BOOK['skills'] or key.startswith('coffee_deity_') and 'deity.'+key.removeprefix('coffee_deity_') in REWARDS
@@ -133,7 +137,7 @@ def resource_rule(group,key,rule):
         if field in rule and (not isinstance(rule[field],str) or len(rule[field])>limit or not rule[field].strip() or re.search(r'[<>&"\x00-\x08]',rule[field])):raise Invalid('名稱或說明格式錯誤')
     if 'disabled' in rule and type(rule['disabled']) is not bool:raise Invalid('停用狀態錯誤')
     if 'icon' in rule:png_image(rule['icon'])
-    if 'tier' in rule and (type(rule['tier']) is not int or not 1<=rule['tier']<=4):raise Invalid('階級超出範圍')
+    if 'tier' in rule and (type(rule['tier']) is not int or not 1<=rule['tier']<=5):raise Invalid('階級超出範圍')
     numeric={'base':{'atk','matk','def'} if kind=='gear' else {},'stats':meta.get('stats',{}) if kind=='monsters' else ITEMS['affixes'],
              'bonuses':{str(i) for i,b in enumerate(meta.get('bonuses',[])) if b.get('value')}}
     for field,keys in numeric.items():
@@ -167,7 +171,7 @@ def resource_rule(group,key,rule):
         for weight in v.values():number(weight,0.001,100000)
 
 ENGINE_OVERRIDES = {'jobs','talents','jobSkills','skillLibrary','skillSlots','treeLayout','rewardRules','equipmentRates','drops','cardRates','gradeAffixCounts'}
-EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine','economyRules','stageRules','phase2'} | ENGINE_OVERRIDES
+EDITABLE = set(LIBRARIES) | {'stageMonsters','difficulty','stages','marquee','refine','economyRules','stageRules','phase2','phase3'} | ENGINE_OVERRIDES
 
 def _validate_phase2(value):
     if not isinstance(value, dict): raise Invalid('轉生設定格式錯誤')
@@ -363,6 +367,11 @@ def validate(changes, rules):
         elif key=='equipmentRates': _validate_equipment_rates(value, rules)
         elif key=='economyRules': _validate_economy_rules(value)
         elif key=='phase2': _validate_phase2(value)
+        elif key=='phase3':
+            if not isinstance(value, dict) or value.keys() - phase3.DEFAULTS.keys():
+                raise Invalid('未知的 Phase 3 功能設定')
+            if any(v is not None and type(v) is not bool for v in value.values()):
+                raise Invalid('Phase 3 開關須為布林值')
         elif key=='stageRules': _validate_stage_rules(value, rules)
         elif key=='stageMonsters':
             if not isinstance(value,dict):raise Invalid('設定格式錯誤')

@@ -4753,6 +4753,12 @@
     }
   },
   "monsters": {
+    "spl_pinguicula": {"level":100,"hp":2500,"speed":135,"damage":27,"exp":15,"radius":15,"id":"spl_pinguicula","name":"Pinguicula","scale":0.84},
+    "spl_luciola": {"level":100,"hp":1450,"speed":125,"damage":21,"exp":10,"radius":15,"id":"spl_luciola","name":"Luciola Vespa","scale":0.89},
+    "spl_naga": {"level":100,"hp":4300,"speed":100,"damage":36,"exp":19,"radius":18,"id":"spl_naga","name":"Naga","scale":0.69},
+    "spl_cornus": {"level":100,"hp":2100,"speed":125,"damage":27,"exp":14,"radius":18,"id":"spl_cornus","name":"Cornus","scale":0.78},
+    "spl_tendrilrion": {"level":100,"hp":162500,"speed":45,"damage":52,"exp":600,"radius":45,"boss":"mini","id":"spl_tendrilrion","name":"Tendrilrion","scale":1.08},
+    "nidhogg_shadow": {"id":"nidhogg_shadow","name":"Nidhoggur's Shadow","level":100,"hp":145000,"speed":92,"damage":102,"exp":5000,"radius":42,"boss":"mvp","scale":1.22},
     "poring": {
       "id": "poring",
       "name": "Poring",
@@ -6529,6 +6535,7 @@
     }
   },
   "stages": {
+    "splendide": {"map":"splendide","bgm":"splendide","waves":[{"from":0,"to":150,"pool":["spl_pinguicula","spl_luciola","bigfoot"],"perSecond":2.2,"maxAlive":80},{"from":150,"to":330,"pool":["spl_pinguicula","spl_cornus","spl_naga","spl_luciola"],"perSecond":3.8,"maxAlive":150},{"from":330,"to":480,"pool":["spl_naga","spl_pinguicula","spl_cornus","bigfoot"],"perSecond":5.2,"maxAlive":240},{"from":480,"to":660,"pool":["spl_pinguicula","spl_naga","spl_cornus","spl_luciola"],"perSecond":6.8,"maxAlive":340}],"runLength":660,"jobCap":50,"jobExp":0.001,"mobLv":100,"mobExp":275,"mood":"day","bosses":[{"t":150,"id":"dragon_fly"},{"t":330,"id":"spl_tendrilrion"},{"t":480,"id":"dancing_dragon"},{"t":660,"id":"nidhogg_shadow"}],"ramp":{"hp":0.12,"damage":0.35,"gems":0.25,"full":550,"early":{"hp":0.24,"until":60}},"climb":2.15,"hpClimb":2.18,"mobHp":0.96,"mobAtk":0.95,"mobDmg":0.9,"gemExp":0.5,"mobCurve":{"like":"payon_cave","mult":3.2},"bossHp":{"dragon_fly":2200000,"spl_tendrilrion":4500000,"dancing_dragon":6800000,"nidhogg_shadow":21500000},"thirdOnly":true,"tier":5,"syncReward":true},
     "prontera": {
       "map": "prt_fild08",
       "bgm": "field",
@@ -9058,6 +9065,12 @@
   },
   "weaponPrice": 60,
   "drops": {
+    "spl_pinguicula": [{"id":18677,"rate":300},{"id":2403,"rate":200},{"id":1218,"rate":80}],
+    "spl_luciola": [{"id":2207,"rate":8},{"id":2226,"rate":2}],
+    "spl_naga": [{"id":13152,"rate":40},{"id":2359,"rate":30},{"id":1277,"rate":20}],
+    "spl_cornus": [{"id":2505,"rate":50},{"id":2605,"rate":30},{"id":1711,"rate":40},{"id":1905,"rate":15},{"id":1954,"rate":15}],
+    "spl_tendrilrion": [{"id":2666,"rate":200},{"id":18713,"rate":200}],
+    "nidhogg_shadow": [{"id":2305,"rate":100},{"id":2297,"rate":100},{"id":2404,"rate":100},{"id":2212,"rate":100},{"id":2107,"rate":100},{"id":1152,"rate":100},{"id":1104,"rate":100},{"id":1607,"rate":100},{"id":1550,"rate":100},{"id":1708,"rate":100},{"id":1351,"rate":100},{"id":1309,"rate":100},{"id":1805,"rate":100},{"id":1254,"rate":100},{"id":13301,"rate":100},{"id":13151,"rate":100}],
     "poring": [
       {
         "id": 1202,
@@ -10686,6 +10699,12 @@
     ]
   },
   "cardDrops": {
+    "spl_pinguicula": 4195,
+    "spl_luciola": 4178,
+    "spl_naga": 4239,
+    "spl_cornus": 4159,
+    "spl_tendrilrion": 4217,
+    "nidhogg_shadow": 300299,
     "poring": 4001,
     "fabre": 4002,
     "pupa": 4003,
@@ -10940,9 +10959,11 @@
     "95092",
     "95093",
     "300297",
-    "300298"
+    "300298",
+    "300299"
   ],
   "petDrops": {
+    "nidhogg_shadow": {"id":"nidhogg_shadow","egg":99013,"bonuses":[{"group":{"id":1,"value":0.09}},{"group":{"id":3,"value":0.05}},{"group":{"id":7,"value":0.05}}],"secret":true,"scale":0.64,"label":"Nidhoggur’s Shadow"},
     "poring": {
       "id": "poring",
       "egg": 9001,

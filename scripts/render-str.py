@@ -68,7 +68,8 @@ def tex_index(n, r, frame, ntex):
     return max(0, min(ntex - 1, int(math.floor(g))))
 
 
-def render_frame(str_dir: Path, frame: int, size: int = 640):
+def render_frame(str_dir: Path, frame: int, size: int = 640, *,
+                 background=(96, 128, 96, 255), center=None, scale=None):
     data = json.loads((str_dir / "str.json").read_text())
     layers = data["layers"]
     xs, ys = [], []
@@ -78,15 +79,18 @@ def render_frame(str_dir: Path, frame: int, size: int = 640):
                 xs.append(k["pos"][0])
                 ys.append(k["pos"][1])
     if not xs:
-        return Image.new("RGBA", (size, size), (96, 128, 96, 255))
+        return Image.new("RGBA", (size, size), background)
     cx = (min(xs) + max(xs)) / 2
     cy = (min(ys) + max(ys)) / 2
     span = max(max(xs) - min(xs), max(ys) - min(ys), 200)
-    scale = (size * 0.85) / span
+    if center is not None:
+        cx, cy = center
+    if scale is None:
+        scale = (size * 0.85) / span
     ox = size / 2 - cx * scale
     oy = size / 2 - cy * scale
 
-    canvas = Image.new("RGBA", (size, size), (96, 128, 96, 255))
+    canvas = Image.new("RGBA", (size, size), background)
     for layer in layers:
         n, r = find_keys(layer, frame)
         if n is None:
@@ -127,8 +131,12 @@ def render_frame(str_dir: Path, frame: int, size: int = 640):
         if ang:
             spr = spr.rotate(-ang, resample=Image.BICUBIC, expand=True)
         # Center: pos + ((left+right)/2, (top+bottom)/2), in canvas coords.
-        ccx = ox + (pos[0] + (left + right) / 2) * scale
-        ccy = oy + (pos[1] + (top + bottom) / 2) * scale
+        dx, dy = (left + right) / 2, (top + bottom) / 2
+        if n.get('rotateOrigin') and ang:
+            co, si = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+            dx, dy = dx * co - dy * si, dx * si + dy * co
+        ccx = ox + (pos[0] + dx) * scale
+        ccy = oy + (pos[1] + dy) * scale
         x0 = int(round(ccx - spr.width / 2))
         y0 = int(round(ccy - spr.height / 2))
         if n.get("add"):

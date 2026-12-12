@@ -15,7 +15,7 @@ from unittest.mock import AsyncMock, patch
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 import standalone as app
-from scripts import admin,environment as env
+from scripts import admin,environment as env,phase3
 from aiohttp.test_utils import make_mocked_request
 
 class Environment(unittest.TestCase):
@@ -36,6 +36,36 @@ class Environment(unittest.TestCase):
         return app.dispatch(method,action,b,self.account['token'])
     def configure(self,**fields):
         with app.connect() as con:return env.update(con,fields,app.RULES)
+    def test_phase3_settings(self):
+        self.assertEqual(len(phase3.DEFAULTS),17)
+        self.assertEqual([i for i,v in enumerate(phase3.defaults('3.1').values(),1) if v],
+                         [1,2,4,6,10,11,12,13,14,15])
+        self.assertTrue(phase3.defaults('3.2')['second'])
+        for invalid in [None, [], {'second':1}, {'expanded':'true'}, {'other':False}]:
+            with self.assertRaises(env.Invalid):env.validate({'phase3':invalid},app.RULES)
+        with app.connect() as con:
+            before=env.read(con)
+            flags=before['settings']['phase3']
+            updated=env.update(con,{'phase3':{'second':False,'expanded':False}},app.RULES,before['revision'])
+            self.assertEqual(updated['settings']['phase3'],{**flags,'second':False,'expanded':False})
+            self.assertFalse(phase3.enabled(updated['settings'],'expanded'))
+            self.assertEqual(updated['talentVersions'],before['talentVersions'])
+            with self.assertRaises(env.Invalid):
+                env.update(con,{'phase3':{'expanded':True}},app.RULES,updated['revision']-1)
+            reset=env.update(con,{'phase3':{'expanded':None}},app.RULES,updated['revision'])
+            self.assertNotIn('expanded',reset['settings']['phase3'])
+            self.assertTrue(phase3.enabled(reset['settings'],'expanded'))
+            self.assertIs(reset['settings']['phase3']['second'],False)
+            con.rollback()
+
+    def test_phase3_inherited_job_settings(self):
+        settings={**env.DEFAULT,'jobSkills':{
+            'knight':{'skillSlots':{'unrelated':'x'}},
+            'lord_knight':{'skillSlots':{'keep':'a','replace':'b','remove':'c'}},
+            'rune_knight':{'skillSlots':{'replace':'d','remove':None}},
+        }}
+        self.assertEqual(env.talent_snapshot(settings,'rune_knight')['$slots'],{'keep':'a','replace':'d'})
+        self.assertEqual(env.talent_snapshot(settings,'lord_knight')['$slots'],{'keep':'a','replace':'b','remove':'c'})
     def trip(self,mult=1,stage='prontera'):
         key=uuid.uuid4().hex
         self.call('run',dict(stage=stage,char=self.cid,key=key,mult=mult))

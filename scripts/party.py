@@ -39,9 +39,10 @@ class Party:
 
 
 class Plaza:
-    def __init__(self, save_trip, stages, connect=None, items=None):
+    def __init__(self, save_trip, stages, connect=None, items=None, *, check_trip=None):
         self.connect = connect
         self.save_trip = save_trip
+        self.check_trip = check_trip
         self.stages = stages
         self.items = items or {}
         self.characters = {}
@@ -180,13 +181,27 @@ class Plaza:
             group.entered.clear()
             group.returned.clear()
 
-    async def cancel_check(self, group, why, name=''):
+    async def cancel_check(self, group, why, name='', **details):
         if group.check_timer:
             group.check_timer.cancel()
             group.check_timer=None
         group.trip=None
         group.ready.clear()
-        await self.send(self.lobby,group.members,{'t':'partyCheckEnd','why':why,'name':name})
+        await self.send(self.lobby,group.members,{'t':'partyCheckEnd','why':why,'name':name,**details})
+
+    def trip_roster(self, group):
+        return {mid:{'char':self.characters[mid],'name':self.people[mid]['name']} for mid in group.members}
+
+    async def admission_failed(self, group, trip, error):
+        if group.trip is not trip:
+            return
+        body = getattr(error, 'body', {})
+        if body.get('error') in ('stage', 'stageDisabled'):
+            name = self.people.get(body.get('member'), {}).get('name', '')
+            details = {k:body[k] for k in ('gs','requiredGs','missing') if k in body}
+            await self.cancel_check(group, 'stage', name, **details)
+        else:
+            await self.cancel_check(group, 'cancel')
 
     async def check_timeout(self, group, trip):
         if group.trip is trip and not group.running and not group.starting:
@@ -427,6 +442,18 @@ class Plaza:
             keys=('count','hp','damage','speed','events','pick','bank','easy','pace','bossUp','revenge','totem','caster')
             diff={k:v for k,v in trip['diff'].items() if k in keys and type(v) in (int,float)}
             group.trip={'stage':trip['stage'],'diff':diff,'gk':secrets.token_hex(16)}
+            if self.check_trip:
+                pending=group.trip
+                group.starting=True
+                try:
+                    await asyncio.to_thread(self.check_trip,pending,self.trip_roster(group))
+                except Exception as error:
+                    await self.admission_failed(group,pending,error)
+                    return
+                finally:
+                    group.starting=False
+                if group.trip is not pending:
+                    return
             group.ready={uid}
             loop=asyncio.get_running_loop()
             pending=group.trip
@@ -444,13 +471,12 @@ class Plaza:
             if group.check_timer:
                 group.check_timer.cancel()
                 group.check_timer=None
-            roster={mid:{'char':self.characters[mid],'name':self.people[mid]['name']} for mid in group.members}
+            roster=self.trip_roster(group)
             group.starting=True
             try:
                 diff=await asyncio.to_thread(self.save_trip,trip,roster)
-            except Exception:
-                if group.trip is trip:
-                    await self.cancel_check(group,'cancel')
+            except Exception as error:
+                await self.admission_failed(group,trip,error)
                 return
             finally:
                 group.starting=False

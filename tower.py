@@ -30,6 +30,19 @@ class Worker:
             try:await asyncio.wait_for(self.process.wait(),3)
             except asyncio.TimeoutError:self.process.kill();await self.process.wait()
 
+def insert_floor(con, row, rev):
+    # Worker startup runs outside the authentication transaction. Reacquire
+    # the same lock as character advancement before publishing its snapshot.
+    account=con.execute('SELECT rev FROM localro.accounts WHERE id=%s FOR UPDATE',
+                        (row['account'],)).fetchone()
+    if not account or account['rev']!=rev:
+        raise RuntimeError('conflict')
+    con.execute('INSERT INTO localro.tower_runs(id,account,character_id,seed,wave,initial,talent_rules,reward_rules) '
+                'VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',
+                (row['id'],row['account'],row['character_id'],row['seed'],row['wave'],
+                 Jsonb(row['initial']),Jsonb(row['talent_rules']),Jsonb(row['reward_rules'])))
+
+
 async def websocket(request,connect,authenticate,Reject,published_origin=None):
     if not accepts_origin(request.headers.get('Origin'),request.host,published_origin):return web.json_response({'error':'origin'},status=403)
     ws=web.WebSocketResponse(max_msg_size=256*1024,heartbeat=30)
@@ -66,7 +79,7 @@ async def websocket(request,connect,authenticate,Reject,published_origin=None):
             if new:
                 def insert():
                     with connect() as con:
-                        con.execute('INSERT INTO localro.tower_runs(id,account,character_id,seed,wave,initial,talent_rules,reward_rules) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)',(row['id'],aid,row['character_id'],row['seed'],row['wave'],Jsonb(row['initial']),Jsonb(row['talent_rules']),Jsonb(row['reward_rules'])))
+                        insert_floor(con,row,account['rev'])
                 await asyncio.to_thread(insert)
                 await ws.send_json({'t':'started','rewardRules':row['reward_rules'],'talents':row['talent_rules'],'run':row['id'],'char':info['char'],'seed':row['seed'],'wave':row['wave'],'last':info['max'],'best':info['progress']['best']})
             else:
