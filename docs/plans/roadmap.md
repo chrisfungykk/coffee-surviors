@@ -15,16 +15,16 @@
 
 | Area | Live now |
 |---|---|
-| Jobs | 9 rank-1 (incl. taekwon / ninja / gunslinger) + 14 rank-2 + ninja_master / gunslinger_master + High Novice + 13 rank-3 Transcendent (39 jobs in the talent catalog) |
-| Stages | T1 prontera / sewer / sunken; T2 byalan / payon / payon_cave / prt_castle / louyang / deviling; T3 geffen / goblin_camp / goblin_throne / pyramid / glast_heim; T4 niflheim (GS 600, trans-only) + shadow_duel trial |
+| Jobs | 9 rank-1 (incl. taekwon / ninja / gunslinger) + 14 rank-2 + ninja_master / gunslinger_master + High Novice + 13 rank-3 Transcendent + 16 rank-4 third-job paths (13 third classes + Kagerou / Oboro / Rebellion; 55 jobs in the talent catalog) |
+| Stages | T1 prontera / sewer / sunken; T2 byalan / payon / payon_cave / prt_castle / louyang / deviling; T3 geffen / goblin_camp / goblin_throne / pyramid / glast_heim; T4 niflheim (GS 600, trans-only) + shadow_duel trial; T5 splendide (GS 640, third-job) |
 | Endgame | Endless Tower (F100 Royal Gold dye), MVP Arena (39 bosses, weekly bounty), boss pets (Osiris / Baphomet / Lord of Death), secret pets |
-| Systems | Rebirth (轉生) with Shadow Duel trial + Valkyrie NPC, Trading v2 (ores), Training Room 2.0, accurate drops (server seed), loot beams, solo x1/x2/x3 (no drop penalty), Kafra Storage warehouse (capacity 200, account-wide), stage-band monster EXP sync (mobLv/mobExp), load perf (Cache-Control 1h + sprite catalog) |
+| Systems | Rebirth （轉生） with Shadow Duel trial + Valkyrie NPC, third-job advancement via 三轉導師 (trans + Base 99 / Job 70, Base cap 150, 7 skill slots, mounts), Trading v2 (ores), Training Room 2.0, accurate drops (server seed), loot beams, solo x1/x2/x3 (no drop penalty), Kafra Storage warehouse (capacity 200, account-wide), stage-band monster EXP sync (mobLv/mobExp), load perf (Cache-Control 1h + sprite catalog), mobile talent planning |
 | Effects | GRF original STR/WAV for P0/P1/P2/P3 + continuation (31 black-box textures fixed, Lord of Vermilion 4000ms) + 62 Transcendent skills with GRF STR/WAV/fxtex |
 | Hosting | Render free tier, public interim with casual 1234 gate; private-only access still the end goal. Free Postgres `coffee-db` expires 2027-01-05 — saves must move off before then |
 
 Phase 1 went live on 2026-12-09 (see §3). Phase 2 went live as v3.0 on 2026-12-10 (see §4). Phase 3 went live as v3.2 on 2026-12-12 (see §5).
 
-Still awaiting the user's in-game verification: warehouse deposit/withdraw + capacity count, 轉生 button + Valkyrie NPC, Shadow Duel and Niflheim end-to-end, trans skill effects.
+Still awaiting the user's in-game verification: warehouse deposit/withdraw + capacity count, 轉生 button + Valkyrie NPC, Shadow Duel and Niflheim end-to-end, trans skill effects, 三轉導師 + third-job advancement flow, Splendide entry and end-to-end, mobile journey on a physical phone.
 
 ---
 
