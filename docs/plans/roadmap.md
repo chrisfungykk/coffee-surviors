@@ -1,9 +1,10 @@
 # myRagnarok — Development Roadmap (Post-2nd-Job)
 
-- **Current version:** myRagnarok v3.0 (branch `rename-myragnarok`, live on Render at `9bfab4b`)
-- **Current stage** · Transcendent remains live. The mobile Phase 3 candidates are local on `phase-3-thirdjob` (v3.1) and `phase-3-wave-two` (v3.2).
+- **Current version:** myRagnarok v3.2 (branch `rename-myragnarok`, live on Render at `fc724cc`)
+- **Current stage** · Phase 3 (3rd jobs, v3.1 + v3.2 waves) is live. Implemented on the user's local machine as `phase-3-thirdjob` (v3.1, `fa2b534`) and `phase-3-wave-two` (v3.2, `fc724cc`), verified by Muse (full test suite + local smoke), fast-forward merged and deployed 2026-12-12 ~16:16 HKT.
 - **Phase 1 status:** ✅ DONE — live 2026-12-09 (merge `c455866`)
 - **Phase 2 status:** ✅ DONE — live as v3.0 on 2026-12-10 (merge `3cde466`); T3/T4 EXP rebalance (`e4adf65`) and load-perf Cache-Control + sprite catalog (`9bfab4b`) deployed the same day
+- **Phase 3 status:** ✅ DONE — live as v3.2 on 2026-12-12 (`fc724cc`); in-game verification of 三轉導師 / third-job flow / Splendide entry still pending
 - **Phase 3 progress** · [Baseline](phase-3-baseline.md) · [EXP study](phase-3-exp-study.md) · [Mobile journeys and upgrade rehearsal](../reviews/phase-3-implementation.md) · [16 playable paths and 32 builds](../reviews/phase-3-roster.md)
 - **Basis:** Official RO progression timeline (2nd job → Transcendent → 3rd job), Midgard Survivors (nearQ) as a survivors-like reference, and the original GRF / rAthena / roBrowser provenance research
 - **Status:** Planning document. Each phase needs explicit approval before implementation, and separate approval before push/deploy.
@@ -21,7 +22,7 @@
 | Effects | GRF original STR/WAV for P0/P1/P2/P3 + continuation (31 black-box textures fixed, Lord of Vermilion 4000ms) + 62 Transcendent skills with GRF STR/WAV/fxtex |
 | Hosting | Render free tier, public interim with casual 1234 gate; private-only access still the end goal. Free Postgres `coffee-db` expires 2027-01-05 — saves must move off before then |
 
-Phase 1 went live on 2026-12-09 (see §3). Phase 2 went live as v3.0 on 2026-12-10 (see §4). Phase 3 is in development (see §5).
+Phase 1 went live on 2026-12-09 (see §3). Phase 2 went live as v3.0 on 2026-12-10 (see §4). Phase 3 went live as v3.2 on 2026-12-12 (see §5).
 
 Still awaiting the user's in-game verification: warehouse deposit/withdraw + capacity count, 轉生 button + Valkyrie NPC, Shadow Duel and Niflheim end-to-end, trans skill effects.
 
@@ -92,9 +93,9 @@ Known gaps: placeholder art (Lord of Death / Shadow Mirror sprites, Niflheim map
 
 ---
 
-## 5. Phase 3 — 3rd jobs and more maps
+## 5. Phase 3 — 3rd jobs and more maps — ✅ DONE, live as v3.2 on 2026-12-12
 
-The [implementation plan](phase-3-implementation-plan.md) now has two local candidates. v3.1 at `fa2b534` introduces ten third-job paths, the seventh automatic skill, the mentor, and Splendide. v3.2 adds six paths and keeps existing opt-outs. The two builds have passed isolated database upgrade tests. Try the journey on a phone before release. Physical-device performance, first-time player feedback and production deployment remain separate checks. The deployment branch is unchanged.
+The [implementation plan](phase-3-implementation-plan.md) shipped in two waves. v3.1 at `fa2b534` introduces ten third-job paths, the seventh automatic skill, the mentor, and Splendide. v3.2 at `fc724cc` adds six paths and keeps existing opt-outs. Both waves were implemented on the user's local machine, then verified by Muse before deploy (phase3 + regression + gameplay/build test suites all PASS, local smoke test, gate/noindex intact, no DB schema change) and fast-forward merged into `rename-myragnarok`, deployed live 2026-12-12 ~16:16 HKT. Live-verified: `/api/health` `gameVersion: "3.2"`, homepage 200 with noindex, live bundle carries third-job markers and footer `myRagnarok v3.2`. Physical-device performance, first-time player feedback and the in-game third-job journey remain outstanding player checks.
 
 Decisions (2026-12-10):
 
@@ -158,4 +159,4 @@ Goal: social systems and repeatable endgame, reusing existing pillars (Party, To
 
 ## 9. Tracking
 
-The external myRagnarok Roadmap was last synchronized before Phase 3 implementation. The local [release record](../reviews/phase-3-implementation.md) describes the current candidates and outstanding player checks. No external tracker changes were made.
+The external myRagnarok Roadmap Space was synchronized on 2026-12-12 after the v3.2 deploy (Phase 3 items marked complete). The local [release record](../reviews/phase-3-implementation.md) describes the shipped waves and outstanding player checks.
