@@ -45,7 +45,7 @@ Account: `chrisfungykk@gmail.com` (Google login). Free tier only — never buy a
 | Postgres | `coffee-db` (`dpg-dcai7pojo6nc73bfrlh0-a`), PostgreSQL 18, Singapore, Free 1 GB |
 | Public URL | https://coffee-surviors.onrender.com |
 
-**Critical deadline: free Postgres `coffee-db` expires 2027-01-05.** Player saves live there and must be moved off before then. A reminder cron (`postgres-expiry-reminder`) fires 2026-12-22 ~09:56 HKT; it is reminder-only and must not change Render.
+**Critical deadline: free Postgres `coffee-db` expires 2027-01-05.** Player saves live there and must be moved off before then. A reminder cron (`postgres-expiry-reminder`) fires 2026-12-22 ~09:56 HKT; it is reminder-only and must not change Render. A prepared (not executed, not approved) migration plan to Neon Free Singapore is in `docs/plans/coffee-db-migration-plan.md` — env-var swap only, no code change expected; Neon quotas unverified until signup, current DB usage unchecked.
 
 Free-tier behaviour: the web service sleeps after ~15 min idle; first request wakes it in ~30–60 s. Cold game load is ~2 min; repeat load inside the 1-hour asset cache window measured under 1 minute.
 
@@ -134,7 +134,7 @@ Also proposed: HP +25% again, ATK/MATK ×1.2 before per-job `dmg_more`, rank 4 +
 - Before any future multi-GB download: state size, source, storage, licensing, and get fresh explicit confirmation naming that download. Prefer already-local sources.
 - GRF table filenames are EUC-KR bytes; `~/workspace/grf_extract.py` is the minimal reader (`list` / `extract`; Korean names need EUC-KR encode → cp1252 decode handling).
 - Midgard Survivors (nearQ): reference only. No asset extraction/use, no performance techniques, design numbers as tuning reference only.
-- Dyes: Camilla/KamiShi 553/251 Old Dyes Palettes (rAthena) as the basis for some costume dyes.
+- Dyes: Camilla/KamiShi 553/251 Old Dyes Palettes (rAthena) as the basis for some costume dyes. Note (2026-12-12): the original palette pack was never downloaded into the old Muse workspace (no `.pal` files there) — only provenance research exists; `myragnarok-handover-supplement.zip` (sent 2026-12-12) carries `midgard-survivors-rea/report.md` plus a palette-source README with the rAthena link and attribution chain for comparison against the community update.
 
 ---
 
